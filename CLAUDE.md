@@ -125,6 +125,66 @@ availability) must opt out of static prerendering with `export const dynamic =
 Component is "dynamic" the way it detects `cookies()`/`headers()`, so an unmarked page
 will silently get prerendered once at build time and serve stale data forever after.
 
+## Testing
+
+Vitest (`vitest.config.mts`, Node environment). Tests are colocated `*.test.ts` files
+next to the code they cover — no separate `/tests` tree. Three layers, no strict
+boundary enforced between them beyond convention:
+
+- **Unit** — pure logic and Zod schemas (`lib/rate-limit.test.ts`,
+  `config/schema/*.test.ts`, `features/*/schema/*.test.ts`,
+  `features/quote-calculator/api/calculate-estimate.test.ts`). No DB, no mocks needed.
+- **Service-layer integration** — `server/services/*.test.ts` (e.g.
+  `bookingService.test.ts` covers capacity enforcement, cancellation,
+  `PENDING_PAYMENT` exclusion from capacity, idempotent `confirmBookingPayment`). These
+  hit a real Postgres database — never mocked — because Prisma's query behavior
+  (transactions, unique constraints, isolation level) is exactly what's under test.
+- **Route handler integration** — `app/api/*/route.test.ts`. Call the exported `POST`/
+  `GET` directly with a real `Request`; also hit the real test database.
+
+**Isolated test database, never the dev one.** Integration tests call
+`prisma.<model>.deleteMany()` in `beforeEach`/`afterAll`, which would destroy real dev
+data if pointed at the wrong DB. `.env.test` (gitignored; copy from `.env.test.example`)
+sets `DATABASE_URL` to a separate `website_starter_kit_test` database, created
+automatically alongside the dev DB via `docker/init-test-db.sql`
+(`docker-entrypoint-initdb.d`, so a fresh `docker compose up -d` creates both DBs with
+zero manual steps). Run `npm run test:db:setup` once (or after adding a migration) to
+apply migrations to the test DB, then `npm test` / `npm run test:watch`.
+
+**Mocking patterns required for route handler tests** (see the two files under
+`app/api/*/route.test.ts` for the working examples):
+
+- `vi.mock("next/headers", ...)` — Route Handlers that call `headers()` need Next's
+  request-scoped async context, which doesn't exist when the handler is invoked
+  directly in a test. Mock it to return a `Headers` object with a unique simulated
+  `x-forwarded-for` IP per call (`test-${Math.random()}`) so unrelated test cases never
+  collide in the shared in-memory rate limiter; a fixed IP is used only in the one test
+  that deliberately exercises the rate limit.
+- `vi.mock("@/auth", ...)` — a route file typically imports from its feature's barrel
+  `index.ts` (e.g. `@/features/leads`), which also re-exports admin Server Actions
+  (`markLeadHandledAction`, `cancelBookingAction`) that import `@/auth` →
+  `next-auth`. `next-auth`'s package internals do an extension-less
+  `import ... from "next/server"` that Next's own bundler resolves fine but Vitest's
+  Vite-based resolver cannot ("Cannot find module .../next/server"). Since the route
+  under test never actually calls `auth()` itself, mock `@/auth` to a no-op
+  (`auth: vi.fn(async () => null)`) purely to keep the real `next-auth` package out of
+  the test's module graph — this isn't testing auth behavior, it's sidestepping a
+  resolver incompatibility. Don't "fix" this by importing the route's dependencies from
+  deeper, non-barrel paths — that would violate the barrel-only import rule in
+  Architecture Rules below for the wrong reason.
+- `vi.mock("@/lib/features", ...)` when a route is gated by `isFeatureEnabled` and the
+  test needs to exercise both the enabled and disabled path.
+
+**CI** (`.github/workflows/ci.yml`) runs a `postgres:16-alpine` service container, writes
+`.env.test` inline (same `DATABASE_URL` shape, pointed at `localhost` since the service
+container's port is mapped to the runner host), then runs `npm run test:db:setup` and
+`npm test` after lint/typecheck/build.
+
+**Adding tests for a new feature:** unit-test the Zod schema and any pure functions
+(pricing math, formatting) with no DB; integration-test the service-layer function
+against the real test DB; only add a route handler test if the feature has its own
+route handler (some features are Server Actions only and don't need one).
+
 ## Architecture Rules
 
 - Server Components by default. Add `"use client"` only where interactivity requires it.
@@ -219,6 +279,7 @@ identical across client repos.
 - `npm run dev` / `npm run build` / `npm run lint` / `npm run typecheck`
 - `npm run format` / `npm run format:check`
 - `npm run db:migrate` / `npm run db:seed` / `npm run db:studio`
+- `npm test` / `npm run test:watch` / `npm run test:db:setup` — see Testing below
 
 ## Feature-Addition Checklist
 
@@ -269,3 +330,5 @@ identical across client repos.
 - Never add a Server Action that mutates data without an `await auth()` check inside
   it — `proxy.ts` covers page navigation and same-path Server Action calls, but the
   action itself is the last line of defense if that ever changes.
+- Never point `.env.test`'s `DATABASE_URL` at the dev database — integration tests
+  call `deleteMany()` between runs and will destroy real dev data.
