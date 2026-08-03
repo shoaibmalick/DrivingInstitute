@@ -24,9 +24,14 @@ separate credential space from admin — see Auth.js v5 note below — letting a
 view their own booking history at `/account`; flag is ON since it needs no external
 credentials to verify, unlike payments); and `ai-chatbot` (simple FAQ bot over
 config/content data — no document upload or vector search; see note below — flag is ON
-since it fails soft without an API key). Remaining: Milestone 5 (finalize this file
-against a real client onboarding) and Milestone 6 (template update/upstream-merge
-workflow, once a second client repo exists).
+since it fails soft without an API key). Milestone 5 (real client onboarding) is
+underway — Smile Studio Dental is the first real client repo, cloned with an
+`upstream` remote back to this template (see "Template vs Client Repo" and the
+New-Client Onboarding Checklist); config/content/theme are filled in, migrations
+applied, seeded, and verified locally, but Vercel/Supabase/Resend/UploadThing
+provisioning and the live Lighthouse check are still pending. Remaining: finish that
+provisioning, then Milestone 6 (template update/upstream-merge workflow, exercised for
+real now that a second repo exists).
 
 ## Tech Stack
 
@@ -90,7 +95,19 @@ the `@theme` block in `app/globals.css`. Per-client theming (still build-time, p
 architecture decision) is implemented as: `config/theme.config.ts` (Zod-validated design
 tokens) → `lib/theme.ts::themeConfigToCssVars` → applied as an inline `style` on
 `<html>` in `app/layout.tsx`, overriding the CSS custom properties shadcn defined in
-`:root`. Edit `theme.config.ts` per client, not `globals.css`.
+`:root`. Edit `theme.config.ts` per client, not `globals.css`. Font family is
+per-client too, but through a different mechanism: `next/font/google` requires a
+static import per font, so `theme.config.ts`'s `fontSans` is a closed enum
+(`"geist" | "plusJakartaSans"`, defaulting to `"geist"`) rather than an arbitrary
+Google Font name — `app/layout.tsx` imports both and picks one via that value. Adding
+a third option means importing it in `layout.tsx` and extending the enum, not editing
+a client repo's copy of `layout.tsx` directly. A font object's `.variable` property is
+a generated class name for `className`, not the CSS variable name itself — don't pass
+it to `var()` directly (see the `SANS_FONT_VARS` literal map in `layout.tsx`); doing so
+silently produces an invalid `--font-sans` and falls back to the browser default,
+which is exactly the bug Milestone 5 caught (Geist had never actually been applied to
+body text — `globals.css`'s `--font-sans: var(--font-sans)` was self-referential until
+`layout.tsx` started actually setting the plain `--font-sans` var).
 
 **Prisma 7 note:** the datasource block in `schema.prisma` has no `url` — Prisma 7 moved
 CLI connection config to `prisma.config.ts` (loads `.env.local` itself via `dotenv`, since
@@ -272,6 +289,14 @@ identical across client repos.
   feature's `api/` folder) rather than hook+fetch+route-handler — there's no client-side
   loading/error UI to build for a single-admin internal tool, but every such action must
   still re-check `await auth()` itself (see Auth.js v5 note above).
+- A service's `priceFrom: 0` (in `config/content/services.ts`) renders as "Free" in
+  `ServicesGrid`, not "From $0" — use `0`, not `undefined`, for a genuinely free service
+  (a consultation, say); `undefined`/omitted means "don't show a price line at all."
+- Tests that exercise pure logic over real `config/content/*` imports (e.g.
+  `calculate-estimate.test.ts`) must `vi.mock` those content modules with a small
+  fixture, not assert against whatever a specific client repo's real content contains —
+  test files are shared, non-diverging code (see Folder Structure), so a test coupled to
+  one client's specific slugs/prices breaks in every other client repo.
 
 ## Commands
 
