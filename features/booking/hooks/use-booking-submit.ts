@@ -7,6 +7,7 @@ type BookingSubmitState =
   | { status: "idle" }
   | { status: "submitting" }
   | { status: "success" }
+  | { status: "redirecting" }
   | { status: "error"; message: string };
 
 export function useBookingSubmit() {
@@ -22,11 +23,18 @@ export function useBookingSubmit() {
         body: JSON.stringify(input),
       });
 
+      const body = await response.json().catch(() => null);
+
       if (!response.ok) {
-        const body = await response.json().catch(() => null);
         const message =
           typeof body?.error === "string" ? body.error : "Something went wrong. Please try again.";
         setState({ status: "error", message });
+        return;
+      }
+
+      if (typeof body?.checkoutUrl === "string") {
+        setState({ status: "redirecting" });
+        window.location.href = body.checkoutUrl;
         return;
       }
 

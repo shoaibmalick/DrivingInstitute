@@ -29,6 +29,14 @@ export function BookingForm({ slots }: BookingFormProps) {
     );
   }
 
+  if (state.status === "redirecting") {
+    return (
+      <p className="text-foreground text-sm">
+        Redirecting you to a secure payment page to confirm your deposit…
+      </p>
+    );
+  }
+
   if (slots.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">

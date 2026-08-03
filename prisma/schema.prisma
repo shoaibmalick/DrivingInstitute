@@ -23,19 +23,29 @@ model AvailabilitySlot {
 }
 
 enum BookingStatus {
+  PENDING_PAYMENT
   CONFIRMED
   CANCELLED
 }
 
 model Booking {
-  id            String        @id @default(cuid())
-  slot          AvailabilitySlot @relation(fields: [slotId], references: [id])
-  slotId        String
-  customerName  String
-  customerEmail String
-  customerPhone String?
-  status        BookingStatus @default(CONFIRMED)
-  createdAt     DateTime      @default(now())
+  id                      String           @id @default(cuid())
+  slot                    AvailabilitySlot @relation(fields: [slotId], references: [id])
+  slotId                  String
+  customerName            String
+  customerEmail           String
+  customerPhone           String?
+  status                  BookingStatus    @default(CONFIRMED)
+  // Only set when the "payments" feature is on, the service has a
+  // depositAmount configured, and PaymentSettings.timing is UPFRONT — links
+  // this booking to the Stripe Checkout Session the webhook uses to confirm
+  // payment (see server/services/bookingService.ts::confirmBookingPayment).
+  stripeCheckoutSessionId String?          @unique
+  // Manually toggled by staff from the dashboard when PaymentSettings.timing
+  // is AFTER_SERVICE (payment collected in person / at the end of the visit,
+  // not online at booking time) — see server/services/bookingService.ts::markPaid.
+  paid                    Boolean          @default(false)
+  createdAt               DateTime         @default(now())
 
   @@index([slotId])
 }
@@ -80,4 +90,24 @@ model Review {
   comment    String
   status     ReviewStatus @default(PENDING)
   createdAt  DateTime     @default(now())
+}
+
+enum PaymentTiming {
+  // Deposit collected online via Stripe Checkout before the booking is
+  // confirmed (e.g. a gym charging at signup). See submit-booking.ts.
+  UPFRONT
+  // Booking confirms immediately with no online charge; payment is collected
+  // in person and staff mark it paid from the dashboard afterward (e.g. a
+  // dental office charging at the end of the visit).
+  AFTER_SERVICE
+}
+
+// Business-wide payment policy, editable by the client from
+// /dashboard/settings — NOT agency-authored config, because this is an
+// operational choice the business owner may change themselves without a
+// redeploy (unlike depositAmount, which is a pricing decision that stays in
+// config/content/services.ts). Singleton row: always id 1.
+model PaymentSettings {
+  id     Int           @id @default(1)
+  timing PaymentTiming @default(UPFRONT)
 }

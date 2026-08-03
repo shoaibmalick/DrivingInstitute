@@ -1,0 +1,19 @@
+import Link from "next/link";
+import { siteConfig } from "@/config/site.config";
+
+export default function BookingSuccessPage() {
+  return (
+    <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-24 text-center">
+      <h1 className="text-foreground text-2xl font-semibold tracking-tight">
+        Payment received — your appointment is confirmed
+      </h1>
+      <p className="text-muted-foreground max-w-md text-sm">
+        We&apos;ve sent a confirmation email. If you have any questions, call{" "}
+        {siteConfig.business.name} at {siteConfig.business.phone}.
+      </p>
+      <Link href="/" className="text-primary text-sm underline">
+        Back to homepage
+      </Link>
+    </main>
+  );
+}

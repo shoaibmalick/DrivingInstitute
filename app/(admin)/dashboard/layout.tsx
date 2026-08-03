@@ -20,6 +20,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
               Reviews
             </Link>
           )}
+          {isFeatureEnabled("payments") && (
+            <Link href="/dashboard/settings" className="text-foreground">
+              Settings
+            </Link>
+          )}
         </nav>
         <div className="flex items-center gap-4 text-sm">
           <span className="text-muted-foreground">{session?.user?.email}</span>

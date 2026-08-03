@@ -21,6 +21,7 @@ export const services = servicesSchema.parse([
     description: "Clear aligner therapy to straighten teeth discreetly and comfortably.",
     durationMinutes: 30,
     priceFrom: 3500,
+    depositAmount: 10000,
   },
   {
     slug: "emergency-care",

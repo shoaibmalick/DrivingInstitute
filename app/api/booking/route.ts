@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createBookingSchema, submitBooking } from "@/features/booking";
 import { isFeatureEnabled } from "@/lib/features";
 import { rateLimit } from "@/lib/rate-limit";
+import { StripeNotConfiguredError } from "@/lib/stripe";
 import { BookingSlotFullError, BookingSlotNotFoundError } from "@/server/services/bookingService";
 
 export async function POST(request: Request) {
@@ -29,14 +30,23 @@ export async function POST(request: Request) {
   }
 
   try {
-    const booking = await submitBooking(parsed.data);
-    return NextResponse.json({ booking }, { status: 201 });
+    const result = await submitBooking(parsed.data);
+    if ("checkoutUrl" in result) {
+      return NextResponse.json({ checkoutUrl: result.checkoutUrl }, { status: 200 });
+    }
+    return NextResponse.json({ booking: result.booking }, { status: 201 });
   } catch (error) {
     if (error instanceof BookingSlotFullError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
     }
     if (error instanceof BookingSlotNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    if (error instanceof StripeNotConfiguredError) {
+      return NextResponse.json(
+        { error: "Online payment is not available right now — please call us to book." },
+        { status: 503 },
+      );
     }
     throw error;
   }

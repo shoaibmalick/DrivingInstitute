@@ -6,6 +6,10 @@ export const serviceSchema = z.object({
   description: z.string().min(1),
   durationMinutes: z.number().int().positive(),
   priceFrom: z.number().nonnegative().optional(),
+  // In cents. Only meaningful when the "payments" feature is enabled — a
+  // service without this set never requires payment to book, regardless of
+  // the flag (see server/services/bookingService.ts).
+  depositAmount: z.number().int().positive().optional(),
 });
 export type Service = z.infer<typeof serviceSchema>;
 export const servicesSchema = z.array(serviceSchema);

@@ -12,18 +12,37 @@ Build status: Milestones 0–3 done, Milestone 4 in progress (remaining flagged 
 slices, one at a time). Done so far: tooling scaffold, config/content Zod schemas,
 `lib/features.ts`, config-driven blocks, `booking`, `leads`, Auth.js admin auth +
 `/dashboard`, `quote-calculator` (config-driven per-service pricing factors, client-side
-live estimate, server-recomputed on submit, converts to a `Lead`), and `reviews`
+live estimate, server-recomputed on submit, converts to a `Lead`), `reviews`
 (customer-submitted, PENDING by default, shown publicly and moderatable in
 `/dashboard/reviews` only once APPROVED — distinct from the curated, agency-authored
 `Testimonial` copy in `config/content/testimonials.ts`, which always shows regardless
-of this flag). Still to build: `payments`, `customer-accounts`, `ai-chatbot`.
+of this flag), and `payments` (Stripe deposit on booking — see note below; flag is OFF
+in the committed fixture because there are no live Stripe test credentials in this
+environment to validate the webhook loop end-to-end, and flipping it on without keys
+would fail-closed for any service with a deposit). Still to build: `customer-accounts`,
+`ai-chatbot`.
 
 ## Tech Stack
 
 Next.js 16 (App Router, Turbopack) + TypeScript strict · Tailwind CSS v4 + shadcn/ui
 (`base-nova` style) · Zod · Prisma 7 + PostgreSQL · react-hook-form + `@hookform/resolvers`
-· Resend · Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Framer Motion, UploadThing, Stripe
+· Resend · Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Stripe · Framer Motion, UploadThing
 — not yet installed, added when a feature actually needs them.
+
+**Payments note:** per-service `depositAmount` (cents, in `config/content/services.ts`)
+is the pricing decision an agency sets; **when** it's collected is a business-operational
+choice the client can flip themselves at `/dashboard/settings` (`PaymentSettings` —
+`UPFRONT` vs `AFTER_SERVICE`, DB-backed, not config, since config requires a redeploy to
+change and this shouldn't). `UPFRONT` creates the booking as `PENDING_PAYMENT`, opens a
+Stripe Checkout Session, and confirms via `app/api/webhooks/stripe/route.ts` on
+`checkout.session.completed` (idempotent — re-delivered events are safely a no-op).
+`AFTER_SERVICE` confirms the booking immediately with no Stripe involvement at booking
+time; staff mark it paid in person from `/dashboard/bookings`. `lib/stripe.ts::stripe` is
+`null` when `STRIPE_SECRET_KEY` is unset — unlike `lib/email.ts`, callers must treat that
+as a hard error (503) when a deposit is actually required, never silently skip payment
+collection. A `PENDING_PAYMENT` booking does NOT hold the slot's capacity (only
+`CONFIRMED` bookings count, see `bookingService.listAvailableSlots`) — a deliberate
+simplification; a real reservation/expiry mechanism for abandoned checkouts isn't built.
 
 **Auth.js v5 note:** admin auth is Credentials-only (single/few admin users per client,
 `AdminUser` table with a bcrypt hash — not the Auth.js Prisma adapter's User/Account/
@@ -55,6 +74,12 @@ location. `PrismaClient` also now requires an explicit driver adapter at constru
 (`@prisma/adapter-pg`, see `lib/prisma.ts`) rather than reading `DATABASE_URL` on its own.
 Local dev DB is a Docker Compose Postgres container (`compose.yaml`) — run
 `docker compose up -d` before `npm run dev` or any `prisma migrate`/`db seed` command.
+`prisma migrate dev` refuses to run at all (not even `--create-only`) in a non-interactive
+shell if it has ANY warning to show (e.g. adding a unique constraint) — even a harmless
+one, even with zero conflicting rows. When that happens: hand-write the migration folder
+(`prisma/migrations/<timestamp>_<name>/migration.sql`, matching the SQL Prisma would have
+generated — check an existing migration for the dialect/formatting) and apply it with
+`prisma migrate deploy`, which doesn't do the interactive shadow-DB diff.
 
 **Next.js 16 caveat:** this version may have breaking changes vs. older Next.js
 conventions in training data. Read `node_modules/next/dist/docs/01-app/` before writing
