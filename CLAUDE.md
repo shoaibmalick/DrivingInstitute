@@ -8,11 +8,12 @@ construction, photography, and similar). Each client gets their own deployment c
 from this template — see "Template vs Client Repo" below before editing anything
 outside `/config`, `/content`, or `tailwind.config.ts` in a client repo.
 
-Build status: Milestones 0–3 done — tooling scaffold, config/content Zod schemas,
-`lib/features.ts`, config-driven blocks, the `booking` and `leads` feature slices, and
-now Auth.js credentials-based admin auth protecting a `/dashboard` (bookings/leads
-inbox with cancel/mark-handled mutations). No customer accounts, payments, or other
-optional feature slices yet — see the architecture plan for the full milestone sequence.
+Build status: Milestones 0–3 done, Milestone 4 in progress (remaining flagged feature
+slices, one at a time). Done so far: tooling scaffold, config/content Zod schemas,
+`lib/features.ts`, config-driven blocks, `booking`, `leads`, Auth.js admin auth +
+`/dashboard`, and `quote-calculator` (config-driven per-service pricing factors,
+client-side live estimate, server-recomputed on submit, converts to a `Lead`). Still
+to build: `reviews`, `payments`, `customer-accounts`, `ai-chatbot`.
 
 ## Tech Stack
 

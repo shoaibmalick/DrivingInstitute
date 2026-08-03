@@ -2,6 +2,7 @@ import { Booking } from "@/components/blocks/booking";
 import { ContactCTA } from "@/components/blocks/contact-cta";
 import { ContactForm } from "@/components/blocks/contact-form";
 import { Hero } from "@/components/blocks/hero";
+import { QuoteCalculator } from "@/components/blocks/quote-calculator";
 import { ServicesGrid } from "@/components/blocks/services-grid";
 import { TeamGrid } from "@/components/blocks/team-grid";
 import { Testimonials } from "@/components/blocks/testimonials";
@@ -26,6 +27,7 @@ export default async function Home() {
       <Hero business={siteConfig.business} />
       <ServicesGrid services={services} />
       {bookingEnabled && <Booking slots={slots} />}
+      {isFeatureEnabled("quoteCalculator") && <QuoteCalculator />}
       <TeamGrid team={team} />
       <Testimonials testimonials={testimonials} />
       <ContactForm />

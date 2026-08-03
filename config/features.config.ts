@@ -2,7 +2,7 @@ import { featuresConfigSchema } from "./schema/features.schema";
 
 export const featuresConfig = featuresConfigSchema.parse({
   booking: true,
-  quoteCalculator: false,
+  quoteCalculator: true,
   reviews: false,
   payments: false,
   customerAccounts: false,
