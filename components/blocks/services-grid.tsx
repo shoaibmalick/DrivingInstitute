@@ -15,7 +15,9 @@ export function ServicesGrid({ services }: ServicesGridProps) {
             <p className="text-muted-foreground mt-2 text-sm">{service.description}</p>
             <div className="text-muted-foreground mt-4 flex items-center justify-between text-sm">
               <span>{service.durationMinutes} min</span>
-              {service.priceFrom !== undefined && <span>From ${service.priceFrom}</span>}
+              {service.priceFrom !== undefined && (
+                <span>{service.priceFrom === 0 ? "Free" : `From $${service.priceFrom}`}</span>
+              )}
             </div>
           </div>
         ))}
