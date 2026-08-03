@@ -12,6 +12,10 @@ export const themeConfigSchema = z.object({
     accentForeground: z.string().min(1),
   }),
   radius: z.string().min(1),
+  // next/font/google requires a static import per font (see app/layout.tsx),
+  // so this is a closed enum of the fonts actually imported there, not an
+  // arbitrary Google Font name.
+  fontSans: z.enum(["geist", "plusJakartaSans"]).default("geist"),
 });
 
 export type ThemeConfig = z.infer<typeof themeConfigSchema>;

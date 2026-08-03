@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { CSSProperties } from "react";
+import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Chatbot } from "@/components/blocks/chatbot";
 import { siteConfig } from "@/config/site.config";
 import { themeConfig } from "@/config/theme.config";
@@ -16,6 +17,22 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-plus-jakarta-sans",
+  subsets: ["latin"],
+});
+
+// Keyed by theme.config.ts's fontSans value — see the schema comment for why
+// this is a closed set rather than an arbitrary Google Font name. The values
+// here must match each font's own `variable` option above verbatim: a font
+// object's `.variable` property is a generated class name (for `className`),
+// not the CSS variable name itself, so it can't be used inside var().
+const SANS_FONT_VARS = {
+  geist: "--font-geist-sans",
+  plusJakartaSans: "--font-plus-jakarta-sans",
+} as const;
+const activeSansFontVar = SANS_FONT_VARS[themeConfig.fontSans];
+
 export const metadata: Metadata = {
   title: siteConfig.seo.defaultTitle,
   description: siteConfig.seo.defaultDescription,
@@ -29,8 +46,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      style={themeConfigToCssVars(themeConfig)}
+      className={`${geistSans.variable} ${geistMono.variable} ${plusJakartaSans.variable} h-full antialiased`}
+      style={
+        {
+          ...themeConfigToCssVars(themeConfig),
+          // globals.css's `@theme inline` block aliases Tailwind's font-sans
+          // token to this plain --font-sans var (same pattern as the color
+          // tokens) — without this, it was self-referential and invalid,
+          // silently falling back to the browser default instead of Geist.
+          "--font-sans": `var(${activeSansFontVar})`,
+        } as CSSProperties
+      }
     >
       <body className="flex min-h-full flex-col">
         {children}
