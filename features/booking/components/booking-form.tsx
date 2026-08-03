@@ -1,8 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { isFeatureEnabled } from "@/lib/features";
 import type { BookableSlot } from "../api/get-available-slots";
 import { useBookingSubmit } from "../hooks/use-booking-submit";
 import { createBookingSchema, type CreateBookingInput } from "../schema/booking.schema";
@@ -23,9 +25,19 @@ export function BookingForm({ slots }: BookingFormProps) {
 
   if (state.status === "success") {
     return (
-      <p className="text-foreground text-sm">
-        Thanks — your appointment is confirmed. We&apos;ve sent a confirmation to your email.
-      </p>
+      <div className="flex flex-col gap-2">
+        <p className="text-foreground text-sm">
+          Thanks — your appointment is confirmed. We&apos;ve sent a confirmation to your email.
+        </p>
+        {isFeatureEnabled("customerAccounts") && (
+          <p className="text-muted-foreground text-sm">
+            <Link href="/account/signup" className="text-primary underline">
+              Create an account
+            </Link>{" "}
+            to view and manage your bookings anytime.
+          </p>
+        )}
+      </div>
     );
   }
 

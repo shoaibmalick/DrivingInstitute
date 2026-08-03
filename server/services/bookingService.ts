@@ -133,6 +133,17 @@ function listAllBookings() {
   });
 }
 
+// For the optional "customerAccounts" feature — a customer only ever sees
+// their own history, matched by email (no relation to Customer is modeled;
+// a guest booking still shows up once they sign up with the same email).
+function listBookingsByEmail(email: string) {
+  return prisma.booking.findMany({
+    where: { customerEmail: email },
+    include: { slot: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 function cancelBooking(id: string) {
   return prisma.booking.update({
     where: { id },
@@ -157,6 +168,7 @@ export const bookingService = {
   attachCheckoutSession,
   confirmBookingPayment,
   listAllBookings,
+  listBookingsByEmail,
   cancelBooking,
   markPaid,
 };

@@ -111,3 +111,17 @@ model PaymentSettings {
   id     Int           @id @default(1)
   timing PaymentTiming @default(UPFRONT)
 }
+
+// End-customer accounts (optional "customerAccounts" feature) — a completely
+// separate credential space from AdminUser, authenticated via a second
+// Credentials provider in auth.ts (see CLAUDE.md's Auth.js v5 note). Only
+// lets a customer view their own booking history, matched by email; no
+// relation to Booking is modeled since Booking.customerEmail already exists
+// and a customer signing up after booking as a guest should still see it.
+model Customer {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+}

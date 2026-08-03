@@ -19,8 +19,10 @@ live estimate, server-recomputed on submit, converts to a `Lead`), `reviews`
 of this flag), and `payments` (Stripe deposit on booking — see note below; flag is OFF
 in the committed fixture because there are no live Stripe test credentials in this
 environment to validate the webhook loop end-to-end, and flipping it on without keys
-would fail-closed for any service with a deposit). Still to build: `customer-accounts`,
-`ai-chatbot`.
+would fail-closed for any service with a deposit), and `customer-accounts` (a fully
+separate credential space from admin — see Auth.js v5 note below — letting a customer
+view their own booking history at `/account`; flag is ON since it needs no external
+credentials to verify, unlike payments). Still to build: `ai-chatbot`.
 
 ## Tech Stack
 
@@ -44,16 +46,25 @@ collection. A `PENDING_PAYMENT` booking does NOT hold the slot's capacity (only
 `CONFIRMED` bookings count, see `bookingService.listAvailableSlots`) — a deliberate
 simplification; a real reservation/expiry mechanism for abandoned checkouts isn't built.
 
-**Auth.js v5 note:** admin auth is Credentials-only (single/few admin users per client,
-`AdminUser` table with a bcrypt hash — not the Auth.js Prisma adapter's User/Account/
-Session schema, which is built for multi-provider OAuth we don't need). Session strategy
-is `jwt` (required for Credentials). Root config lives in `auth.ts`, exporting
+**Auth.js v5 note:** two entirely separate credential spaces share one NextAuth instance
+via two Credentials providers with explicit ids — `"admin"` (backed by `AdminUser`, a
+bcrypt hash, single/few admins per client) and `"customer"` (backed by `Customer`, the
+optional `customerAccounts` feature). Neither uses the Auth.js Prisma adapter's User/
+Account/Session schema — that's built for multi-provider OAuth we don't need. A
+`role: "admin" | "customer"` is threaded through in the `jwt`/`session` callbacks (typed
+via `types/next-auth.d.ts` module augmentation — note the `session` callback casts
+`token.role` explicitly with a comment, because TS doesn't infer through that
+augmentation cleanly here) so `proxy.ts` and pages can tell the two apart. Session
+strategy is `jwt` (required for Credentials). Root config lives in `auth.ts`, exporting
 `{ handlers, auth, signIn, signOut }`; `app/api/auth/[...nextauth]/route.ts` re-exports
-`handlers`. Route protection is `proxy.ts` (see the Next.js 16 caveat below — this is
-the renamed `middleware.ts`), wrapping `auth()` and checking `req.auth` directly rather
-than the `authorized` callback, matched to `/dashboard/:path*`. This protects Server
-Actions too, since a Server Action's POST targets the same path as the page it was
-rendered from. Every admin Server Action (`cancelBookingAction`, `markLeadHandledAction`)
+`handlers`. `signIn("admin", {...})` / `signIn("customer", {...})` — the provider id is
+the first argument, not optional once you have more than one. Route protection is
+`proxy.ts` (see the Next.js 16 caveat below — this is the renamed `middleware.ts`),
+wrapping `auth()` and checking `req.auth?.user?.role` directly (not the `authorized`
+callback) against `/dashboard/:path*` (must be `"admin"`) and `/account/:path*` excluding
+`/account/login`+`/account/signup` (must be `"customer"`). This protects Server Actions
+too, since a Server Action's POST targets the same path as the page it was rendered
+from. Every admin Server Action (`cancelBookingAction`, `markLeadHandledAction`)
 still re-checks `await auth()` itself — defense in depth, don't rely on `proxy.ts` alone.
 The seed script creates one dev-only admin user from `SEED_ADMIN_EMAIL` /
 `SEED_ADMIN_PASSWORD` env vars — never hardcode real credentials in seed data.
