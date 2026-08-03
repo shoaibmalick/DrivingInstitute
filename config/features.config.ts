@@ -6,5 +6,5 @@ export const featuresConfig = featuresConfigSchema.parse({
   reviews: true,
   payments: false,
   customerAccounts: true,
-  aiChatbot: false,
+  aiChatbot: true,
 });

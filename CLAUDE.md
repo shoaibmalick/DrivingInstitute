@@ -8,28 +8,44 @@ construction, photography, and similar). Each client gets their own deployment c
 from this template — see "Template vs Client Repo" below before editing anything
 outside `/config`, `/content`, or `tailwind.config.ts` in a client repo.
 
-Build status: Milestones 0–3 done, Milestone 4 in progress (remaining flagged feature
-slices, one at a time). Done so far: tooling scaffold, config/content Zod schemas,
+Build status: Milestones 0–4 done — tooling scaffold, config/content Zod schemas,
 `lib/features.ts`, config-driven blocks, `booking`, `leads`, Auth.js admin auth +
-`/dashboard`, `quote-calculator` (config-driven per-service pricing factors, client-side
-live estimate, server-recomputed on submit, converts to a `Lead`), `reviews`
+`/dashboard`, and all five originally-planned optional feature slices:
+`quote-calculator` (config-driven per-service pricing factors, client-side live
+estimate, server-recomputed on submit, converts to a `Lead`); `reviews`
 (customer-submitted, PENDING by default, shown publicly and moderatable in
 `/dashboard/reviews` only once APPROVED — distinct from the curated, agency-authored
 `Testimonial` copy in `config/content/testimonials.ts`, which always shows regardless
-of this flag), and `payments` (Stripe deposit on booking — see note below; flag is OFF
-in the committed fixture because there are no live Stripe test credentials in this
+of this flag); `payments` (Stripe deposit on booking — see note below; flag is OFF in
+the committed fixture because there are no live Stripe test credentials in this
 environment to validate the webhook loop end-to-end, and flipping it on without keys
-would fail-closed for any service with a deposit), and `customer-accounts` (a fully
+would fail-closed for any service with a deposit); `customer-accounts` (a fully
 separate credential space from admin — see Auth.js v5 note below — letting a customer
 view their own booking history at `/account`; flag is ON since it needs no external
-credentials to verify, unlike payments). Still to build: `ai-chatbot`.
+credentials to verify, unlike payments); and `ai-chatbot` (simple FAQ bot over
+config/content data — no document upload or vector search; see note below — flag is ON
+since it fails soft without an API key). Remaining: Milestone 5 (finalize this file
+against a real client onboarding) and Milestone 6 (template update/upstream-merge
+workflow, once a second client repo exists).
 
 ## Tech Stack
 
 Next.js 16 (App Router, Turbopack) + TypeScript strict · Tailwind CSS v4 + shadcn/ui
 (`base-nova` style) · Zod · Prisma 7 + PostgreSQL · react-hook-form + `@hookform/resolvers`
-· Resend · Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Stripe · Framer Motion, UploadThing
-— not yet installed, added when a feature actually needs them.
+· Resend · Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Stripe · `@anthropic-ai/sdk`
+· Framer Motion, UploadThing — not yet installed, added when a feature actually needs them.
+
+**ai-chatbot note:** deliberately scoped as a simple FAQ bot, not RAG — no document
+upload, chunking, embeddings, or vector search. `features/ai-chatbot/api/build-system-
+prompt.ts` builds the system prompt directly from `siteConfig` + `services` + `team`
+(the same structured data the rest of the site already renders from); the model
+answers only from that context and is told to say so and point to the phone/contact
+form when it doesn't know something. Uses `claude-opus-4-8` at `output_config: {effort:
+"low"}` (a simple lookup/chat task doesn't need higher effort or thinking). Widget is
+mounted site-wide in `app/layout.tsx`, not just the homepage. `lib/anthropic.ts` follows
+the `lib/email.ts` pattern (null-if-unconfigured), not the `lib/stripe.ts` one — an
+unanswerable chat is a soft failure (fallback message directing to phone/contact form),
+never a hard error.
 
 **Payments note:** per-service `depositAmount` (cents, in `config/content/services.ts`)
 is the pricing decision an agency sets; **when** it's collected is a business-operational

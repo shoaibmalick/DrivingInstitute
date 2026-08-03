@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Chatbot } from "@/components/blocks/chatbot";
 import { siteConfig } from "@/config/site.config";
 import { themeConfig } from "@/config/theme.config";
 import { themeConfigToCssVars } from "@/lib/theme";
@@ -31,7 +32,10 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       style={themeConfigToCssVars(themeConfig)}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <Chatbot />
+      </body>
     </html>
   );
 }
