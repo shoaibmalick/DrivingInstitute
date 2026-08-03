@@ -8,16 +8,25 @@ construction, photography, and similar). Each client gets their own deployment c
 from this template — see "Template vs Client Repo" below before editing anything
 outside `/config`, `/content`, or `tailwind.config.ts` in a client repo.
 
-Build status: this is the tooling scaffold (Milestone 0). Config layer, features, and
-the database schema have not been built yet — see the plan doc referenced in git
-history / the architecture plan for the full milestone sequence.
+Build status: Milestones 0–1 done — tooling scaffold, config/content Zod schemas,
+`lib/features.ts`, and the first config-driven blocks (Hero, ServicesGrid, TeamGrid,
+Testimonials, ContactCTA) composed on the homepage against a fictitious "Acme Dental"
+fixture. No real feature slice (booking, leads, etc.), auth, or database exists yet —
+see the architecture plan for the full milestone sequence.
 
 ## Tech Stack
 
 Next.js 16 (App Router, Turbopack) + TypeScript strict · Tailwind CSS v4 + shadcn/ui
-(`base-nova` style) · Prisma + PostgreSQL (Supabase) — not yet installed · Auth.js
-(admin auth; customer accounts optional, flagged) — not yet installed · Stripe
-(per-client account) · Resend · UploadThing · Zod + react-hook-form · Framer Motion.
+(`base-nova` style) · Zod (installed) · Prisma + PostgreSQL (Supabase), Auth.js,
+react-hook-form, Framer Motion — not yet installed, added when a feature actually needs
+them · Stripe (per-client account) · Resend · UploadThing.
+
+**Tailwind v4 note:** there is no `tailwind.config.ts` — v4 is CSS-first, configured via
+the `@theme` block in `app/globals.css`. Per-client theming (still build-time, per the
+architecture decision) is implemented as: `config/theme.config.ts` (Zod-validated design
+tokens) → `lib/theme.ts::themeConfigToCssVars` → applied as an inline `style` on
+`<html>` in `app/layout.tsx`, overriding the CSS custom properties shadcn defined in
+`:root`. Edit `theme.config.ts` per client, not `globals.css`.
 
 **Next.js 16 caveat:** this version may have breaking changes vs. older Next.js
 conventions in training data. Read `node_modules/next/dist/docs/01-app/` before writing
@@ -32,8 +41,8 @@ elsewhere; kept here as an explicit prose note too).
   Never deep-import across features — only import another feature's public `index.ts`.
 - `/components/blocks` are config-driven: they accept config/content as props/data, and
   never import a specific client's data directly.
-- Every feature flag is read through `lib/features.ts::isFeatureEnabled` (to be added in
-  Milestone 1) — never inline `process.env` or config lookups elsewhere. Disabled
+- Every feature flag is read through `lib/features.ts::isFeatureEnabled` — never inline
+  `process.env` or config lookups elsewhere. Disabled
   features must be unreachable both in the UI (not rendered) and at the route/API level
   (guarded, not just hidden).
 - All external input (forms, webhooks, route handlers) validated with Zod at the
@@ -43,10 +52,10 @@ elsewhere; kept here as an explicit prose note too).
 ## Template vs Client Repo
 
 This template repo is canonical. Client repos are clones with an `upstream` remote
-pointed back here. Only `/config`, `/content`, `tailwind.config.ts`, `/prisma/seed.ts`,
-and env vars are expected to diverge between client repos. If you need to change
-anything in `/components`, `/features`, `/lib`, or `/server` for a client, fix it here
-first, then `git merge upstream/main` into the client repo.
+pointed back here. Only `/config` (including `/config/content`), `/prisma/seed.ts`, and
+env vars are expected to diverge between client repos. If you need to change anything
+in `/components`, `/features`, `/lib`, or `/server` for a client, fix it here first,
+then `git merge upstream/main` into the client repo.
 
 ## Folder Structure
 
@@ -64,11 +73,13 @@ first, then `git merge upstream/main` into the client repo.
   /<feature-name>/
     components/  hooks/  api/  schema/  index.ts
 /config
-  site.config.ts                # business identity, contact info, nav, SEO defaults
-  theme.config.ts                # design tokens consumed by tailwind.config.ts
-  features.config.ts             # feature flags, checked only via lib/features.ts
+  schema/                        # Zod schemas + inferred types for every config/content shape
+  site.config.ts                 # business identity, contact info, nav, SEO defaults — parsed via schema/site.schema.ts
+  theme.config.ts                 # design tokens, applied as CSS vars — see Tailwind v4 note above
+  features.config.ts              # feature flags, checked only via lib/features.ts
   content/
-/lib                             # cn, rate-limit, email client, feature flag helper, zod helpers
+    services.ts  team.ts  testimonials.ts   # parsed via schema/content.schema.ts
+/lib                              # cn, features.ts, theme.ts; rate-limit/email client/zod helpers land here as needed
 /server
   services/                      # business-logic layer between route handlers/features and Prisma
 /types
@@ -76,11 +87,10 @@ first, then `git merge upstream/main` into the client repo.
 /prisma
   schema.prisma
   seed.ts                        # per-client seed data, safe to diverge per repo
-tailwind.config.ts                # extends a shared base preset; per-client token overrides
 ```
 
-Everything outside `/config`, `/content`, `tailwind.config.ts`, `/prisma/seed.ts`, and
-env vars is expected to be identical across client repos.
+Everything outside `/config`, `/prisma/seed.ts`, and env vars is expected to be
+identical across client repos.
 
 ## Conventions
 
@@ -116,7 +126,7 @@ env vars is expected to be identical across client repos.
 
 1. Clone template repo from latest tagged release; add `upstream` remote.
 2. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
-3. Set `tailwind.config.ts` token overrides.
+3. Set that client's design tokens in `config/theme.config.ts`.
 4. Provision: Vercel project, Supabase project, Stripe account (client's own), Resend
    domain, UploadThing app. Populate env vars.
 5. `npx prisma migrate deploy && npx prisma db seed`.
