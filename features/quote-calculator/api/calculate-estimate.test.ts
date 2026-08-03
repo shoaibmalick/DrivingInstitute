@@ -1,5 +1,73 @@
-import { describe, expect, it } from "vitest";
-import { calculateEstimate } from "./calculate-estimate";
+import { describe, expect, it, vi } from "vitest";
+
+// calculateEstimate reads config/content/services and config/content/quote-
+// factors directly, which are per-client content (see CLAUDE.md's Template
+// vs Client Repo section) — asserting against whatever a specific client's
+// real content happens to contain broke this test the moment a client repo's
+// services differed from the Acme Dental fixture (Smile Studio Dental has no
+// "invisalign" slug at all). Mock both with a small self-contained fixture so
+// this test exercises the pure math regardless of which client repo it runs in.
+vi.mock("@/config/content/services", () => ({
+  services: [
+    {
+      slug: "teeth-whitening",
+      name: "Teeth Whitening",
+      description: "In-office whitening treatment for a brighter smile in one visit.",
+      durationMinutes: 60,
+      priceFrom: 249,
+    },
+    {
+      slug: "emergency-care",
+      name: "Emergency Care",
+      description: "Same-day appointments for toothaches, chips, and other dental emergencies.",
+      durationMinutes: 30,
+    },
+    {
+      slug: "invisalign",
+      name: "Invisalign",
+      description: "Clear aligner therapy to straighten teeth discreetly and comfortably.",
+      durationMinutes: 30,
+      priceFrom: 3500,
+    },
+  ],
+}));
+
+vi.mock("@/config/content/quote-factors", () => ({
+  quoteFactors: [
+    {
+      serviceSlug: "teeth-whitening",
+      factors: [
+        {
+          type: "boolean",
+          id: "sensitive-teeth-treatment",
+          label: "Sensitive-teeth treatment add-on",
+          price: 40,
+        },
+      ],
+    },
+    {
+      serviceSlug: "invisalign",
+      factors: [
+        {
+          type: "quantity",
+          id: "aligner-sets",
+          label: "Number of aligner sets",
+          pricePerUnit: 150,
+          minUnits: 1,
+          maxUnits: 6,
+        },
+        {
+          type: "boolean",
+          id: "retainers",
+          label: "Include retainers after treatment",
+          price: 200,
+        },
+      ],
+    },
+  ],
+}));
+
+const { calculateEstimate } = await import("./calculate-estimate");
 
 describe("calculateEstimate", () => {
   it("returns null for an unknown service", () => {
