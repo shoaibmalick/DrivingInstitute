@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { formatDateTime } from "@/lib/format";
 import { isFeatureEnabled } from "@/lib/features";
 import type { BookableSlot } from "../api/get-available-slots";
 import { useBookingSubmit } from "../hooks/use-booking-submit";
@@ -74,7 +75,7 @@ export function BookingForm({ slots }: BookingFormProps) {
           </option>
           {slots.map((slot) => (
             <option key={slot.id} value={slot.id}>
-              {slot.serviceName} — {new Date(slot.startsAt).toLocaleString()}
+              {slot.serviceName} — {formatDateTime(new Date(slot.startsAt))}
             </option>
           ))}
         </select>

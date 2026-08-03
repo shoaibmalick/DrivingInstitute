@@ -2,6 +2,7 @@ import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
 import { sendEmail } from "@/lib/email";
 import { isFeatureEnabled } from "@/lib/features";
+import { formatDateTime } from "@/lib/format";
 import { stripe, StripeNotConfiguredError } from "@/lib/stripe";
 import { bookingService, BookingSlotNotFoundError } from "@/server/services/bookingService";
 import { settingsService } from "@/server/services/settingsService";
@@ -70,7 +71,7 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
     subject: `Your booking with ${siteConfig.business.name} is confirmed`,
     html: `
       <p>Hi ${input.customerName},</p>
-      <p>Your appointment is confirmed for ${booking.slot.startsAt.toLocaleString()}.</p>
+      <p>Your appointment is confirmed for ${formatDateTime(booking.slot.startsAt)}.</p>
       <p>${siteConfig.business.name}<br />${siteConfig.business.phone}</p>
     `,
   });

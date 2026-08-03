@@ -1,5 +1,6 @@
 import { services } from "@/config/content/services";
 import { cancelBookingAction, listAllBookings, markBookingPaidAction } from "@/features/booking";
+import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function BookingsPage() {
                   {booking.customerName} — {booking.slot.serviceSlug}
                 </p>
                 <p className="text-muted-foreground">
-                  {booking.slot.startsAt.toLocaleString()} · {booking.customerEmail}
+                  {formatDateTime(booking.slot.startsAt)} · {booking.customerEmail}
                   {booking.customerPhone ? ` · ${booking.customerPhone}` : ""}
                 </p>
                 <p className="text-muted-foreground">

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { listMyBookings } from "@/features/customer-accounts";
+import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function AccountPage() {
         {bookings.map((booking) => (
           <div key={booking.id} className="border-border rounded-lg border p-4 text-sm">
             <p className="text-foreground font-medium">{booking.slot.serviceSlug}</p>
-            <p className="text-muted-foreground">{booking.slot.startsAt.toLocaleString()}</p>
+            <p className="text-muted-foreground">{formatDateTime(booking.slot.startsAt)}</p>
             <p className="text-muted-foreground">Status: {booking.status}</p>
           </div>
         ))}
