@@ -3,6 +3,7 @@ import { ContactCTA } from "@/components/blocks/contact-cta";
 import { ContactForm } from "@/components/blocks/contact-form";
 import { Hero } from "@/components/blocks/hero";
 import { QuoteCalculator } from "@/components/blocks/quote-calculator";
+import { Reviews } from "@/components/blocks/reviews";
 import { ServicesGrid } from "@/components/blocks/services-grid";
 import { TeamGrid } from "@/components/blocks/team-grid";
 import { Testimonials } from "@/components/blocks/testimonials";
@@ -11,16 +12,21 @@ import { team } from "@/config/content/team";
 import { testimonials } from "@/config/content/testimonials";
 import { siteConfig } from "@/config/site.config";
 import { getAvailableSlots } from "@/features/booking";
+import { listApprovedReviews } from "@/features/reviews";
 import { isFeatureEnabled } from "@/lib/features";
 
-// Booking availability is read live from the database — this page must never
-// be prerendered as static HTML, or slot availability would freeze at build
-// time (stale-forever, and a double-booking risk if slots fill up).
+// Booking availability and approved reviews are read live from the database —
+// this page must never be prerendered as static HTML, or that data would
+// freeze at build time (stale-forever, and a double-booking risk if slots
+// fill up).
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const bookingEnabled = isFeatureEnabled("booking");
   const slots = bookingEnabled ? await getAvailableSlots() : [];
+
+  const reviewsEnabled = isFeatureEnabled("reviews");
+  const approvedReviews = reviewsEnabled ? await listApprovedReviews() : [];
 
   return (
     <main className="flex-1">
@@ -30,6 +36,7 @@ export default async function Home() {
       {isFeatureEnabled("quoteCalculator") && <QuoteCalculator />}
       <TeamGrid team={team} />
       <Testimonials testimonials={testimonials} />
+      {reviewsEnabled && <Reviews reviews={approvedReviews} />}
       <ContactForm />
       <ContactCTA business={siteConfig.business} />
     </main>

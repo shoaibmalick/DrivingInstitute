@@ -11,9 +11,12 @@ outside `/config`, `/content`, or `tailwind.config.ts` in a client repo.
 Build status: Milestones 0–3 done, Milestone 4 in progress (remaining flagged feature
 slices, one at a time). Done so far: tooling scaffold, config/content Zod schemas,
 `lib/features.ts`, config-driven blocks, `booking`, `leads`, Auth.js admin auth +
-`/dashboard`, and `quote-calculator` (config-driven per-service pricing factors,
-client-side live estimate, server-recomputed on submit, converts to a `Lead`). Still
-to build: `reviews`, `payments`, `customer-accounts`, `ai-chatbot`.
+`/dashboard`, `quote-calculator` (config-driven per-service pricing factors, client-side
+live estimate, server-recomputed on submit, converts to a `Lead`), and `reviews`
+(customer-submitted, PENDING by default, shown publicly and moderatable in
+`/dashboard/reviews` only once APPROVED — distinct from the curated, agency-authored
+`Testimonial` copy in `config/content/testimonials.ts`, which always shows regardless
+of this flag). Still to build: `payments`, `customer-accounts`, `ai-chatbot`.
 
 ## Tech Stack
 

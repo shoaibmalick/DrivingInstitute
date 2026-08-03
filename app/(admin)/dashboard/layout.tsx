@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
+import { isFeatureEnabled } from "@/lib/features";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -14,6 +15,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Link href="/dashboard/leads" className="text-foreground">
             Leads
           </Link>
+          {isFeatureEnabled("reviews") && (
+            <Link href="/dashboard/reviews" className="text-foreground">
+              Reviews
+            </Link>
+          )}
         </nav>
         <div className="flex items-center gap-4 text-sm">
           <span className="text-muted-foreground">{session?.user?.email}</span>

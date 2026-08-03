@@ -64,3 +64,20 @@ model AdminUser {
   name         String
   createdAt    DateTime @default(now())
 }
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+}
+
+// Customer-submitted reviews (optional "reviews" feature) — distinct from the
+// curated Testimonial copy in config/content/testimonials.ts, which is
+// agency-authored and always shown regardless of this feature's flag.
+model Review {
+  id         String       @id @default(cuid())
+  authorName String
+  rating     Int
+  comment    String
+  status     ReviewStatus @default(PENDING)
+  createdAt  DateTime     @default(now())
+}
