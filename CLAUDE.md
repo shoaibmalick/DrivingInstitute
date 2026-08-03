@@ -8,18 +8,32 @@ construction, photography, and similar). Each client gets their own deployment c
 from this template — see "Template vs Client Repo" below before editing anything
 outside `/config`, `/content`, or `tailwind.config.ts` in a client repo.
 
-Build status: Milestones 0–2 done — tooling scaffold, config/content Zod schemas,
-`lib/features.ts`, config-driven blocks, and one full vertical feature end-to-end:
-`booking` (with capacity-checked `AvailabilitySlot` → `Booking`) and `leads` (contact
-form), both proven against the "Acme Dental" fixture. No auth or admin dashboard yet —
-see the architecture plan for the full milestone sequence.
+Build status: Milestones 0–3 done — tooling scaffold, config/content Zod schemas,
+`lib/features.ts`, config-driven blocks, the `booking` and `leads` feature slices, and
+now Auth.js credentials-based admin auth protecting a `/dashboard` (bookings/leads
+inbox with cancel/mark-handled mutations). No customer accounts, payments, or other
+optional feature slices yet — see the architecture plan for the full milestone sequence.
 
 ## Tech Stack
 
 Next.js 16 (App Router, Turbopack) + TypeScript strict · Tailwind CSS v4 + shadcn/ui
 (`base-nova` style) · Zod · Prisma 7 + PostgreSQL · react-hook-form + `@hookform/resolvers`
-· Resend · Auth.js, Framer Motion, UploadThing, Stripe — not yet installed, added when a
-feature actually needs them.
+· Resend · Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Framer Motion, UploadThing, Stripe
+— not yet installed, added when a feature actually needs them.
+
+**Auth.js v5 note:** admin auth is Credentials-only (single/few admin users per client,
+`AdminUser` table with a bcrypt hash — not the Auth.js Prisma adapter's User/Account/
+Session schema, which is built for multi-provider OAuth we don't need). Session strategy
+is `jwt` (required for Credentials). Root config lives in `auth.ts`, exporting
+`{ handlers, auth, signIn, signOut }`; `app/api/auth/[...nextauth]/route.ts` re-exports
+`handlers`. Route protection is `proxy.ts` (see the Next.js 16 caveat below — this is
+the renamed `middleware.ts`), wrapping `auth()` and checking `req.auth` directly rather
+than the `authorized` callback, matched to `/dashboard/:path*`. This protects Server
+Actions too, since a Server Action's POST targets the same path as the page it was
+rendered from. Every admin Server Action (`cancelBookingAction`, `markLeadHandledAction`)
+still re-checks `await auth()` itself — defense in depth, don't rely on `proxy.ts` alone.
+The seed script creates one dev-only admin user from `SEED_ADMIN_EMAIL` /
+`SEED_ADMIN_PASSWORD` env vars — never hardcode real credentials in seed data.
 
 **Tailwind v4 note:** there is no `tailwind.config.ts` — v4 is CSS-first, configured via
 the `@theme` block in `app/globals.css`. Per-client theming (still build-time, per the
@@ -42,9 +56,12 @@ Local dev DB is a Docker Compose Postgres container (`compose.yaml`) — run
 conventions in training data. Read `node_modules/next/dist/docs/01-app/` before writing
 App Router code and heed deprecation notices — see `AGENTS.md` for the same reminder
 (Next.js's own convention, referenced from this file via the `@AGENTS.md` mechanism
-elsewhere; kept here as an explicit prose note too). Same caution applies to Prisma 7 —
-it's newer than a lot of training data; verify against `node_modules/prisma` /
-`node_modules/@prisma/client` behavior before assuming an older Prisma convention holds.
+elsewhere; kept here as an explicit prose note too). Same caution applies to Prisma 7 and
+Auth.js v5 (beta) — both newer than a lot of training data; verify against the actual
+installed package (`node_modules/prisma`, `node_modules/@prisma/client`,
+`node_modules/next-auth`) before assuming an older convention holds. Concretely:
+`middleware.ts` is renamed `proxy.ts` (named export `proxy`, not `middleware`) — old
+Auth.js docs/examples showing `middleware.ts` need that rename applied.
 
 **Dynamic rendering:** any page that reads live DB state (e.g. the homepage's booking
 availability) must opt out of static prerendering with `export const dynamic =
@@ -79,10 +96,13 @@ then `git merge upstream/main` into the client repo.
 
 ```
 /app
-  page.tsx                       # homepage — composes blocks; not yet split into route groups
+  page.tsx                       # homepage — composes blocks
+  /login/                        # admin sign-in (page + form + server action)
+  /api/auth/[...nextauth]/       # Auth.js route handler — re-exports auth.ts's `handlers`
   /api/booking/                  # route handlers: thin, delegate to features/booking
   /api/leads/                    # route handlers: thin, delegate to features/leads
-  /(admin)/dashboard/            # protected admin routes (bookings/leads inbox) — Milestone 3
+  /(admin)/dashboard/            # protected admin routes: layout (session + sign-out),
+                                 # bookings/page.tsx, leads/page.tsx
 /components
   /ui/                          # shadcn primitives, generic, no business logic
   /blocks/                      # config-driven composed sections (Hero, ServicesGrid,
@@ -108,9 +128,11 @@ then `git merge upstream/main` into the client repo.
 /types
 /hooks                           # generic cross-feature hooks only (useMediaQuery, etc.)
 /prisma
-  schema.prisma                  # no datasource url — see Prisma 7 note above
+  schema.prisma                  # no datasource url — see Prisma 7 note above; includes AdminUser
   seed.ts                        # per-client seed data, safe to diverge per repo
 /generated/prisma                # generated client output — gitignored, regenerated on install
+auth.ts                          # Auth.js v5 root config (Credentials provider, JWT sessions)
+proxy.ts                         # Next.js 16 "middleware" — protects /dashboard/:path*
 prisma.config.ts                 # CLI connection config (migrate/seed/studio)
 compose.yaml                     # local dev Postgres container
 .env.example                     # tracked; copy to .env.local per repo
@@ -129,6 +151,11 @@ identical across client repos.
 - New DB tables only for data generated at runtime (bookings, leads, uploads, auth).
   Anything agency-authored (services, team, curated testimonials, business info)
   belongs in `/config`/`content`, not the database.
+- Admin-only mutations (dashboard actions like cancel/mark-handled) are inline Server
+  Actions (`"use server"` closures in the page, or exported `*Action` functions in a
+  feature's `api/` folder) rather than hook+fetch+route-handler — there's no client-side
+  loading/error UI to build for a single-admin internal tool, but every such action must
+  still re-check `await auth()` itself (see Auth.js v5 note above).
 
 ## Commands
 
@@ -160,9 +187,13 @@ identical across client repos.
 2. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
 3. Set that client's design tokens in `config/theme.config.ts`.
 4. Provision: Vercel project, Supabase project, Stripe account (client's own), Resend
-   domain, UploadThing app. Populate env vars.
+   domain, UploadThing app. Populate env vars, including a freshly generated
+   `AUTH_SECRET` (never reuse one across clients) and a real admin email/password (set
+   directly in the database for that client — don't rely on the dev-only seed defaults).
 5. `npx prisma migrate deploy && npx prisma db seed`.
 6. Deploy, verify Lighthouse a11y ≥ 95 and mobile responsiveness on the live site.
+7. Confirm `/dashboard` is unreachable without logging in, and that the real admin
+   credentials (not the dev seed defaults) work.
 
 ## Never Do
 
@@ -177,3 +208,8 @@ identical across client repos.
   `prisma generate` (wired into `postinstall`).
 - Never let a Server Component read live DB state without `dynamic = "force-dynamic"`
   (or an equivalent opt-out) — see the Prisma 7 note above.
+- Never ship a real client with the dev-only `SEED_ADMIN_PASSWORD` default, and never
+  reuse an `AUTH_SECRET` across clients.
+- Never add a Server Action that mutates data without an `await auth()` check inside
+  it — `proxy.ts` covers page navigation and same-path Server Action calls, but the
+  action itself is the last line of defense if that ever changes.

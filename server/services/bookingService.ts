@@ -85,7 +85,23 @@ async function createBooking(input: CreateBookingInput) {
   );
 }
 
+function listAllBookings() {
+  return prisma.booking.findMany({
+    include: { slot: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+function cancelBooking(id: string) {
+  return prisma.booking.update({
+    where: { id },
+    data: { status: "CANCELLED" },
+  });
+}
+
 export const bookingService = {
   listAvailableSlots,
   createBooking,
+  listAllBookings,
+  cancelBooking,
 };

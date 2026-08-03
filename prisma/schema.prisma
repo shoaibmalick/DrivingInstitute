@@ -54,3 +54,13 @@ model Lead {
   status    LeadStatus @default(NEW)
   createdAt DateTime   @default(now())
 }
+
+// Staff/admin login for the dashboard (Milestone 3). Not "customer accounts" —
+// that's a separate, optional feature-flagged concern for end customers.
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+}
