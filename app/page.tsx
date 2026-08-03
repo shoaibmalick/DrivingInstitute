@@ -1,4 +1,6 @@
+import { Booking } from "@/components/blocks/booking";
 import { ContactCTA } from "@/components/blocks/contact-cta";
+import { ContactForm } from "@/components/blocks/contact-form";
 import { Hero } from "@/components/blocks/hero";
 import { ServicesGrid } from "@/components/blocks/services-grid";
 import { TeamGrid } from "@/components/blocks/team-grid";
@@ -7,14 +9,26 @@ import { services } from "@/config/content/services";
 import { team } from "@/config/content/team";
 import { testimonials } from "@/config/content/testimonials";
 import { siteConfig } from "@/config/site.config";
+import { getAvailableSlots } from "@/features/booking";
+import { isFeatureEnabled } from "@/lib/features";
 
-export default function Home() {
+// Booking availability is read live from the database — this page must never
+// be prerendered as static HTML, or slot availability would freeze at build
+// time (stale-forever, and a double-booking risk if slots fill up).
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const bookingEnabled = isFeatureEnabled("booking");
+  const slots = bookingEnabled ? await getAvailableSlots() : [];
+
   return (
     <main className="flex-1">
       <Hero business={siteConfig.business} />
       <ServicesGrid services={services} />
+      {bookingEnabled && <Booking slots={slots} />}
       <TeamGrid team={team} />
       <Testimonials testimonials={testimonials} />
+      <ContactForm />
       <ContactCTA business={siteConfig.business} />
     </main>
   );

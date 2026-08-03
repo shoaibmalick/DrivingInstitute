@@ -1,0 +1,56 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Availability for a config-defined service (see config/content/services.ts).
+// serviceSlug is a plain string, not a foreign key: services are agency-authored
+// content, not database rows (see CLAUDE.md "Conventions").
+model AvailabilitySlot {
+  id          String   @id @default(cuid())
+  serviceSlug String
+  startsAt    DateTime
+  endsAt      DateTime
+  capacity    Int      @default(1)
+
+  bookings Booking[]
+
+  @@index([serviceSlug, startsAt])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  slot          AvailabilitySlot @relation(fields: [slotId], references: [id])
+  slotId        String
+  customerName  String
+  customerEmail String
+  customerPhone String?
+  status        BookingStatus @default(CONFIRMED)
+  createdAt     DateTime      @default(now())
+
+  @@index([slotId])
+}
+
+enum LeadStatus {
+  NEW
+  HANDLED
+}
+
+model Lead {
+  id        String     @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String
+  status    LeadStatus @default(NEW)
+  createdAt DateTime   @default(now())
+}
