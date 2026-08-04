@@ -1,6 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
-import { BookingSlotFullError, BookingSlotNotFoundError, bookingService } from "./bookingService";
+import {
+  BookingSlotFullError,
+  BookingSlotNotFoundError,
+  bookingService,
+  SlotHasBookingsError,
+} from "./bookingService";
 
 async function createSlot(overrides: Partial<{ capacity: number; startsAt: Date }> = {}) {
   return prisma.availabilitySlot.create({
@@ -235,6 +240,115 @@ describe("bookingService", () => {
       const janeBookings = await bookingService.listBookingsByEmail("jane@example.com");
       expect(janeBookings).toHaveLength(1);
       expect(janeBookings[0].customerEmail).toBe("jane@example.com");
+    });
+  });
+
+  describe("createSlots", () => {
+    const at = (hoursFromNow: number) => new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
+
+    function slot(serviceSlug: string, hoursFromNow: number) {
+      return {
+        serviceSlug,
+        startsAt: at(hoursFromNow),
+        endsAt: at(hoursFromNow + 1),
+      };
+    }
+
+    it("inserts new slots with the requested capacity", async () => {
+      const result = await bookingService.createSlots(
+        [slot("cleaning", 24), slot("cleaning", 25)],
+        3,
+      );
+
+      expect(result).toEqual({ created: 2, skipped: 0 });
+      const rows = await prisma.availabilitySlot.findMany();
+      expect(rows).toHaveLength(2);
+      expect(rows.every((row) => row.capacity === 3)).toBe(true);
+    });
+
+    // Re-running the same generation is an ordinary mistake, and must not
+    // silently double the practice's apparent capacity.
+    it("skips slots that already exist for the same service and time", async () => {
+      const first = slot("cleaning", 24);
+      await bookingService.createSlots([first], 1);
+
+      const result = await bookingService.createSlots([first, slot("cleaning", 26)], 1);
+
+      expect(result).toEqual({ created: 1, skipped: 1 });
+      expect(await prisma.availabilitySlot.count()).toBe(2);
+    });
+
+    it("treats the same time for a different service as a distinct slot", async () => {
+      await bookingService.createSlots([slot("cleaning", 24)], 1);
+
+      const result = await bookingService.createSlots([slot("whitening", 24)], 1);
+
+      expect(result).toEqual({ created: 1, skipped: 0 });
+      expect(await prisma.availabilitySlot.count()).toBe(2);
+    });
+
+    it("is a no-op for an empty list", async () => {
+      expect(await bookingService.createSlots([], 1)).toEqual({ created: 0, skipped: 0 });
+    });
+  });
+
+  describe("deleteSlot", () => {
+    it("removes a slot nobody has booked", async () => {
+      const created = await createSlot();
+
+      await bookingService.deleteSlot(created.id);
+
+      expect(await prisma.availabilitySlot.count()).toBe(0);
+    });
+
+    // Booking.slotId is a required relation with no cascade, so deleting a
+    // booked slot would fail at the database or orphan a real appointment.
+    it("refuses while an active booking references it", async () => {
+      const created = await createSlot();
+      await bookingService.createBooking({
+        slotId: created.id,
+        customerName: "Jane",
+        customerEmail: "jane@example.com",
+      });
+
+      await expect(bookingService.deleteSlot(created.id)).rejects.toThrow(SlotHasBookingsError);
+      expect(await prisma.availabilitySlot.count()).toBe(1);
+    });
+
+    it("allows deletion once the booking is cancelled", async () => {
+      const created = await createSlot();
+      const booking = await bookingService.createBooking({
+        slotId: created.id,
+        customerName: "Jane",
+        customerEmail: "jane@example.com",
+      });
+      await bookingService.cancelBooking(booking.id);
+
+      await bookingService.deleteSlot(created.id);
+
+      expect(await prisma.availabilitySlot.count()).toBe(0);
+    });
+
+    it("throws for a slot that does not exist", async () => {
+      await expect(bookingService.deleteSlot("nope")).rejects.toThrow(BookingSlotNotFoundError);
+    });
+  });
+
+  describe("listUpcomingSlots", () => {
+    it("excludes past slots and reports active bookings", async () => {
+      await createSlot({ startsAt: new Date(Date.now() - 60 * 60 * 1000) });
+      const upcoming = await createSlot({ startsAt: new Date(Date.now() + 60 * 60 * 1000) });
+      await bookingService.createBooking({
+        slotId: upcoming.id,
+        customerName: "Jane",
+        customerEmail: "jane@example.com",
+      });
+
+      const rows = await bookingService.listUpcomingSlots();
+
+      expect(rows).toHaveLength(1);
+      expect(rows[0].id).toBe(upcoming.id);
+      expect(rows[0].activeBookings).toBe(1);
     });
   });
 });
