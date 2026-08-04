@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Claude Code checks git worktrees out in here. A worktree is a full
+    // second copy of this project, so without this ESLint lints the whole
+    // repo twice over and `npm run lint` drowns in thousands of duplicates.
+    ".claude/**",
   ]),
 ]);
 
