@@ -38,6 +38,12 @@ export const siteConfigSchema = z.object({
     // "/images/hero/hero-1.jpg"). Omitted → Hero renders text-only in a
     // single column, exactly as it did before images were supported.
     heroImage: z.string().min(1).optional(),
+    // IANA zone for the practice itself. Appointment times are formatted on
+    // the server, where the runtime clock is the deployment's rather than the
+    // visitor's — without this, "Thursday 9:20" could render as whatever
+    // Vercel's region thinks it is. Defaulted so existing client configs keep
+    // parsing when this is merged in from upstream.
+    timezone: z.string().min(1).default("UTC"),
   }),
   nav: z.array(navLinkSchema).min(1),
   seo: z.object({

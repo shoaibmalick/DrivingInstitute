@@ -12,6 +12,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Link href="/dashboard/bookings" className="text-foreground">
             Bookings
           </Link>
+          {isFeatureEnabled("booking") && (
+            <Link href="/dashboard/availability" className="text-foreground">
+              Availability
+            </Link>
+          )}
           <Link href="/dashboard/leads" className="text-foreground">
             Leads
           </Link>

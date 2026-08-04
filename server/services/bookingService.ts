@@ -15,6 +15,13 @@ export class BookingSlotFullError extends Error {
   }
 }
 
+export class SlotHasBookingsError extends Error {
+  constructor(slotId: string) {
+    super(`Availability slot ${slotId} still has active bookings.`);
+    this.name = "SlotHasBookingsError";
+  }
+}
+
 type AvailableSlot = {
   id: string;
   serviceSlug: string;
@@ -161,8 +168,113 @@ function markPaid(id: string) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Availability management (admin)
+// ---------------------------------------------------------------------------
+
+type AdminSlot = {
+  id: string;
+  serviceSlug: string;
+  startsAt: Date;
+  endsAt: Date;
+  capacity: number;
+  activeBookings: number;
+};
+
+/**
+ * Slots from `since` onward, with a live booking count so the dashboard can
+ * show what is spoken for and refuse to delete it. Past slots are excluded:
+ * they are immutable history and would bury the part staff can still act on.
+ */
+async function listUpcomingSlots(since: Date = new Date()): Promise<AdminSlot[]> {
+  const slots = await prisma.availabilitySlot.findMany({
+    where: { startsAt: { gte: since } },
+    include: {
+      _count: { select: { bookings: { where: { status: { not: "CANCELLED" } } } } },
+    },
+    orderBy: [{ startsAt: "asc" }, { serviceSlug: "asc" }],
+  });
+
+  return slots.map((slot) => ({
+    id: slot.id,
+    serviceSlug: slot.serviceSlug,
+    startsAt: slot.startsAt,
+    endsAt: slot.endsAt,
+    capacity: slot.capacity,
+    activeBookings: slot._count.bookings,
+  }));
+}
+
+type NewSlot = { serviceSlug: string; startsAt: Date; endsAt: Date };
+
+/**
+ * Insert slots, skipping any that already exist.
+ *
+ * There is no unique constraint on (serviceSlug, startsAt) — adding one would
+ * be a migration, and an existing client repo could already hold duplicates
+ * that the migration would then fail on. So the check is done here: read the
+ * overlapping window first and filter. Generating the same week twice is an
+ * ordinary thing for a receptionist to do by accident, and it must not double
+ * the practice's apparent capacity.
+ */
+async function createSlots(
+  slots: NewSlot[],
+  capacity: number,
+): Promise<{ created: number; skipped: number }> {
+  if (slots.length === 0) return { created: 0, skipped: 0 };
+
+  const starts = slots.map((slot) => slot.startsAt.getTime());
+  const existing = await prisma.availabilitySlot.findMany({
+    where: {
+      startsAt: { gte: new Date(Math.min(...starts)), lte: new Date(Math.max(...starts)) },
+      serviceSlug: { in: [...new Set(slots.map((slot) => slot.serviceSlug))] },
+    },
+    select: { serviceSlug: true, startsAt: true },
+  });
+
+  const taken = new Set(
+    existing.map((slot) => `${slot.serviceSlug}@${slot.startsAt.toISOString()}`),
+  );
+
+  const fresh = slots.filter(
+    (slot) => !taken.has(`${slot.serviceSlug}@${slot.startsAt.toISOString()}`),
+  );
+
+  if (fresh.length > 0) {
+    await prisma.availabilitySlot.createMany({
+      data: fresh.map((slot) => ({ ...slot, capacity })),
+    });
+  }
+
+  return { created: fresh.length, skipped: slots.length - fresh.length };
+}
+
+/**
+ * Remove a slot, refusing if anyone still holds it.
+ *
+ * Booking.slotId is a required relation with no cascade, so deleting a booked
+ * slot would either fail at the database or orphan a customer's appointment.
+ * Cancelled bookings don't count — those are already released.
+ */
+async function deleteSlot(id: string): Promise<void> {
+  const slot = await prisma.availabilitySlot.findUnique({
+    where: { id },
+    include: {
+      _count: { select: { bookings: { where: { status: { not: "CANCELLED" } } } } },
+    },
+  });
+
+  if (!slot) throw new BookingSlotNotFoundError(id);
+  if (slot._count.bookings > 0) throw new SlotHasBookingsError(id);
+
+  await prisma.availabilitySlot.delete({ where: { id } });
+}
+
 export const bookingService = {
   listAvailableSlots,
+  listUpcomingSlots,
+  createSlots,
+  deleteSlot,
   getSlotById,
   createBooking,
   attachCheckoutSession,
