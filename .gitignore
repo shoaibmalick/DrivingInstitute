@@ -44,3 +44,7 @@ next-env.d.ts
 
 # prisma (generated client — regenerated via `npm install` / `prisma generate`)
 /generated
+
+# claude code local state (worktrees are full checkouts — never commit them)
+.claude/settings.local.json
+.claude/worktrees/
