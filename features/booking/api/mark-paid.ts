@@ -1,13 +1,10 @@
 "use server";
 
-import { auth } from "@/auth";
+import { requireAdmin } from "@/lib/auth-guards";
 import { bookingService } from "@/server/services/bookingService";
 
 export async function markBookingPaidAction(bookingId: string) {
-  const session = await auth();
-  if (!session) {
-    throw new Error("Unauthorized");
-  }
+  await requireAdmin();
 
   await bookingService.markPaid(bookingId);
 }

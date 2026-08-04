@@ -1,22 +1,16 @@
 "use server";
 
-import { auth } from "@/auth";
+import { requireAdmin } from "@/lib/auth-guards";
 import { reviewService } from "@/server/services/reviewService";
 
 export async function approveReviewAction(reviewId: string) {
-  const session = await auth();
-  if (!session) {
-    throw new Error("Unauthorized");
-  }
+  await requireAdmin();
 
   await reviewService.approveReview(reviewId);
 }
 
 export async function rejectReviewAction(reviewId: string) {
-  const session = await auth();
-  if (!session) {
-    throw new Error("Unauthorized");
-  }
+  await requireAdmin();
 
   await reviewService.rejectReview(reviewId);
 }

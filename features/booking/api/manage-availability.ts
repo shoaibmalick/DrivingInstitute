@@ -1,9 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
+import { requireAdmin } from "@/lib/auth-guards";
 import {
   bookingService,
   SlotHasBookingsError,
@@ -16,21 +16,6 @@ import {
 } from "../schema/availability.schema";
 
 export type AvailabilityActionResult = { ok: true; message: string } | { ok: false; error: string };
-
-/**
- * Stricter than the `if (!session)` check the older admin actions use.
- *
- * Customer accounts are a separate credential space sharing one NextAuth
- * instance, so a signed-in *customer* has a session too and would pass a bare
- * truthiness check. proxy.ts already gates /dashboard by role, but these
- * actions are the last line of defence if that ever changes.
- */
-async function requireAdmin(): Promise<void> {
-  const session = await auth();
-  if (session?.user?.role !== "admin") {
-    throw new Error("Unauthorized");
-  }
-}
 
 export async function generateAvailabilityAction(
   input: unknown,
