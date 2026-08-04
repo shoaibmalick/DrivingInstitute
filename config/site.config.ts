@@ -8,6 +8,11 @@ export const siteConfig = siteConfigSchema.parse({
       "Acme Dental provides comprehensive family and cosmetic dentistry in a calm, modern setting — from routine cleanings to same-day emergency care.",
     phone: "(555) 010-2020",
     email: "hello@acmedental.example",
+    // Set this per client. Appointment times are formatted against it rather
+    // than the server's clock, so leaving it wrong shows every visitor the
+    // wrong opening times. It defaults to UTC only so an un-updated client
+    // config keeps parsing after an upstream merge.
+    timezone: "America/Chicago",
     address: {
       street: "123 Main St",
       city: "Springfield",

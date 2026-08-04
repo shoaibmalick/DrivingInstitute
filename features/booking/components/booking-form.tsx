@@ -2,27 +2,168 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+
 import { Button } from "@/components/ui/button";
-import { formatDateTime } from "@/lib/format";
+import { Calendar } from "@/components/ui/calendar";
+import type { Service } from "@/config/schema/content.schema";
 import { isFeatureEnabled } from "@/lib/features";
+import { cn } from "@/lib/utils";
 import type { BookableSlot } from "../api/get-available-slots";
 import { useBookingSubmit } from "../hooks/use-booking-submit";
-import { createBookingSchema, type CreateBookingInput } from "../schema/booking.schema";
+import {
+  bookingFormSchema,
+  OTHER_SERVICE_VALUE,
+  type BookingFormInput,
+} from "../schema/booking.schema";
+
+const FIELD = "border-border bg-background rounded-lg border px-3 py-2 text-sm";
+const LABEL = "text-foreground text-sm font-medium";
 
 type BookingFormProps = {
   slots: BookableSlot[];
+  /** Every service, not only those with availability — a visitor must be able
+   *  to say what they want even when nothing is bookable for it. */
+  services: Service[];
+  /** IANA zone of the business — see siteConfig.business.timezone. */
+  timezone: string;
 };
 
-export function BookingForm({ slots }: BookingFormProps) {
-  const { state, submit } = useBookingSubmit();
+/**
+ * The calendar day a slot falls on *at the business*, as YYYY-MM-DD.
+ *
+ * Grouping by the visitor's own timezone would be wrong: someone booking from
+ * another region could see a 9pm Tuesday opening land under Wednesday. en-CA
+ * is used purely because it formats as YYYY-MM-DD.
+ */
+function businessDayKey(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+/** The same key for a Date the calendar hands back, which is local midnight. */
+function calendarDayKey(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function formatTime(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(iso));
+}
+
+function formatLongDate(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(iso));
+}
+
+export function BookingForm({ slots, services, timezone }: BookingFormProps) {
+  const { state, submit, submitEnquiry } = useBookingSubmit();
+
+  const requestedService = useSearchParams().get("service");
+
   const {
     register,
     handleSubmit,
+    setValue,
+    control,
     formState: { errors, isSubmitting },
-  } = useForm<CreateBookingInput>({
-    resolver: zodResolver(createBookingSchema),
+  } = useForm<BookingFormInput>({
+    resolver: zodResolver(bookingFormSchema),
+    defaultValues: { serviceSlug: "", slotId: "" },
   });
+
+  // useWatch rather than watch(): watch() returns a fresh function each render
+  // and cannot be memoized, so it can't be a dependency of the useMemo blocks
+  // below without re-running them every render.
+  const serviceSlug = useWatch({ control, name: "serviceSlug" });
+  const slotId = useWatch({ control, name: "slotId" });
+  const isEnquiry = serviceSlug === OTHER_SERVICE_VALUE;
+
+  const [selectedDay, setSelectedDay] = useState<Date | undefined>(undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Registered once so the select can call RHF's own onChange alongside the
+  // day/slot reset below.
+  const serviceField = register("serviceSlug");
+
+  /** Slots for the chosen service, ascending. */
+  const serviceSlots = useMemo(
+    () =>
+      slots
+        .filter((slot) => slot.serviceSlug === serviceSlug)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+    [slots, serviceSlug],
+  );
+
+  /** Which calendar days that service actually has openings on. */
+  const openDayKeys = useMemo(
+    () => new Set(serviceSlots.map((slot) => businessDayKey(slot.startsAt, timezone))),
+    [serviceSlots, timezone],
+  );
+
+  const daySlots = useMemo(() => {
+    if (!selectedDay) return [];
+    const key = calendarDayKey(selectedDay);
+    return serviceSlots.filter((slot) => businessDayKey(slot.startsAt, timezone) === key);
+  }, [selectedDay, serviceSlots, timezone]);
+
+  // A link carrying `?service=<slug>#booking` is a soft navigation: React
+  // re-renders rather than remounting, so a defaultValue would never re-apply
+  // and the requested service would be silently dropped. Scroll too — changing
+  // the query re-renders this force-dynamic page and the hash is lost on the
+  // way through, leaving the visitor at the top of the page.
+  useEffect(() => {
+    if (!requestedService) return;
+    if (!services.some((service) => service.slug === requestedService)) return;
+
+    setValue("serviceSlug", requestedService);
+    formRef.current?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "center",
+    });
+  }, [requestedService, services, setValue]);
+
+  async function onSubmit(values: BookingFormInput) {
+    if (values.serviceSlug === OTHER_SERVICE_VALUE) {
+      const timing = values.preferredTiming?.trim();
+      await submitEnquiry({
+        name: values.customerName,
+        email: values.customerEmail,
+        phone: values.customerPhone?.trim() || undefined,
+        message: [
+          "Booking enquiry — service not listed.",
+          "",
+          values.enquiryDetails?.trim() ?? "",
+          timing ? `\nPreferred timing: ${timing}` : "",
+        ]
+          .join("\n")
+          .trim(),
+      });
+      return;
+    }
+
+    await submit({
+      slotId: values.slotId ?? "",
+      customerName: values.customerName,
+      customerEmail: values.customerEmail,
+      customerPhone: values.customerPhone?.trim() || undefined,
+    });
+  }
 
   if (state.status === "success") {
     return (
@@ -42,6 +183,15 @@ export function BookingForm({ slots }: BookingFormProps) {
     );
   }
 
+  if (state.status === "enquiry-sent") {
+    return (
+      <p className="text-foreground text-sm">
+        Thanks — we&apos;ve got your enquiry and someone will get back to you to arrange a time.
+        Nothing is booked yet.
+      </p>
+    );
+  }
+
   if (state.status === "redirecting") {
     return (
       <p className="text-foreground text-sm">
@@ -50,82 +200,184 @@ export function BookingForm({ slots }: BookingFormProps) {
     );
   }
 
-  if (slots.length === 0) {
-    return (
-      <p className="text-muted-foreground text-sm">
-        No availability right now — please call us to book.
-      </p>
-    );
-  }
-
   return (
-    <form onSubmit={handleSubmit(submit)} className="flex max-w-md flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="slotId" className="text-foreground text-sm font-medium">
-          Appointment
+    <form ref={formRef} onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <div className="flex max-w-md flex-col gap-1.5">
+        <label htmlFor="serviceSlug" className={LABEL}>
+          What are you booking?
         </label>
+        {/* Changing service invalidates any day and time already picked — that
+            slot belongs to a different service and must never be submitted.
+            Handled on the event rather than in an effect reacting to
+            serviceSlug, which react-hooks/set-state-in-effect rightly flags. */}
         <select
-          id="slotId"
-          {...register("slotId")}
-          className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
-          defaultValue=""
+          id="serviceSlug"
+          {...serviceField}
+          onChange={(event) => {
+            void serviceField.onChange(event);
+            setSelectedDay(undefined);
+            setValue("slotId", "");
+          }}
+          className={FIELD}
         >
           <option value="" disabled>
-            Select a time
+            Choose a service
           </option>
-          {slots.map((slot) => (
-            <option key={slot.id} value={slot.id}>
-              {slot.serviceName} — {formatDateTime(new Date(slot.startsAt))}
+          {services.map((service) => (
+            <option key={service.slug} value={service.slug}>
+              {service.name}
             </option>
           ))}
+          <option value={OTHER_SERVICE_VALUE}>Something else / not sure</option>
         </select>
-        {errors.slotId && <p className="text-destructive text-xs">{errors.slotId.message}</p>}
+        {errors.serviceSlug && (
+          <p className="text-destructive text-xs">{errors.serviceSlug.message}</p>
+        )}
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="customerName" className="text-foreground text-sm font-medium">
+      {isEnquiry ? (
+        <>
+          <div className="flex max-w-md flex-col gap-1.5">
+            <label htmlFor="enquiryDetails" className={LABEL}>
+              What do you need?
+            </label>
+            <textarea
+              id="enquiryDetails"
+              rows={4}
+              {...register("enquiryDetails")}
+              className={FIELD}
+              placeholder="A short description — we'll work out the right appointment with you."
+            />
+            {errors.enquiryDetails && (
+              <p className="text-destructive text-xs">{errors.enquiryDetails.message}</p>
+            )}
+          </div>
+
+          <div className="flex max-w-md flex-col gap-1.5">
+            <label htmlFor="preferredTiming" className={LABEL}>
+              When suits you? (optional)
+            </label>
+            <input
+              id="preferredTiming"
+              {...register("preferredTiming")}
+              className={FIELD}
+              placeholder="Weekday mornings, after 5pm, etc."
+            />
+          </div>
+        </>
+      ) : (
+        <fieldset className="flex flex-col gap-3">
+          <legend className={cn(LABEL, "mb-2")}>Pick a day</legend>
+
+          {serviceSlug === "" ? (
+            <p className="text-muted-foreground text-sm">
+              Choose a service above and we&apos;ll show you when it&apos;s free.
+            </p>
+          ) : serviceSlots.length === 0 ? (
+            <p className="text-muted-foreground text-sm">
+              Nothing bookable online for this service right now — pick{" "}
+              <span className="text-foreground font-medium">Something else / not sure</span> above,
+              or call us and we&apos;ll find you a time.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
+              <Calendar
+                mode="single"
+                selected={selectedDay}
+                onSelect={(day) => {
+                  setSelectedDay(day);
+                  // Any previously chosen time belongs to the previous day.
+                  setValue("slotId", "", { shouldValidate: false });
+                }}
+                // Only days this service actually has openings on are
+                // selectable; everything else is inert rather than merely dim.
+                disabled={(day) => !openDayKeys.has(calendarDayKey(day))}
+                startMonth={new Date()}
+                className="shrink-0"
+              />
+
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                {!selectedDay || daySlots.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    Days with openings are selectable. Pick one to see times.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-foreground text-sm font-semibold">
+                      {formatLongDate(daySlots[0].startsAt, timezone)}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {daySlots.map((slot) => (
+                        <label
+                          key={slot.id}
+                          className={cn(
+                            "border-border min-h-11 cursor-pointer rounded-lg border px-4 py-2.5 text-sm",
+                            "hover:border-primary/50 hover:bg-secondary/60 transition-colors",
+                            "has-[:focus-visible]:ring-ring/50 has-[:focus-visible]:ring-2",
+                            slotId === slot.id &&
+                              "border-primary bg-primary text-primary-foreground hover:bg-primary",
+                          )}
+                        >
+                          <input
+                            type="radio"
+                            value={slot.id}
+                            {...register("slotId")}
+                            className="sr-only"
+                          />
+                          {formatTime(slot.startsAt, timezone)}
+                        </label>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {errors.slotId && (
+                  <p className="text-destructive text-xs">{errors.slotId.message}</p>
+                )}
+              </div>
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      <div className="flex max-w-md flex-col gap-1.5">
+        <label htmlFor="customerName" className={LABEL}>
           Name
         </label>
-        <input
-          id="customerName"
-          {...register("customerName")}
-          className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
-        />
+        <input id="customerName" {...register("customerName")} className={FIELD} />
         {errors.customerName && (
           <p className="text-destructive text-xs">{errors.customerName.message}</p>
         )}
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="customerEmail" className="text-foreground text-sm font-medium">
+      <div className="flex max-w-md flex-col gap-1.5">
+        <label htmlFor="customerEmail" className={LABEL}>
           Email
         </label>
-        <input
-          id="customerEmail"
-          type="email"
-          {...register("customerEmail")}
-          className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
-        />
+        <input id="customerEmail" type="email" {...register("customerEmail")} className={FIELD} />
         {errors.customerEmail && (
           <p className="text-destructive text-xs">{errors.customerEmail.message}</p>
         )}
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="customerPhone" className="text-foreground text-sm font-medium">
+      <div className="flex max-w-md flex-col gap-1.5">
+        <label htmlFor="customerPhone" className={LABEL}>
           Phone (optional)
         </label>
-        <input
-          id="customerPhone"
-          {...register("customerPhone")}
-          className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
-        />
+        <input id="customerPhone" {...register("customerPhone")} className={FIELD} />
       </div>
 
       {state.status === "error" && <p className="text-destructive text-sm">{state.message}</p>}
 
-      <Button type="submit" disabled={isSubmitting || state.status === "submitting"}>
-        {isSubmitting || state.status === "submitting" ? "Booking…" : "Book appointment"}
+      <Button
+        type="submit"
+        className="self-start"
+        disabled={isSubmitting || state.status === "submitting"}
+      >
+        {state.status === "submitting"
+          ? "Sending…"
+          : isEnquiry
+            ? "Send enquiry"
+            : "Book appointment"}
       </Button>
     </form>
   );

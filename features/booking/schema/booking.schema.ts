@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+/**
+ * What the /api/booking boundary accepts. Unchanged by the calendar work:
+ * picking a service and a day is only a way of arriving at a slot id, so the
+ * server contract stays "a slot, and who is taking it".
+ */
 export const createBookingSchema = z.object({
   slotId: z.string().min(1),
   customerName: z.string().min(1).max(200),
@@ -8,3 +13,55 @@ export const createBookingSchema = z.object({
 });
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+
+/**
+ * The sentinel for "my treatment isn't listed".
+ *
+ * Prefixed so it can never collide with a real service slug from
+ * config/content/services.ts, which are all plain kebab-case.
+ */
+export const OTHER_SERVICE_VALUE = "__other__";
+
+/**
+ * What the booking form itself validates.
+ *
+ * Deliberately separate from createBookingSchema. The form has two outcomes —
+ * a real booking against a slot, or an enquiry for something we publish no
+ * availability for — and only the first is a Booking. Modelling both here
+ * keeps that branch in one place rather than spread across the component.
+ */
+export const bookingFormSchema = z
+  .object({
+    serviceSlug: z.string().min(1, "Choose what you're coming in for"),
+    /** Set for a real booking; empty when serviceSlug is the Other sentinel. */
+    slotId: z.string().optional(),
+    /** Set for an enquiry; describes what they actually need. */
+    enquiryDetails: z.string().max(2000).optional(),
+    /** Optional free text for an enquiry, e.g. "weekday mornings". */
+    preferredTiming: z.string().max(200).optional(),
+    customerName: z.string().min(1, "Your name, please").max(200),
+    customerEmail: z.email("A valid email, so we can confirm"),
+    customerPhone: z.string().max(30).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.serviceSlug === OTHER_SERVICE_VALUE) {
+      if (!value.enquiryDetails?.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["enquiryDetails"],
+          message: "Tell us briefly what you need and we'll call you back",
+        });
+      }
+      return;
+    }
+
+    if (!value.slotId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["slotId"],
+        message: "Pick a day and a time",
+      });
+    }
+  });
+
+export type BookingFormInput = z.infer<typeof bookingFormSchema>;

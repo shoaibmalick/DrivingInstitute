@@ -32,7 +32,9 @@ export default async function Home() {
     <main className="flex-1">
       <Hero business={siteConfig.business} />
       <ServicesGrid services={services} />
-      {bookingEnabled && <Booking slots={slots} />}
+      {bookingEnabled && (
+        <Booking slots={slots} services={services} timezone={siteConfig.business.timezone} />
+      )}
       {isFeatureEnabled("quoteCalculator") && <QuoteCalculator />}
       <TeamGrid team={team} />
       <Testimonials testimonials={testimonials} />

@@ -18,4 +18,10 @@ export {
   generateAvailabilitySchema,
   type GenerateAvailabilityInput,
 } from "./schema/availability.schema";
-export { createBookingSchema, type CreateBookingInput } from "./schema/booking.schema";
+export {
+  bookingFormSchema,
+  createBookingSchema,
+  OTHER_SERVICE_VALUE,
+  type BookingFormInput,
+  type CreateBookingInput,
+} from "./schema/booking.schema";
