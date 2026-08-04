@@ -256,18 +256,33 @@ async function createSlots(
  * slot would either fail at the database or orphan a customer's appointment.
  * Cancelled bookings don't count — those are already released.
  */
-async function deleteSlot(id: string): Promise<void> {
-  const slot = await prisma.availabilitySlot.findUnique({
-    where: { id },
-    include: {
-      _count: { select: { bookings: { where: { status: { not: "CANCELLED" } } } } },
-    },
+async function deleteSlot(id: string): Promise<{ removedCancelledBookings: number }> {
+  return prisma.$transaction(async (tx) => {
+    const slot = await tx.availabilitySlot.findUnique({
+      where: { id },
+      include: {
+        _count: { select: { bookings: { where: { status: { not: "CANCELLED" } } } } },
+      },
+    });
+
+    if (!slot) throw new BookingSlotNotFoundError(id);
+    if (slot._count.bookings > 0) throw new SlotHasBookingsError(id);
+
+    // A cancelled booking still holds the foreign key, so the delete below
+    // fails at the database while any exist — the status is irrelevant to the
+    // constraint. They are removed with the slot rather than blocking it:
+    // once the time is gone, "booked this slot, then cancelled" points at a
+    // slot that no longer exists, and listAllBookings renders bookings by
+    // joining their slot, so it could not display them anyway. The count is
+    // returned so the caller can say plainly what was removed.
+    const { count } = await tx.booking.deleteMany({
+      where: { slotId: id, status: "CANCELLED" },
+    });
+
+    await tx.availabilitySlot.delete({ where: { id } });
+
+    return { removedCancelledBookings: count };
   });
-
-  if (!slot) throw new BookingSlotNotFoundError(id);
-  if (slot._count.bookings > 0) throw new SlotHasBookingsError(id);
-
-  await prisma.availabilitySlot.delete({ where: { id } });
 }
 
 export const bookingService = {

@@ -88,8 +88,9 @@ export async function deleteAvailabilityAction(input: unknown): Promise<Availabi
     return { ok: false, error: "That slot reference isn't valid." };
   }
 
+  let removedCancelledBookings = 0;
   try {
-    await bookingService.deleteSlot(parsed.data.slotId);
+    ({ removedCancelledBookings } = await bookingService.deleteSlot(parsed.data.slotId));
   } catch (error) {
     if (error instanceof SlotHasBookingsError) {
       return { ok: false, error: "That slot has a booking — cancel the booking first." };
@@ -103,7 +104,15 @@ export async function deleteAvailabilityAction(input: unknown): Promise<Availabi
   revalidatePath("/dashboard/availability");
   revalidatePath("/");
 
-  return { ok: true, message: "Slot removed." };
+  return {
+    ok: true,
+    message:
+      removedCancelledBookings > 0
+        ? `Slot removed, along with ${removedCancelledBookings} cancelled booking${
+            removedCancelledBookings === 1 ? "" : "s"
+          } that referenced it.`
+        : "Slot removed.",
+  };
 }
 
 /** Read side for the dashboard page. */
