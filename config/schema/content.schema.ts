@@ -10,6 +10,10 @@ export const serviceSchema = z.object({
   // service without this set never requires payment to book, regardless of
   // the flag (see server/services/bookingService.ts).
   depositAmount: z.number().int().positive().optional(),
+  // Optional illustrative image, as a path under /public (e.g.
+  // "/images/services/teeth-whitening.jpg"). Omitted → the card renders
+  // text-only, exactly as it did before images were supported.
+  image: z.string().min(1).optional(),
 });
 export type Service = z.infer<typeof serviceSchema>;
 export const servicesSchema = z.array(serviceSchema);

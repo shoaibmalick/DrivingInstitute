@@ -34,6 +34,10 @@ export const siteConfigSchema = z.object({
       country: z.string().min(1),
     }),
     hours: z.array(businessHoursSchema),
+    // Optional hero image, as a path under /public (e.g.
+    // "/images/hero/hero-1.jpg"). Omitted → Hero renders text-only in a
+    // single column, exactly as it did before images were supported.
+    heroImage: z.string().min(1).optional(),
   }),
   nav: z.array(navLinkSchema).min(1),
   seo: z.object({
