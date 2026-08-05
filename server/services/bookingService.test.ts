@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import {
+  BookingContentionError,
   BookingSlotFullError,
   BookingSlotNotFoundError,
   bookingService,
@@ -328,10 +329,14 @@ describe("bookingService", () => {
       expect(fulfilled).toHaveLength(1);
       expect(await prisma.booking.count()).toBe(1);
 
-      // Every loser must fail *because the slot is full* — a write-conflict
-      // leaking out here is the 500 this guards against.
+      // Every loser must fail with an error the API can turn into something
+      // useful — full (409) or contention (503, retry). A raw driver error
+      // escaping here is the HTTP 500 this guards against.
       for (const result of rejected) {
-        expect((result as PromiseRejectedResult).reason).toBeInstanceOf(BookingSlotFullError);
+        const reason = (result as PromiseRejectedResult).reason;
+        const usable =
+          reason instanceof BookingSlotFullError || reason instanceof BookingContentionError;
+        expect(usable, `unexpected error type: ${reason?.name} ${reason?.message}`).toBe(true);
       }
     });
   });

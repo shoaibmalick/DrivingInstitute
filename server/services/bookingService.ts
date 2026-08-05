@@ -15,6 +15,21 @@ export class BookingSlotFullError extends Error {
   }
 }
 
+/**
+ * Raised when a booking could not be completed because concurrent attempts kept
+ * colliding, even after retries.
+ *
+ * Distinct from BookingSlotFullError: the slot may well still have room, we
+ * just could not get a clean write. The customer should be told to try again,
+ * not that the time is gone.
+ */
+export class BookingContentionError extends Error {
+  constructor(slotId: string) {
+    super(`Could not complete a booking for slot ${slotId} — too much contention.`);
+    this.name = "BookingContentionError";
+  }
+}
+
 export class SlotHasBookingsError extends Error {
   constructor(slotId: string) {
     super(`Availability slot ${slotId} still has active bookings.`);
@@ -131,8 +146,14 @@ async function createBooking(input: CreateBookingInput) {
     try {
       return await createBookingOnce(input);
     } catch (error) {
-      if (!isWriteConflict(error) || attempt >= WRITE_CONFLICT_RETRIES) {
+      if (!isWriteConflict(error)) {
         throw error;
+      }
+      if (attempt >= WRITE_CONFLICT_RETRIES) {
+        // Retries exhausted. Never let the raw driver error escape — that is
+        // what produced HTTP 500s before, and a 500 tells the customer nothing
+        // they can act on.
+        throw new BookingContentionError(input.slotId);
       }
       const backoffMs = 15 * 2 ** attempt + Math.random() * 20;
       await new Promise((resolve) => setTimeout(resolve, backoffMs));

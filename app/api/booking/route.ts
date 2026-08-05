@@ -9,7 +9,11 @@ import {
 import { isFeatureEnabled } from "@/lib/features";
 import { rateLimit } from "@/lib/rate-limit";
 import { StripeNotConfiguredError } from "@/lib/stripe";
-import { BookingSlotFullError, BookingSlotNotFoundError } from "@/server/services/bookingService";
+import {
+  BookingContentionError,
+  BookingSlotFullError,
+  BookingSlotNotFoundError,
+} from "@/server/services/bookingService";
 
 export async function POST(request: Request) {
   if (!isFeatureEnabled("booking")) {
@@ -43,6 +47,14 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof BookingSlotFullError) {
       return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    // 503 with Retry-After rather than 500: the request was fine and will
+    // probably succeed on a second attempt.
+    if (error instanceof BookingContentionError) {
+      return NextResponse.json(
+        { error: "We couldn't confirm that just now — please try again." },
+        { status: 503, headers: { "Retry-After": "2" } },
+      );
     }
     if (error instanceof BookingSlotNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
