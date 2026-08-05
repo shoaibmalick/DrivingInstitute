@@ -5,6 +5,7 @@ import { Chatbot } from "@/components/blocks/chatbot";
 import { SiteFooter } from "@/components/blocks/site-footer";
 import { siteConfig } from "@/config/site.config";
 import { siteUrl } from "@/lib/env";
+import { buildLocalBusinessSchema, serialiseJsonLd } from "@/lib/structured-data";
 import { themeConfig } from "@/config/theme.config";
 import { themeConfigToCssVars } from "@/lib/theme";
 import "./globals.css";
@@ -81,6 +82,17 @@ export default function RootLayout({
       }
     >
       <body className="flex min-h-full flex-col">
+        {/* Tells search engines this is a real business at a real address with
+            real hours, rather than leaving them to infer it from prose. Built
+            from the same config the page renders, so the two cannot disagree. */}
+        <script
+          type="application/ld+json"
+          // Serialised through serialiseJsonLd, which escapes "<" so a config
+          // value can never close this tag early.
+          dangerouslySetInnerHTML={{
+            __html: serialiseJsonLd(buildLocalBusinessSchema(siteConfig, siteUrl)),
+          }}
+        />
         {children}
         <SiteFooter business={siteConfig.business} />
         <Chatbot />

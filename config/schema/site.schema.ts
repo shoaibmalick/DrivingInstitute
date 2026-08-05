@@ -38,6 +38,31 @@ export const siteConfigSchema = z.object({
     // "/images/hero/hero-1.jpg"). Omitted → Hero renders text-only in a
     // single column, exactly as it did before images were supported.
     heroImage: z.string().min(1).optional(),
+    /**
+     * schema.org type for the structured data at the top of the page.
+     *
+     * A closed set because a typo here does not break anything visibly — it
+     * just quietly stops Google recognising the business, which is the whole
+     * point of emitting it. LocalBusiness is the safe general answer; the
+     * subtypes earn richer treatment in local results, so use the specific one
+     * when it fits. Extend the list rather than passing an arbitrary string.
+     */
+    schemaType: z
+      .enum([
+        "LocalBusiness",
+        "Dentist",
+        "MedicalClinic",
+        "LegalService",
+        "Attorney",
+        "HealthClub",
+        "BeautySalon",
+        "HairSalon",
+        "Restaurant",
+        "GeneralContractor",
+        "HomeAndConstructionBusiness",
+        "ProfessionalService",
+      ])
+      .default("LocalBusiness"),
     // IANA zone for the practice itself. Appointment times are formatted on
     // the server, where the runtime clock is the deployment's rather than the
     // visitor's — without this, "Thursday 9:20" could render as whatever
