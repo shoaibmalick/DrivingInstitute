@@ -5,8 +5,9 @@
 This repo is the **canonical website starter kit** for premium marketing + light-booking
 sites for small/medium service businesses (dental, law, restaurant, gym, salon,
 construction, photography, and similar). Each client gets their own deployment cloned
-from this template — see "Template vs Client Repo" below before editing anything
-outside `/config`, `/content`, or `tailwind.config.ts` in a client repo.
+from this template — see "Template vs Client Repo" below before editing anything outside
+`/config` in a client repo. (There is no `tailwind.config.ts`; Tailwind v4 is CSS-first —
+see the Tailwind note below.)
 
 Build status: Milestones 0–4 done — tooling scaffold, config/content Zod schemas,
 `lib/features.ts`, config-driven blocks, `booking`, `leads`, Auth.js admin auth +
@@ -24,20 +25,36 @@ separate credential space from admin — see Auth.js v5 note below — letting a
 view their own booking history at `/account`; flag is ON since it needs no external
 credentials to verify, unlike payments); and `ai-chatbot` (simple FAQ bot over
 config/content data — no document upload or vector search; see note below — flag is ON
-since it fails soft without an API key). Milestone 5 (real client onboarding) is
-underway — Smile Studio Dental is the first real client repo, cloned with an
-`upstream` remote back to this template (see "Template vs Client Repo" and the
-New-Client Onboarding Checklist); config/content/theme are filled in, migrations
-applied, seeded, and verified locally, but Vercel/Supabase/Resend/UploadThing
-provisioning and the live Lighthouse check are still pending. Remaining: finish that
-provisioning, then Milestone 6 (template update/upstream-merge workflow, exercised for
-real now that a second repo exists).
+since it fails soft without an API key).
+
+Since then, three things have been added to the kit itself: an **availability manager**
+at `/dashboard/availability` (staff generate slots from a pattern — services × weekdays ×
+times × date range — because the only previous way to add availability was re-running
+`prisma/seed.ts`, which deletes every booking first and is therefore unusable on a live
+site); a **booking calendar** replacing the flat slot dropdown, including a "Something
+else / not sure" path that files a `Lead` rather than a booking; and `requireAdmin` in
+`lib/auth-guards.ts`, now used by every admin Server Action.
+
+Milestone 5 (real client onboarding) is underway — Smile Studio Dental is the first real
+client repo (`github.com/shoaibmalick/smile-studio-dental`, private); config/content/theme
+are filled in, migrations applied, seeded, verified locally, and it has since taken a
+full visual redesign of its own. Vercel/Supabase/Resend/UploadThing provisioning and the
+live Lighthouse check are still pending.
+
+Milestone 6 (template update/upstream-merge workflow) is **exercised for real**: this repo
+is on GitHub, the client tracks it as `upstream` over HTTPS, and several changes have
+been written here and merged down. What that exposed is written up under "Template vs
+Client Repo" — most importantly that presentation now diverges permanently between the
+two repos, and only behaviour is expected to stay identical.
 
 ## Tech Stack
 
 Next.js 16 (App Router, Turbopack) + TypeScript strict · Tailwind CSS v4 + shadcn/ui
 (`base-nova` style) · Zod · Prisma 7 + PostgreSQL · react-hook-form + `@hookform/resolvers`
 · Resend · Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Stripe · `@anthropic-ai/sdk`
+· `react-day-picker` v10 (booking calendar; wrapped in `components/ui/calendar.tsx`, whose
+stylesheet is deliberately **not** imported — it ships its own colours, and the wrapper
+maps everything onto theme tokens instead) · `lucide-react`
 · Framer Motion, UploadThing — not yet installed, added when a feature actually needs them.
 
 **ai-chatbot note:** deliberately scoped as a simple FAQ bot, not RAG — no document
@@ -85,8 +102,11 @@ wrapping `auth()` and checking `req.auth?.user?.role` directly (not the `authori
 callback) against `/dashboard/:path*` (must be `"admin"`) and `/account/:path*` excluding
 `/account/login`+`/account/signup` (must be `"customer"`). This protects Server Actions
 too, since a Server Action's POST targets the same path as the page it was rendered
-from. Every admin Server Action (`cancelBookingAction`, `markLeadHandledAction`)
-still re-checks `await auth()` itself — defense in depth, don't rely on `proxy.ts` alone.
+from. Every admin Server Action still re-checks the session itself via
+`lib/auth-guards.ts::requireAdmin` — defense in depth, don't rely on `proxy.ts` alone.
+Note it asserts `role === "admin"`, not merely that a session exists: because admin and
+customer share this one instance, a signed-in _customer_ satisfies a bare `if (!session)`
+check, which is exactly the hole all six admin actions used to have.
 The seed script creates one dev-only admin user from `SEED_ADMIN_EMAIL` /
 `SEED_ADMIN_PASSWORD` env vars — never hardcode real credentials in seed data.
 
@@ -219,11 +239,46 @@ route handler (some features are Server Actions only and don't need one).
 
 ## Template vs Client Repo
 
-This template repo is canonical. Client repos are clones with an `upstream` remote
-pointed back here. Only `/config` (including `/config/content`), `/prisma/seed.ts`, and
-env vars are expected to diverge between client repos. If you need to change anything
-in `/components`, `/features`, `/lib`, or `/server` for a client, fix it here first,
-then `git merge upstream/main` into the client repo.
+This template repo is canonical and lives at `github.com/shoaibmalick/website-starter-kit`
+(private). Client repos are clones that keep it as an `upstream` remote — a real URL, not
+a local path, so the update workflow works from any machine. In a client repo, `upstream`'s
+_push_ URL is deliberately disabled: template changes belong in the template.
+
+The default branch is `master`, not `main`. Merging down is `git merge upstream/master`.
+
+**Behaviour changes go here first, then merge down.** Anything in `/components`,
+`/features`, `/lib`, or `/server` that is a fix or a capability — a bug, a new block, a
+guard, a feature slice — is written in this repo, committed, and merged into the client.
+That is what makes the next client inherit it instead of the work being stranded.
+
+### Divergence is normal; the question is what kind
+
+The original rule said everything outside `/config`, `/prisma/seed.ts` and env vars is
+identical across client repos. **That is no longer true, and was never going to survive
+a client with its own visual identity.** Smile Studio Dental carries five blocks that do
+not exist here (`section`, `services-ledger`, `site-header`, `site-footer`, `gallery`),
+nine blocks that differ, and a `globals.css` roughly two and a half times the size of
+this one — a whole design system of type scales, fields and motion tokens that is that
+client's, not the kit's.
+
+So sort divergence into two kinds before deciding where to write code:
+
+- **Presentation** — class names, layout, copy, a client's own blocks and tokens.
+  Expected to diverge, and it will not converge again. Do not try to force a client's
+  design back up into the template.
+- **Behaviour** — validation, data access, auth, scheduling, anything with a test.
+  Must not diverge. If it has, that is a bug to reconcile, not a style choice.
+
+The booking form is the worked example. Both repos run byte-identical schema, submit hook
+and calendar logic; only the class names differ, because the client's `field-input`,
+`text-small` and Button `size="xl"` exist solely in its own design system. Copying its
+markup up here verbatim would have rendered an unstyled form.
+
+**Consequence for merges:** `git merge upstream/master` into a styled client will
+conflict on presentation files, and that is the expected outcome rather than a mistake.
+Resolve those toward the client (`git checkout --ours <file>`), and resolve anything
+behavioural toward upstream. If a behavioural conflict appears, stop — the two repos have
+drifted somewhere they should not have.
 
 ## Folder Structure
 
@@ -271,8 +326,10 @@ compose.yaml                     # local dev Postgres container
 .env.example                     # tracked; copy to .env.local per repo
 ```
 
-Everything outside `/config`, `/prisma/seed.ts`, and env vars is expected to be
-identical across client repos.
+`/config`, `/prisma/seed.ts` and env vars are per-client by definition. Presentation —
+a client's own blocks, its `globals.css`, its class names — diverges too, and is expected
+to. Behaviour (schemas, services, auth, feature logic) should stay identical; see
+"Template vs Client Repo" above for how to tell the two apart when resolving a merge.
 
 ## Conventions
 
@@ -325,7 +382,13 @@ identical across client repos.
 
 ## New-Client Onboarding Checklist
 
-1. Clone template repo from latest tagged release; add `upstream` remote.
+1. Clone `github.com/shoaibmalick/website-starter-kit`, then point the clone's `origin`
+   at the new client repo and add this one back as `upstream`:
+   `git remote add upstream https://github.com/shoaibmalick/website-starter-kit.git`
+   `git remote set-url --push upstream DISABLED_use_the_template_repo_directly`
+   (the second line stops a client's content being pushed into the template by accident).
+   Set `config/site.config.ts`'s `business.timezone` — it defaults to UTC, which silently
+   shows every visitor the wrong appointment times.
 2. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
 3. Set that client's design tokens in `config/theme.config.ts`.
 4. Provision: Vercel project, Supabase project, Stripe account (client's own), Resend
@@ -344,8 +407,10 @@ identical across client repos.
 - Never bypass Zod validation "just this once" at a boundary.
 - Never add a cross-feature deep import (import another feature's internals directly).
 - Never add a DB table for content the agency authors — that's a config/content file.
-- Never hack a one-off directly into shared `/components` or `/features` in a client
-  repo — fix it in the template repo and merge it in.
+- Never fix _behaviour_ only in a client repo — a bug, a guard, a validation rule, a
+  service method belongs in the template first, then merged down, or the next client
+  inherits the bug. Restyling a block to a client's own design system is not this, and
+  is fine to do in the client (see "Template vs Client Repo").
 - Never commit `/generated` (the Prisma client output) — it's regenerated via
   `prisma generate` (wired into `postinstall`).
 - Never let a Server Component read live DB state without `dynamic = "force-dynamic"`
