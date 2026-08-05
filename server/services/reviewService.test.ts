@@ -39,8 +39,9 @@ describe("reviewService", () => {
     expect(approved).toHaveLength(1);
     expect(approved[0].id).toBe(review.id);
 
-    const pending = await reviewService.listPending();
+    const { reviews: pending, total } = await reviewService.listPending();
     expect(pending).toHaveLength(0);
+    expect(total).toBe(0);
   });
 
   it("deletes a rejected review rather than keeping a rejected state", async () => {

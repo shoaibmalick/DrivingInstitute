@@ -3,11 +3,18 @@ import { listAllLeads, markLeadHandledAction } from "@/features/leads";
 export const dynamic = "force-dynamic";
 
 export default async function LeadsPage() {
-  const leads = await listAllLeads();
+  const { leads, total } = await listAllLeads();
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-foreground text-2xl font-semibold tracking-tight">Leads</h1>
+      {total > leads.length && (
+        // Capped so the page stays loadable as records accumulate; say what
+        // is being withheld rather than truncating silently.
+        <p className="text-muted-foreground text-sm">
+          Showing the {leads.length} most recent of {total} leads.
+        </p>
+      )}
       <div className="flex flex-col gap-3">
         {leads.length === 0 && <p className="text-muted-foreground text-sm">No messages yet.</p>}
         {leads.map((lead) => (

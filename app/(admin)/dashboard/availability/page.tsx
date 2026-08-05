@@ -6,7 +6,7 @@ import { AvailabilityManager, listUpcomingAvailability } from "@/features/bookin
 export const dynamic = "force-dynamic";
 
 export default async function AvailabilityPage() {
-  const slots = await listUpcomingAvailability();
+  const { slots, total } = await listUpcomingAvailability();
 
   return (
     <div className="flex flex-col gap-6">
@@ -17,6 +17,12 @@ export default async function AvailabilityPage() {
           booking calendar is empty.
         </p>
       </div>
+
+      {total > slots.length && (
+        <p className="text-muted-foreground text-sm">
+          Showing the next {slots.length} of {total} upcoming slots.
+        </p>
+      )}
 
       <AvailabilityManager
         services={services}

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { rateLimit } from "./rate-limit";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { __resetRateLimit, __trackedKeyCount, rateLimit } from "./rate-limit";
 
 describe("rateLimit", () => {
   afterEach(() => {
@@ -51,5 +51,47 @@ describe("rateLimit", () => {
     vi.advanceTimersByTime(60_001);
 
     expect(rateLimit(key, { max: 5, windowMs: 60_000 }).success).toBe(true);
+  });
+});
+
+describe("memory growth", () => {
+  beforeEach(() => {
+    __resetRateLimit();
+  });
+
+  // The leak this sweep exists to stop: every one-time visitor used to keep a
+  // map entry for the life of the process.
+  it("does not retain keys for callers whose window has expired", () => {
+    const windowMs = 50;
+
+    // Enough distinct keys to trigger at least one sweep.
+    for (let i = 0; i < 250; i++) {
+      rateLimit(`visitor-${i}`, { windowMs, max: 5 });
+    }
+    const afterFirstWave = __trackedKeyCount();
+    expect(afterFirstWave).toBeGreaterThan(0);
+
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + windowMs * 10);
+    // Another wave of traffic drives the sweep over the stale entries.
+    for (let i = 0; i < 250; i++) {
+      rateLimit(`later-visitor-${i}`, { windowMs, max: 5 });
+    }
+    vi.useRealTimers();
+
+    // Stale keys are collected rather than accumulating with every wave.
+    expect(__trackedKeyCount()).toBeLessThan(afterFirstWave + 250);
+  });
+
+  it("still limits correctly while sweeping", () => {
+    for (let i = 0; i < 150; i++) {
+      rateLimit(`noise-${i}`, { windowMs: 60_000, max: 5 });
+    }
+
+    const key = "steady-caller";
+    for (let i = 0; i < 5; i++) {
+      expect(rateLimit(key, { windowMs: 60_000, max: 5 }).success).toBe(true);
+    }
+    expect(rateLimit(key, { windowMs: 60_000, max: 5 }).success).toBe(false);
   });
 });

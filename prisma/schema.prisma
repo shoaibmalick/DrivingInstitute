@@ -58,8 +58,12 @@ model Booking {
   paid                    Boolean          @default(false)
   createdAt               DateTime         @default(now())
 
-  @@index([slotId])
+  // listAvailableSlots counts CONFIRMED bookings per slot on every public page
+  // load, so the composite beats the plain slotId index it replaces.
+  @@index([slotId, status])
   @@index([serviceSlug])
+  // Customer account history is looked up by email.
+  @@index([customerEmail])
 }
 
 enum LeadStatus {
@@ -75,6 +79,9 @@ model Lead {
   message   String
   status    LeadStatus @default(NEW)
   createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([status])
 }
 
 // Staff/admin login for the dashboard (Milestone 3). Not "customer accounts" —
@@ -102,6 +109,11 @@ model Review {
   comment    String
   status     ReviewStatus @default(PENDING)
   createdAt  DateTime     @default(now())
+
+  // Approved reviews are read on every public page load and pending ones on
+  // every dashboard visit; both filter on status and sort by createdAt, which
+  // was a sequential scan of the whole table before this.
+  @@index([status, createdAt])
 }
 
 enum PaymentTiming {

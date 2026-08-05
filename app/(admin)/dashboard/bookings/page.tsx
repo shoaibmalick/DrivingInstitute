@@ -5,11 +5,18 @@ import { formatDateTime } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function BookingsPage() {
-  const bookings = await listAllBookings();
+  const { bookings, total } = await listAllBookings();
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-foreground text-2xl font-semibold tracking-tight">Bookings</h1>
+      {total > bookings.length && (
+        // Capped so the page stays loadable as records accumulate; say what
+        // is being withheld rather than truncating silently.
+        <p className="text-muted-foreground text-sm">
+          Showing the {bookings.length} most recent of {total} bookings.
+        </p>
+      )}
       <div className="flex flex-col gap-3">
         {bookings.length === 0 && <p className="text-muted-foreground text-sm">No bookings yet.</p>}
         {bookings.map((booking) => {

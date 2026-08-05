@@ -400,8 +400,9 @@ describe("bookingService", () => {
         customerEmail: "jane@example.com",
       });
 
-      const rows = await bookingService.listUpcomingSlots();
+      const { slots: rows, total } = await bookingService.listUpcomingSlots();
 
+      expect(total).toBe(1);
       expect(rows).toHaveLength(1);
       expect(rows[0].id).toBe(upcoming.id);
       expect(rows[0].activeBookings).toBe(1);

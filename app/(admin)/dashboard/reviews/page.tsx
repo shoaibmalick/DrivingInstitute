@@ -9,13 +9,23 @@ export default async function ReviewsModerationPage() {
     notFound();
   }
 
-  const reviews = await listPendingReviews();
+  const { reviews, total } = await listPendingReviews();
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-foreground text-2xl font-semibold tracking-tight">
-        Reviews awaiting approval
-      </h1>
+      <div>
+        <h1 className="text-foreground text-2xl font-semibold tracking-tight">
+          Reviews awaiting approval
+        </h1>
+        {total > reviews.length && (
+          // The list is capped so a spam flood can't make this page unloadable.
+          // Say so rather than silently truncating.
+          <p className="text-muted-foreground mt-1 text-sm">
+            Showing the {reviews.length} oldest of {total} waiting. Moderate these and reload to see
+            more.
+          </p>
+        )}
+      </div>
       <div className="flex flex-col gap-3">
         {reviews.length === 0 && (
           <p className="text-muted-foreground text-sm">Nothing to moderate.</p>

@@ -29,15 +29,33 @@ type AvailableSlot = {
   remainingCapacity: number;
 };
 
+/**
+ * How far ahead the public booking calendar looks, and the hard row cap.
+ *
+ * Both matter because every slot returned here is serialised into the HTML of
+ * every page render. A practice that generates a year of availability would
+ * otherwise ship thousands of rows to every visitor — measured at ~181KB for a
+ * single month, scaling linearly. Nobody books eleven months out, so the
+ * horizon costs nothing real and bounds the payload.
+ */
+const PUBLIC_BOOKING_HORIZON_DAYS = 60;
+const PUBLIC_SLOT_LIMIT = 500;
+
 // No longer filtered by service: a slot is a unit of the business's time, and
 // every service competes for the same chair. Which services fit a given slot is
 // a duration question, answered in features/booking/api/get-available-slots.ts
 // where config/content/services.ts is in scope.
-async function listAvailableSlots(): Promise<AvailableSlot[]> {
+async function listAvailableSlots(
+  horizonDays: number = PUBLIC_BOOKING_HORIZON_DAYS,
+): Promise<AvailableSlot[]> {
+  const now = new Date();
+  const horizon = new Date(now.getTime() + horizonDays * 86_400_000);
+
   const slots = await prisma.availabilitySlot.findMany({
     where: {
-      startsAt: { gt: new Date() },
+      startsAt: { gt: now, lte: horizon },
     },
+    take: PUBLIC_SLOT_LIMIT,
     include: {
       _count: { select: { bookings: { where: { status: "CONFIRMED" } } } },
     },
@@ -136,17 +154,33 @@ async function confirmBookingPayment(stripeCheckoutSessionId: string) {
   });
 }
 
-function listAllBookings() {
-  return prisma.booking.findMany({
-    include: { slot: true },
-    // id breaks the tie so the order is at least *stable*: createdAt is
-    // timestamp(3), and two rows written in the same millisecond would
-    // otherwise come back in whatever order Postgres feels like, reshuffling
-    // between page loads. cuid() is not guaranteed sortable, so this fixes
-    // determinism, not chronology — within one millisecond either order is
-    // defensible, but flipping between refreshes is not.
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-  });
+/**
+ * The dashboard bookings list.
+ *
+ * Capped and counted rather than unbounded: a practice doing twenty
+ * appointments a day has seven thousand rows after a year, and rendering all of
+ * them makes the page slower every week it operates. The count tells staff what
+ * they are not seeing.
+ */
+const BOOKINGS_PAGE_SIZE = 100;
+
+async function listAllBookings(limit: number = BOOKINGS_PAGE_SIZE) {
+  const [bookings, total] = await Promise.all([
+    prisma.booking.findMany({
+      include: { slot: true },
+      take: limit,
+      // id breaks the tie so the order is at least *stable*: createdAt is
+      // timestamp(3), and two rows written in the same millisecond would
+      // otherwise come back in whatever order Postgres feels like, reshuffling
+      // between page loads. cuid() is not guaranteed sortable, so this fixes
+      // determinism, not chronology — within one millisecond either order is
+      // defensible, but flipping between refreshes is not.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    }),
+    prisma.booking.count(),
+  ]);
+
+  return { bookings, total };
 }
 
 // For the optional "customerAccounts" feature — a customer only ever sees
@@ -200,22 +234,34 @@ type AdminSlot = {
  * show what is spoken for and refuse to delete it. Past slots are excluded:
  * they are immutable history and would bury the part staff can still act on.
  */
-async function listUpcomingSlots(since: Date = new Date()): Promise<AdminSlot[]> {
-  const slots = await prisma.availabilitySlot.findMany({
-    where: { startsAt: { gte: since } },
-    include: {
-      _count: { select: { bookings: { where: { status: { not: "CANCELLED" } } } } },
-    },
-    orderBy: { startsAt: "asc" },
-  });
+const ADMIN_SLOT_PAGE_SIZE = 300;
 
-  return slots.map((slot) => ({
-    id: slot.id,
-    startsAt: slot.startsAt,
-    endsAt: slot.endsAt,
-    capacity: slot.capacity,
-    activeBookings: slot._count.bookings,
-  }));
+async function listUpcomingSlots(
+  since: Date = new Date(),
+  limit: number = ADMIN_SLOT_PAGE_SIZE,
+): Promise<{ slots: AdminSlot[]; total: number }> {
+  const [slots, total] = await Promise.all([
+    prisma.availabilitySlot.findMany({
+      where: { startsAt: { gte: since } },
+      take: limit,
+      include: {
+        _count: { select: { bookings: { where: { status: { not: "CANCELLED" } } } } },
+      },
+      orderBy: { startsAt: "asc" },
+    }),
+    prisma.availabilitySlot.count({ where: { startsAt: { gte: since } } }),
+  ]);
+
+  return {
+    slots: slots.map((slot) => ({
+      id: slot.id,
+      startsAt: slot.startsAt,
+      endsAt: slot.endsAt,
+      capacity: slot.capacity,
+      activeBookings: slot._count.bookings,
+    })),
+    total,
+  };
 }
 
 type NewSlot = { startsAt: Date; endsAt: Date };

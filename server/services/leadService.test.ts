@@ -30,7 +30,8 @@ describe("leadService", () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     await leadService.createLead({ name: "Second", email: "b@example.com", message: "m2" });
 
-    const leads = await leadService.listAllLeads();
+    const { leads, total } = await leadService.listAllLeads();
+    expect(total).toBe(2);
     expect(leads).toHaveLength(2);
     expect(leads[0].name).toBe("Second");
     expect(leads[1].name).toBe("First");
