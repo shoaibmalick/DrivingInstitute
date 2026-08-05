@@ -23,6 +23,11 @@ describe("leadService", () => {
 
   it("lists leads newest first", async () => {
     await leadService.createLead({ name: "First", email: "a@example.com", message: "m1" });
+    // createdAt is timestamp(3). Without a gap these two can share a
+    // millisecond, the ordering is a tie, and this assertion fails at random —
+    // which it did, roughly one run in eight, for a long time before anyone
+    // caught which test it was.
+    await new Promise((resolve) => setTimeout(resolve, 5));
     await leadService.createLead({ name: "Second", email: "b@example.com", message: "m2" });
 
     const leads = await leadService.listAllLeads();

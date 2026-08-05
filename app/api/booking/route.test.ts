@@ -10,6 +10,17 @@ vi.mock("@/lib/features", () => ({
   isFeatureEnabled: vi.fn(() => true),
 }));
 
+// submitBooking validates the requested service against config/content, and
+// checks it fits the slot. Test files are shared across client repos, so this
+// mocks a fixture rather than asserting against whichever services a
+// particular client happens to sell (see the note in CLAUDE.md).
+vi.mock("@/config/content/services", () => ({
+  services: [
+    { slug: "test-service", name: "Test Service", description: "x", durationMinutes: 30 },
+    { slug: "too-long", name: "Too Long", description: "x", durationMinutes: 240 },
+  ],
+}));
+
 // The route imports from the feature's barrel (features/booking), which also
 // exports cancelBookingAction (unused here) — that pulls in @/auth ->
 // next-auth, whose ESM output Vitest's resolver chokes on ("Cannot find
@@ -26,7 +37,6 @@ import { POST } from "./route";
 async function createSlot() {
   return prisma.availabilitySlot.create({
     data: {
-      serviceSlug: "route-test-service",
       startsAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       endsAt: new Date(Date.now() + 25 * 60 * 60 * 1000),
       capacity: 1,
@@ -52,7 +62,12 @@ describe("POST /api/booking", () => {
     const response = await POST(
       new Request("http://localhost/api/booking", {
         method: "POST",
-        body: JSON.stringify({ slotId: "x", customerName: "A", customerEmail: "a@example.com" }),
+        body: JSON.stringify({
+          slotId: "x",
+          serviceSlug: "test-service",
+          customerName: "A",
+          customerEmail: "a@example.com",
+        }),
       }),
     );
     expect(response.status).toBe(404);
@@ -74,6 +89,7 @@ describe("POST /api/booking", () => {
         method: "POST",
         body: JSON.stringify({
           slotId: "does-not-exist",
+          serviceSlug: "test-service",
           customerName: "Jane",
           customerEmail: "jane@example.com",
         }),
@@ -89,6 +105,7 @@ describe("POST /api/booking", () => {
         method: "POST",
         body: JSON.stringify({
           slotId: slot.id,
+          serviceSlug: "test-service",
           customerName: "Jane",
           customerEmail: "jane@example.com",
         }),
@@ -102,7 +119,12 @@ describe("POST /api/booking", () => {
   it("returns 409 when the slot is already full", async () => {
     const slot = await createSlot();
     await prisma.booking.create({
-      data: { slotId: slot.id, customerName: "First", customerEmail: "first@example.com" },
+      data: {
+        slotId: slot.id,
+        serviceSlug: "checkup-cleaning",
+        customerName: "First",
+        customerEmail: "first@example.com",
+      },
     });
 
     const response = await POST(
@@ -110,6 +132,7 @@ describe("POST /api/booking", () => {
         method: "POST",
         body: JSON.stringify({
           slotId: slot.id,
+          serviceSlug: "test-service",
           customerName: "Second",
           customerEmail: "second@example.com",
         }),

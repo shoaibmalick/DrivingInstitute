@@ -13,7 +13,7 @@ export default async function BookingsPage() {
       <div className="flex flex-col gap-3">
         {bookings.length === 0 && <p className="text-muted-foreground text-sm">No bookings yet.</p>}
         {bookings.map((booking) => {
-          const service = services.find((candidate) => candidate.slug === booking.slot.serviceSlug);
+          const service = services.find((candidate) => candidate.slug === booking.serviceSlug);
           const tracksPayment = Boolean(service?.depositAmount);
 
           return (
@@ -23,7 +23,7 @@ export default async function BookingsPage() {
             >
               <div>
                 <p className="text-foreground font-medium">
-                  {booking.customerName} — {booking.slot.serviceSlug}
+                  {booking.customerName} — {service?.name ?? booking.serviceSlug}
                 </p>
                 <p className="text-muted-foreground">
                   {formatDateTime(booking.slot.startsAt)} · {booking.customerEmail}

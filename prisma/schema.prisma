@@ -10,16 +10,23 @@ datasource db {
 // Availability for a config-defined service (see config/content/services.ts).
 // serviceSlug is a plain string, not a foreign key: services are agency-authored
 // content, not database rows (see CLAUDE.md "Conventions").
+// A unit of the business's own time, not of a service.
+//
+// A slot used to carry a serviceSlug, which meant one row per (service, time)
+// and capacity counted per row — so a single 9am opening existed once per
+// service and could be booked by that many customers at once. Which service a
+// customer wants is their choice at booking time and now lives on Booking.
 model AvailabilitySlot {
-  id          String   @id @default(cuid())
-  serviceSlug String
-  startsAt    DateTime
-  endsAt      DateTime
-  capacity    Int      @default(1)
+  id       String   @id @default(cuid())
+  startsAt DateTime @unique
+  endsAt   DateTime
+  // Concurrent appointments this business can run — chairs, rooms, staff.
+  // 1 for a single-operatory practice.
+  capacity Int      @default(1)
 
   bookings Booking[]
 
-  @@index([serviceSlug, startsAt])
+  @@index([startsAt])
 }
 
 enum BookingStatus {
@@ -32,6 +39,10 @@ model Booking {
   id                      String           @id @default(cuid())
   slot                    AvailabilitySlot @relation(fields: [slotId], references: [id])
   slotId                  String
+  // What the customer is coming in for. Validated against
+  // config/content/services.ts at the boundary — deliberately a slug rather
+  // than a relation, since services are agency-authored config, not a table.
+  serviceSlug             String
   customerName            String
   customerEmail           String
   customerPhone           String?
@@ -48,6 +59,7 @@ model Booking {
   createdAt               DateTime         @default(now())
 
   @@index([slotId])
+  @@index([serviceSlug])
 }
 
 enum LeadStatus {

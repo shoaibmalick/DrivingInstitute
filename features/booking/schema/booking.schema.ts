@@ -7,6 +7,11 @@ import { z } from "zod";
  */
 export const createBookingSchema = z.object({
   slotId: z.string().min(1),
+  // Which service the customer is coming in for. A slot is a unit of the
+  // business's time, so the service is the customer's choice at booking rather
+  // than a property of the slot. Validated against config/content/services.ts
+  // in submit-booking, which also checks the service fits the slot's length.
+  serviceSlug: z.string().min(1),
   customerName: z.string().min(1).max(200),
   customerEmail: z.email(),
   customerPhone: z.string().max(30).optional(),

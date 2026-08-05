@@ -10,7 +10,6 @@ import {
 
 type UpcomingSlot = {
   id: string;
-  serviceSlug: string;
   startsAt: Date;
   endsAt: Date;
   capacity: number;
@@ -45,7 +44,10 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<AvailabilityActionResult | null>(null);
 
-  const [serviceSlugs, setServiceSlugs] = useState<string[]>(services.map((s) => s.slug));
+  // Default to the longest service so every service is bookable into what this
+  // generates; a shorter slot silently excludes the treatments that don't fit.
+  const longestService = Math.max(...services.map((service) => service.durationMinutes));
+  const [slotMinutes, setSlotMinutes] = useState(longestService);
   const [from, setFrom] = useState(todayIso());
   const [to, setTo] = useState(plusDaysIso(28));
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
@@ -53,10 +55,9 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
   const [capacity, setCapacity] = useState(1);
   const [newTime, setNewTime] = useState("");
 
-  // Shown before anything is written, because the multiplication is the part
-  // people get wrong — 9 services x 5 days x 5 times is 225 rows, not 25.
   const dayCount = countMatchingDays(from, to, weekdays);
-  const projected = dayCount * times.length * serviceSlugs.length;
+  const projected = dayCount * times.length;
+  const excluded = services.filter((service) => service.durationMinutes > slotMinutes);
 
   function toggle<T>(list: T[], value: T): T[] {
     return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
@@ -66,11 +67,11 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
     setResult(null);
     startTransition(async () => {
       const outcome = await generateAvailabilityAction({
-        serviceSlugs,
         from,
         to,
         weekdays,
         times,
+        slotMinutes,
         capacity,
       });
       setResult(outcome);
@@ -104,25 +105,22 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
           </p>
         </div>
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-foreground mb-2 text-sm font-medium">Services</legend>
-          <div className="flex flex-wrap gap-2">
-            {services.map((service) => (
-              <label
-                key={service.slug}
-                className="border-border flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  checked={serviceSlugs.includes(service.slug)}
-                  onChange={() => setServiceSlugs((current) => toggle(current, service.slug))}
-                />
-                {service.name}
-                <span className="text-muted-foreground">{service.durationMinutes}m</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div className="flex flex-wrap gap-4">
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-foreground font-medium">Appointment length</span>
+            <select
+              value={slotMinutes}
+              onChange={(event) => setSlotMinutes(Number(event.target.value))}
+              className="border-border rounded-md border px-3 py-2"
+            >
+              {[15, 20, 30, 45, 60, 90, 120].map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes} minutes
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
         <div className="flex flex-wrap gap-4">
           <label className="flex flex-col gap-1 text-sm">
@@ -228,9 +226,16 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
           <p className="text-muted-foreground text-sm">
             {projected === 0
               ? "Nothing selected yet."
-              : `Will create up to ${projected} slots (${dayCount} days × ${times.length} times × ${serviceSlugs.length} services).`}
+              : `Will create up to ${projected} slots (${dayCount} days × ${times.length} times).`}
           </p>
         </div>
+
+        {excluded.length > 0 && (
+          <p className="text-muted-foreground text-sm">
+            At {slotMinutes} minutes, these can&apos;t be booked into these slots:{" "}
+            {excluded.map((service) => service.name).join(", ")}.
+          </p>
+        )}
 
         {result && (
           <p className={result.ok ? "text-foreground text-sm" : "text-destructive text-sm"}>
@@ -258,7 +263,11 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
               >
                 <div>
                   <p className="text-foreground font-medium">
-                    {formatter.format(slot.startsAt)} — {slot.serviceSlug}
+                    {formatter.format(slot.startsAt)}
+                    <span className="text-muted-foreground font-normal">
+                      {" "}
+                      · {Math.round((slot.endsAt.getTime() - slot.startsAt.getTime()) / 60000)} min
+                    </span>
                   </p>
                   <p className="text-muted-foreground">
                     {slot.activeBookings} of {slot.capacity} booked

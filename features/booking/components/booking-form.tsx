@@ -101,11 +101,17 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
   // day/slot reset below.
   const serviceField = register("serviceSlug");
 
-  /** Slots for the chosen service, ascending. */
+  /**
+   * Slots the chosen service actually fits into, ascending.
+   *
+   * A slot is a unit of the business's time — every service competes for the
+   * same chair — so this filters on whether the treatment fits the slot's
+   * length, not on the slot belonging to the service.
+   */
   const serviceSlots = useMemo(
     () =>
       slots
-        .filter((slot) => slot.serviceSlug === serviceSlug)
+        .filter((slot) => slot.fitsServiceSlugs.includes(serviceSlug))
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     [slots, serviceSlug],
   );
@@ -159,6 +165,7 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
 
     await submit({
       slotId: values.slotId ?? "",
+      serviceSlug: values.serviceSlug,
       customerName: values.customerName,
       customerEmail: values.customerEmail,
       customerPhone: values.customerPhone?.trim() || undefined,
@@ -275,7 +282,7 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
             </p>
           ) : serviceSlots.length === 0 ? (
             <p className="text-muted-foreground text-sm">
-              Nothing bookable online for this service right now — pick{" "}
+              No openings long enough for this service right now — pick{" "}
               <span className="text-foreground font-medium">Something else / not sure</span> above,
               or call us and we&apos;ll find you a time.
             </p>

@@ -1,6 +1,11 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { createBookingSchema, submitBooking } from "@/features/booking";
+import {
+  createBookingSchema,
+  ServiceTooLongForSlotError,
+  submitBooking,
+  UnknownServiceError,
+} from "@/features/booking";
 import { isFeatureEnabled } from "@/lib/features";
 import { rateLimit } from "@/lib/rate-limit";
 import { StripeNotConfiguredError } from "@/lib/stripe";
@@ -41,6 +46,17 @@ export async function POST(request: Request) {
     }
     if (error instanceof BookingSlotNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    if (error instanceof UnknownServiceError) {
+      return NextResponse.json({ error: "That service isn't offered." }, { status: 400 });
+    }
+    // 409 rather than 400: the request was well formed, it conflicts with how
+    // long that appointment actually takes.
+    if (error instanceof ServiceTooLongForSlotError) {
+      return NextResponse.json(
+        { error: "That appointment needs longer than this slot — please pick another time." },
+        { status: 409 },
+      );
     }
     if (error instanceof StripeNotConfiguredError) {
       return NextResponse.json(

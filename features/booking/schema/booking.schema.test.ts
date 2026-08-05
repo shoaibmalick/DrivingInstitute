@@ -4,6 +4,7 @@ import { createBookingSchema } from "./booking.schema";
 describe("createBookingSchema", () => {
   const base = {
     slotId: "slot_123",
+    serviceSlug: "checkup",
     customerName: "Jane Doe",
     customerEmail: "jane@example.com",
   };
@@ -30,5 +31,16 @@ describe("createBookingSchema", () => {
 
   it("rejects an empty customerName", () => {
     expect(createBookingSchema.safeParse({ ...base, customerName: "" }).success).toBe(false);
+  });
+
+  // The service is the customer's choice now that a slot is a unit of the
+  // business's time rather than of one service, so it must be supplied.
+  it("rejects a missing serviceSlug", () => {
+    const { serviceSlug: _omitted, ...withoutService } = base;
+    expect(createBookingSchema.safeParse(withoutService).success).toBe(false);
+  });
+
+  it("rejects an empty serviceSlug", () => {
+    expect(createBookingSchema.safeParse({ ...base, serviceSlug: "" }).success).toBe(false);
   });
 });

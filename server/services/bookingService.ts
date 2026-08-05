@@ -24,17 +24,19 @@ export class SlotHasBookingsError extends Error {
 
 type AvailableSlot = {
   id: string;
-  serviceSlug: string;
   startsAt: Date;
   endsAt: Date;
   remainingCapacity: number;
 };
 
-async function listAvailableSlots(serviceSlug?: string): Promise<AvailableSlot[]> {
+// No longer filtered by service: a slot is a unit of the business's time, and
+// every service competes for the same chair. Which services fit a given slot is
+// a duration question, answered in features/booking/api/get-available-slots.ts
+// where config/content/services.ts is in scope.
+async function listAvailableSlots(): Promise<AvailableSlot[]> {
   const slots = await prisma.availabilitySlot.findMany({
     where: {
       startsAt: { gt: new Date() },
-      ...(serviceSlug ? { serviceSlug } : {}),
     },
     include: {
       _count: { select: { bookings: { where: { status: "CONFIRMED" } } } },
@@ -45,7 +47,6 @@ async function listAvailableSlots(serviceSlug?: string): Promise<AvailableSlot[]
   return slots
     .map((slot) => ({
       id: slot.id,
-      serviceSlug: slot.serviceSlug,
       startsAt: slot.startsAt,
       endsAt: slot.endsAt,
       remainingCapacity: slot.capacity - slot._count.bookings,
@@ -55,6 +56,7 @@ async function listAvailableSlots(serviceSlug?: string): Promise<AvailableSlot[]
 
 type CreateBookingInput = {
   slotId: string;
+  serviceSlug: string;
   customerName: string;
   customerEmail: string;
   customerPhone?: string;
@@ -89,6 +91,7 @@ async function createBooking(input: CreateBookingInput) {
       return tx.booking.create({
         data: {
           slotId: input.slotId,
+          serviceSlug: input.serviceSlug,
           customerName: input.customerName,
           customerEmail: input.customerEmail,
           customerPhone: input.customerPhone,
@@ -136,7 +139,13 @@ async function confirmBookingPayment(stripeCheckoutSessionId: string) {
 function listAllBookings() {
   return prisma.booking.findMany({
     include: { slot: true },
-    orderBy: { createdAt: "desc" },
+    // id breaks the tie so the order is at least *stable*: createdAt is
+    // timestamp(3), and two rows written in the same millisecond would
+    // otherwise come back in whatever order Postgres feels like, reshuffling
+    // between page loads. cuid() is not guaranteed sortable, so this fixes
+    // determinism, not chronology — within one millisecond either order is
+    // defensible, but flipping between refreshes is not.
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 }
 
@@ -147,7 +156,13 @@ function listBookingsByEmail(email: string) {
   return prisma.booking.findMany({
     where: { customerEmail: email },
     include: { slot: true },
-    orderBy: { createdAt: "desc" },
+    // id breaks the tie so the order is at least *stable*: createdAt is
+    // timestamp(3), and two rows written in the same millisecond would
+    // otherwise come back in whatever order Postgres feels like, reshuffling
+    // between page loads. cuid() is not guaranteed sortable, so this fixes
+    // determinism, not chronology — within one millisecond either order is
+    // defensible, but flipping between refreshes is not.
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
 }
 
@@ -174,7 +189,6 @@ function markPaid(id: string) {
 
 type AdminSlot = {
   id: string;
-  serviceSlug: string;
   startsAt: Date;
   endsAt: Date;
   capacity: number;
@@ -192,12 +206,11 @@ async function listUpcomingSlots(since: Date = new Date()): Promise<AdminSlot[]>
     include: {
       _count: { select: { bookings: { where: { status: { not: "CANCELLED" } } } } },
     },
-    orderBy: [{ startsAt: "asc" }, { serviceSlug: "asc" }],
+    orderBy: { startsAt: "asc" },
   });
 
   return slots.map((slot) => ({
     id: slot.id,
-    serviceSlug: slot.serviceSlug,
     startsAt: slot.startsAt,
     endsAt: slot.endsAt,
     capacity: slot.capacity,
@@ -205,17 +218,15 @@ async function listUpcomingSlots(since: Date = new Date()): Promise<AdminSlot[]>
   }));
 }
 
-type NewSlot = { serviceSlug: string; startsAt: Date; endsAt: Date };
+type NewSlot = { startsAt: Date; endsAt: Date };
 
 /**
  * Insert slots, skipping any that already exist.
  *
- * There is no unique constraint on (serviceSlug, startsAt) — adding one would
- * be a migration, and an existing client repo could already hold duplicates
- * that the migration would then fail on. So the check is done here: read the
- * overlapping window first and filter. Generating the same week twice is an
- * ordinary thing for a receptionist to do by accident, and it must not double
- * the practice's apparent capacity.
+ * `startsAt` is now unique, so a duplicate is a constraint violation rather
+ * than a silent doubling of capacity. `skipDuplicates` lets the database be the
+ * arbiter instead of a read-then-filter that could race with another admin
+ * generating an overlapping range at the same moment.
  */
 async function createSlots(
   slots: NewSlot[],
@@ -223,30 +234,12 @@ async function createSlots(
 ): Promise<{ created: number; skipped: number }> {
   if (slots.length === 0) return { created: 0, skipped: 0 };
 
-  const starts = slots.map((slot) => slot.startsAt.getTime());
-  const existing = await prisma.availabilitySlot.findMany({
-    where: {
-      startsAt: { gte: new Date(Math.min(...starts)), lte: new Date(Math.max(...starts)) },
-      serviceSlug: { in: [...new Set(slots.map((slot) => slot.serviceSlug))] },
-    },
-    select: { serviceSlug: true, startsAt: true },
+  const { count } = await prisma.availabilitySlot.createMany({
+    data: slots.map((slot) => ({ ...slot, capacity })),
+    skipDuplicates: true,
   });
 
-  const taken = new Set(
-    existing.map((slot) => `${slot.serviceSlug}@${slot.startsAt.toISOString()}`),
-  );
-
-  const fresh = slots.filter(
-    (slot) => !taken.has(`${slot.serviceSlug}@${slot.startsAt.toISOString()}`),
-  );
-
-  if (fresh.length > 0) {
-    await prisma.availabilitySlot.createMany({
-      data: fresh.map((slot) => ({ ...slot, capacity })),
-    });
-  }
-
-  return { created: fresh.length, skipped: slots.length - fresh.length };
+  return { created: count, skipped: slots.length - count };
 }
 
 /**

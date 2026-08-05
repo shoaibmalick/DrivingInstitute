@@ -24,7 +24,7 @@ export default async function AccountPage() {
         )}
         {bookings.map((booking) => (
           <div key={booking.id} className="border-border rounded-lg border p-4 text-sm">
-            <p className="text-foreground font-medium">{booking.slot.serviceSlug}</p>
+            <p className="text-foreground font-medium">{booking.serviceSlug}</p>
             <p className="text-muted-foreground">{formatDateTime(booking.slot.startsAt)}</p>
             <p className="text-muted-foreground">Status: {booking.status}</p>
           </div>

@@ -3,12 +3,6 @@ import { buildSlots, zonedWallTimeToInstant } from "./build-slots";
 
 const TZ = "America/Toronto";
 
-const durations = { cleaning: 45, implant: 60 };
-
-function iso(slot: { startsAt: Date }) {
-  return slot.startsAt.toISOString();
-}
-
 describe("zonedWallTimeToInstant", () => {
   it("resolves a summer wall time using the DST offset", () => {
     // Toronto is UTC-4 in August, so 09:00 local is 13:00Z.
@@ -48,20 +42,20 @@ describe("zonedWallTimeToInstant", () => {
 
 describe("buildSlots", () => {
   const base = {
-    serviceSlugs: ["cleaning"],
     from: "2026-08-10", // Monday
     to: "2026-08-16", // Sunday
     weekdays: [1, 3], // Mon, Wed
     times: ["09:00", "14:00"],
-    durationByServiceSlug: durations,
+    slotMinutes: 60,
     timeZone: TZ,
   };
 
-  it("produces one slot per matching weekday, time and service", () => {
+  it("produces one slot per matching weekday and time", () => {
     const slots = buildSlots(base);
-    // 2 weekdays x 2 times x 1 service
+    // 2 weekdays x 2 times — and crucially NOT multiplied by services: a slot
+    // is a unit of the business's time, so nine services do not mean nine rows.
     expect(slots).toHaveLength(4);
-    expect(slots.map(iso)).toEqual([
+    expect(slots.map((slot) => slot.startsAt.toISOString())).toEqual([
       "2026-08-10T13:00:00.000Z",
       "2026-08-10T18:00:00.000Z",
       "2026-08-12T13:00:00.000Z",
@@ -69,41 +63,23 @@ describe("buildSlots", () => {
     ]);
   });
 
-  it("multiplies across services and sizes each by its own duration", () => {
-    const slots = buildSlots({
-      ...base,
-      serviceSlugs: ["cleaning", "implant"],
-      times: ["09:00"],
-      weekdays: [1],
-    });
-
-    expect(slots).toHaveLength(2);
-    const byService = Object.fromEntries(slots.map((s) => [s.serviceSlug, s]));
-    expect(byService.cleaning.endsAt.getTime() - byService.cleaning.startsAt.getTime()).toBe(
-      45 * 60_000,
-    );
-    expect(byService.implant.endsAt.getTime() - byService.implant.startsAt.getTime()).toBe(
-      60 * 60_000,
-    );
+  it("never produces two slots at the same instant", () => {
+    const slots = buildSlots({ ...base, weekdays: [1, 2, 3, 4, 5], times: ["09:00", "10:00"] });
+    const starts = slots.map((slot) => slot.startsAt.getTime());
+    expect(new Set(starts).size).toBe(starts.length);
   });
 
-  it("skips a service with no known duration rather than guessing one", () => {
-    const slots = buildSlots({
-      ...base,
-      serviceSlugs: ["cleaning", "not-in-config"],
-      times: ["09:00"],
-      weekdays: [1],
-    });
-
+  it("sizes every slot by slotMinutes", () => {
+    const slots = buildSlots({ ...base, slotMinutes: 45, times: ["09:00"], weekdays: [1] });
     expect(slots).toHaveLength(1);
-    expect(slots[0].serviceSlug).toBe("cleaning");
+    expect(slots[0].endsAt.getTime() - slots[0].startsAt.getTime()).toBe(45 * 60_000);
   });
 
   it("returns nothing when the range is inverted or a dimension is empty", () => {
     expect(buildSlots({ ...base, from: "2026-08-16", to: "2026-08-10" })).toEqual([]);
     expect(buildSlots({ ...base, weekdays: [] })).toEqual([]);
     expect(buildSlots({ ...base, times: [] })).toEqual([]);
-    expect(buildSlots({ ...base, serviceSlugs: [] })).toEqual([]);
+    expect(buildSlots({ ...base, slotMinutes: 0 })).toEqual([]);
   });
 
   it("includes both endpoints of the range", () => {
@@ -114,7 +90,7 @@ describe("buildSlots", () => {
       weekdays: [1, 2, 3],
       times: ["09:00"],
     });
-    expect(slots.map((s) => s.startsAt.toISOString().slice(0, 10))).toEqual([
+    expect(slots.map((slot) => slot.startsAt.toISOString().slice(0, 10))).toEqual([
       "2026-08-10",
       "2026-08-11",
       "2026-08-12",

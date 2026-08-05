@@ -10,7 +10,6 @@ import {
 async function createSlot(overrides: Partial<{ capacity: number; startsAt: Date }> = {}) {
   return prisma.availabilitySlot.create({
     data: {
-      serviceSlug: "test-service",
       startsAt: overrides.startsAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000),
       endsAt: new Date(Date.now() + 25 * 60 * 60 * 1000),
       capacity: overrides.capacity ?? 1,
@@ -40,6 +39,7 @@ describe("bookingService", () => {
     it("excludes fully booked slots", async () => {
       const slot = await createSlot({ capacity: 1 });
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "A",
         customerEmail: "a@example.com",
@@ -51,6 +51,7 @@ describe("bookingService", () => {
     it("reports remaining capacity for a partially booked slot", async () => {
       const slot = await createSlot({ capacity: 3 });
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "A",
         customerEmail: "a@example.com",
@@ -65,6 +66,7 @@ describe("bookingService", () => {
     it("creates a CONFIRMED booking by default", async () => {
       const slot = await createSlot();
       const booking = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",
@@ -76,6 +78,7 @@ describe("bookingService", () => {
     it("creates a PENDING_PAYMENT booking when requested", async () => {
       const slot = await createSlot();
       const booking = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",
@@ -88,6 +91,7 @@ describe("bookingService", () => {
       await expect(
         bookingService.createBooking({
           slotId: "does-not-exist",
+          serviceSlug: "test-service",
           customerName: "Jane",
           customerEmail: "jane@example.com",
         }),
@@ -97,6 +101,7 @@ describe("bookingService", () => {
     it("throws BookingSlotFullError once capacity is exhausted", async () => {
       const slot = await createSlot({ capacity: 1 });
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "First",
         customerEmail: "first@example.com",
@@ -105,6 +110,7 @@ describe("bookingService", () => {
       await expect(
         bookingService.createBooking({
           slotId: slot.id,
+          serviceSlug: "test-service",
           customerName: "Second",
           customerEmail: "second@example.com",
         }),
@@ -114,11 +120,13 @@ describe("bookingService", () => {
     it("allows bookings up to capacity for multi-seat slots (e.g. a class)", async () => {
       const slot = await createSlot({ capacity: 2 });
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "First",
         customerEmail: "first@example.com",
       });
       const second = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Second",
         customerEmail: "second@example.com",
@@ -128,6 +136,7 @@ describe("bookingService", () => {
       await expect(
         bookingService.createBooking({
           slotId: slot.id,
+          serviceSlug: "test-service",
           customerName: "Third",
           customerEmail: "third@example.com",
         }),
@@ -137,6 +146,7 @@ describe("bookingService", () => {
     it("does not count a cancelled booking against capacity", async () => {
       const slot = await createSlot({ capacity: 1 });
       const first = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "First",
         customerEmail: "first@example.com",
@@ -144,6 +154,7 @@ describe("bookingService", () => {
       await bookingService.cancelBooking(first.id);
 
       const second = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Second",
         customerEmail: "second@example.com",
@@ -154,6 +165,7 @@ describe("bookingService", () => {
     it("does not count a PENDING_PAYMENT booking against capacity (deliberate simplification)", async () => {
       const slot = await createSlot({ capacity: 1 });
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "First",
         customerEmail: "first@example.com",
@@ -163,6 +175,7 @@ describe("bookingService", () => {
       // A second customer can still book — see the capacity comment on
       // CreateBookingInput.status in bookingService.ts.
       const second = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Second",
         customerEmail: "second@example.com",
@@ -175,6 +188,7 @@ describe("bookingService", () => {
     it("confirms a PENDING_PAYMENT booking and marks it paid", async () => {
       const slot = await createSlot();
       const booking = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",
@@ -190,6 +204,7 @@ describe("bookingService", () => {
     it("is idempotent — a second call with the same session id is a no-op", async () => {
       const slot = await createSlot();
       const booking = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",
@@ -212,6 +227,7 @@ describe("bookingService", () => {
     it("sets paid to true", async () => {
       const slot = await createSlot();
       const booking = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",
@@ -227,11 +243,13 @@ describe("bookingService", () => {
     it("only returns bookings for the given email", async () => {
       const slot = await createSlot({ capacity: 2 });
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",
       });
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: slot.id,
         customerName: "Bob",
         customerEmail: "bob@example.com",
@@ -243,22 +261,57 @@ describe("bookingService", () => {
     });
   });
 
+  // The bug this model change exists to fix. Slots used to carry a serviceSlug,
+  // so a single 9am opening existed once per service and capacity was counted
+  // per row — a one-chair practice offering nine services could be booked nine
+  // times for the same moment. A slot is now a unit of the business's time.
+  describe("one chair at a time", () => {
+    it("refuses a second booking at the same instant, whatever the service", async () => {
+      const slot = await createSlot({ capacity: 1 });
+
+      await bookingService.createBooking({
+        slotId: slot.id,
+        serviceSlug: "teeth-whitening",
+        customerName: "First",
+        customerEmail: "first@example.com",
+      });
+
+      await expect(
+        bookingService.createBooking({
+          slotId: slot.id,
+          // A different treatment entirely — under the old model this was a
+          // different row and therefore succeeded.
+          serviceSlug: "dental-implants",
+          customerName: "Second",
+          customerEmail: "second@example.com",
+        }),
+      ).rejects.toThrow(BookingSlotFullError);
+    });
+
+    it("cannot store two slots at the same instant", async () => {
+      const startsAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+      const endsAt = new Date(startsAt.getTime() + 60 * 60 * 1000);
+
+      const first = await bookingService.createSlots([{ startsAt, endsAt }], 1);
+      const second = await bookingService.createSlots([{ startsAt, endsAt }], 1);
+
+      expect(first).toEqual({ created: 1, skipped: 0 });
+      // Enforced by a unique index, not by convention — the duplicate cannot
+      // exist even if some future caller forgets to check.
+      expect(second).toEqual({ created: 0, skipped: 1 });
+      expect(await prisma.availabilitySlot.count()).toBe(1);
+    });
+  });
+
   describe("createSlots", () => {
     const at = (hoursFromNow: number) => new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
 
-    function slot(serviceSlug: string, hoursFromNow: number) {
-      return {
-        serviceSlug,
-        startsAt: at(hoursFromNow),
-        endsAt: at(hoursFromNow + 1),
-      };
+    function slot(hoursFromNow: number) {
+      return { startsAt: at(hoursFromNow), endsAt: at(hoursFromNow + 1) };
     }
 
     it("inserts new slots with the requested capacity", async () => {
-      const result = await bookingService.createSlots(
-        [slot("cleaning", 24), slot("cleaning", 25)],
-        3,
-      );
+      const result = await bookingService.createSlots([slot(24), slot(25)], 3);
 
       expect(result).toEqual({ created: 2, skipped: 0 });
       const rows = await prisma.availabilitySlot.findMany();
@@ -269,19 +322,19 @@ describe("bookingService", () => {
     // Re-running the same generation is an ordinary mistake, and must not
     // silently double the practice's apparent capacity.
     it("skips slots that already exist for the same service and time", async () => {
-      const first = slot("cleaning", 24);
+      const first = slot(24);
       await bookingService.createSlots([first], 1);
 
-      const result = await bookingService.createSlots([first, slot("cleaning", 26)], 1);
+      const result = await bookingService.createSlots([first, slot(26)], 1);
 
       expect(result).toEqual({ created: 1, skipped: 1 });
       expect(await prisma.availabilitySlot.count()).toBe(2);
     });
 
-    it("treats the same time for a different service as a distinct slot", async () => {
-      await bookingService.createSlots([slot("cleaning", 24)], 1);
+    it("treats a different instant as a distinct slot", async () => {
+      await bookingService.createSlots([slot(24)], 1);
 
-      const result = await bookingService.createSlots([slot("whitening", 24)], 1);
+      const result = await bookingService.createSlots([slot(25)], 1);
 
       expect(result).toEqual({ created: 1, skipped: 0 });
       expect(await prisma.availabilitySlot.count()).toBe(2);
@@ -306,6 +359,7 @@ describe("bookingService", () => {
     it("refuses while an active booking references it", async () => {
       const created = await createSlot();
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: created.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",
@@ -318,6 +372,7 @@ describe("bookingService", () => {
     it("allows deletion once the booking is cancelled", async () => {
       const created = await createSlot();
       const booking = await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: created.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",
@@ -339,6 +394,7 @@ describe("bookingService", () => {
       await createSlot({ startsAt: new Date(Date.now() - 60 * 60 * 1000) });
       const upcoming = await createSlot({ startsAt: new Date(Date.now() + 60 * 60 * 1000) });
       await bookingService.createBooking({
+        serviceSlug: "test-service",
         slotId: upcoming.id,
         customerName: "Jane",
         customerEmail: "jane@example.com",

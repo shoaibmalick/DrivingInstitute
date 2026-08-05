@@ -11,7 +11,11 @@ export {
 } from "./api/manage-availability";
 export { markBookingPaidAction } from "./api/mark-paid";
 export { setPaymentTimingAction } from "./api/set-payment-timing";
-export { submitBooking } from "./api/submit-booking";
+export {
+  ServiceTooLongForSlotError,
+  submitBooking,
+  UnknownServiceError,
+} from "./api/submit-booking";
 export { AvailabilityManager } from "./components/availability-manager";
 export { BookingForm } from "./components/booking-form";
 export {

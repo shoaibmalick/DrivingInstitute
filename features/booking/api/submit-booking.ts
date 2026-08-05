@@ -8,6 +8,20 @@ import { bookingService, BookingSlotNotFoundError } from "@/server/services/book
 import { settingsService } from "@/server/services/settingsService";
 import type { CreateBookingInput } from "../schema/booking.schema";
 
+export class UnknownServiceError extends Error {
+  constructor(serviceSlug: string) {
+    super(`No service configured with slug ${serviceSlug}.`);
+    this.name = "UnknownServiceError";
+  }
+}
+
+export class ServiceTooLongForSlotError extends Error {
+  constructor(serviceSlug: string, slotId: string) {
+    super(`Service ${serviceSlug} does not fit inside slot ${slotId}.`);
+    this.name = "ServiceTooLongForSlotError";
+  }
+}
+
 type SubmitBookingResult =
   { checkoutUrl: string } | { booking: Awaited<ReturnType<typeof bookingService.createBooking>> };
 
@@ -17,7 +31,20 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
     throw new BookingSlotNotFoundError(input.slotId);
   }
 
-  const service = services.find((candidate) => candidate.slug === slot.serviceSlug);
+  // The service is the customer's choice now, so it is untrusted input and is
+  // checked here rather than read off the slot.
+  const service = services.find((candidate) => candidate.slug === input.serviceSlug);
+  if (!service) {
+    throw new UnknownServiceError(input.serviceSlug);
+  }
+
+  // With one chair, a 60-minute treatment booked into a 30-minute slot puts the
+  // business into the next appointment. The UI only offers services that fit,
+  // but that is a convenience — this is the boundary that enforces it.
+  const slotMinutes = Math.round((slot.endsAt.getTime() - slot.startsAt.getTime()) / 60_000);
+  if (service.durationMinutes > slotMinutes) {
+    throw new ServiceTooLongForSlotError(input.serviceSlug, input.slotId);
+  }
   const paymentSettings = await settingsService.getPaymentSettings();
 
   // Payments must be on, the service must have a deposit configured, AND the
@@ -26,7 +53,7 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
   // required at booking time.
   const requiresUpfrontDeposit =
     isFeatureEnabled("payments") &&
-    Boolean(service?.depositAmount) &&
+    Boolean(service.depositAmount) &&
     paymentSettings.timing === "UPFRONT";
 
   if (requiresUpfrontDeposit) {
@@ -43,8 +70,8 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
         {
           price_data: {
             currency: "usd",
-            product_data: { name: `${service!.name} deposit — ${siteConfig.business.name}` },
-            unit_amount: service!.depositAmount!,
+            product_data: { name: `${service.name} deposit — ${siteConfig.business.name}` },
+            unit_amount: service.depositAmount!,
           },
           quantity: 1,
         },

@@ -2,11 +2,15 @@
  * Turning "Mon–Fri, 9am and 2pm, for the next six weeks" into concrete instants.
  *
  * Pure and timezone-aware, kept apart from the Server Action so it can be
- * unit-tested without a database. The hard part is that a practice's opening
+ * unit-tested without a database. The hard part is that a business's opening
  * hours are wall-clock times in its own zone, while AvailabilitySlot.startsAt
  * is an absolute instant — and the offset between them changes across a DST
  * boundary. Generating six weeks of 9am slots by adding 24h repeatedly would
  * silently produce 8am or 10am slots after the clocks move.
+ *
+ * A slot is a unit of the business's time, so this no longer multiplies by
+ * service: one row per (day, time), and the customer chooses a service when
+ * they book.
  */
 
 /** Milliseconds to add to an instant to get the same wall-clock time in `timeZone`. */
@@ -66,36 +70,35 @@ function addDays(date: string, days: number): string {
 }
 
 export type BuildSlotsInput = {
-  serviceSlugs: string[];
   /** Inclusive YYYY-MM-DD range. */
   from: string;
   to: string;
   /** 0 = Sunday … 6 = Saturday. */
   weekdays: number[];
-  /** Wall-clock "HH:MM" in the practice's own zone. */
+  /** Wall-clock "HH:MM" in the business's own zone. */
   times: string[];
-  /** Minutes, per service — a cleaning and an implant consult differ. */
-  durationByServiceSlug: Record<string, number>;
+  /** How long each appointment slot runs. Services longer than this cannot be
+   *  booked into it — see getAvailableSlots. */
+  slotMinutes: number;
   timeZone: string;
 };
 
 export type BuiltSlot = {
-  serviceSlug: string;
   startsAt: Date;
   endsAt: Date;
 };
 
 /**
- * Every (day × time × service) combination in the range, as absolute instants.
+ * Every (day × time) combination in the range, as absolute instants.
  *
  * Deliberately does not deduplicate against what is already in the database —
- * that needs a query, so it belongs in the service layer. This function is
- * total and predictable: same input, same output, no I/O.
+ * `startsAt` is unique, so the insert handles that. This function is total and
+ * predictable: same input, same output, no I/O.
  */
 export function buildSlots(input: BuildSlotsInput): BuiltSlot[] {
-  const { serviceSlugs, from, to, weekdays, times, durationByServiceSlug, timeZone } = input;
+  const { from, to, weekdays, times, slotMinutes, timeZone } = input;
 
-  if (serviceSlugs.length === 0 || weekdays.length === 0 || times.length === 0) return [];
+  if (weekdays.length === 0 || times.length === 0 || slotMinutes <= 0) return [];
   if (from > to) return [];
 
   const wanted = new Set(weekdays);
@@ -106,19 +109,10 @@ export function buildSlots(input: BuildSlotsInput): BuiltSlot[] {
 
     for (const time of times) {
       const startsAt = zonedWallTimeToInstant(date, time, timeZone);
-
-      for (const serviceSlug of serviceSlugs) {
-        const duration = durationByServiceSlug[serviceSlug];
-        // A service with no known duration is a caller bug, not something to
-        // paper over with a default that would quietly mis-size appointments.
-        if (!duration) continue;
-
-        slots.push({
-          serviceSlug,
-          startsAt,
-          endsAt: new Date(startsAt.getTime() + duration * 60_000),
-        });
-      }
+      slots.push({
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + slotMinutes * 60_000),
+      });
     }
   }
 

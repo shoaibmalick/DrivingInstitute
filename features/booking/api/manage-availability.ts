@@ -27,22 +27,18 @@ export async function generateAvailabilityAction(
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Those settings aren't valid." };
   }
 
-  const known = new Map(services.map((service) => [service.slug, service]));
-  const unknownSlug = parsed.data.serviceSlugs.find((slug) => !known.has(slug));
-  if (unknownSlug) {
-    return { ok: false, error: `Unknown service "${unknownSlug}".` };
-  }
+  // Warn rather than block: a business is allowed to run slots shorter than its
+  // longest service, it just means that service cannot be booked online into
+  // them. Silently generating unusable availability would be worse.
+  const tooLong = services.filter((service) => service.durationMinutes > parsed.data.slotMinutes);
 
   const slots = buildSlots({
-    serviceSlugs: parsed.data.serviceSlugs,
     from: parsed.data.from,
     to: parsed.data.to,
     weekdays: parsed.data.weekdays,
     times: parsed.data.times,
-    durationByServiceSlug: Object.fromEntries(
-      parsed.data.serviceSlugs.map((slug) => [slug, known.get(slug)!.durationMinutes]),
-    ),
-    // Opening hours are wall-clock times at the practice, not at whatever
+    slotMinutes: parsed.data.slotMinutes,
+    // Opening hours are wall-clock times at the business, not at whatever
     // timezone the server happens to run in.
     timeZone: siteConfig.business.timezone,
   });
@@ -56,13 +52,19 @@ export async function generateAvailabilityAction(
   revalidatePath("/dashboard/availability");
   revalidatePath("/");
 
-  return {
-    ok: true,
-    message:
-      skipped > 0
-        ? `Added ${created} slots. Skipped ${skipped} that already existed.`
-        : `Added ${created} slots.`,
-  };
+  const base =
+    skipped > 0
+      ? `Added ${created} slots. Skipped ${skipped} that already existed.`
+      : `Added ${created} slots.`;
+
+  const warning =
+    tooLong.length > 0
+      ? ` Note: ${tooLong.map((service) => service.name).join(", ")} ${
+          tooLong.length === 1 ? "is" : "are"
+        } longer than ${parsed.data.slotMinutes} minutes and cannot be booked into these slots.`
+      : "";
+
+  return { ok: true, message: base + warning };
 }
 
 export async function deleteAvailabilityAction(input: unknown): Promise<AvailabilityActionResult> {

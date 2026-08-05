@@ -8,6 +8,8 @@ const prisma = new PrismaClient({ adapter });
 
 const SLOT_HOURS = [9, 10, 11, 13, 14, 15];
 const WEEKDAYS_AHEAD = 3;
+// Long enough for the longest seeded service, so every service is bookable.
+const SLOT_MINUTES = Math.max(...services.map((service) => service.durationMinutes));
 
 function nextWeekdays(count: number): Date[] {
   const days: Date[] = [];
@@ -30,22 +32,22 @@ async function main() {
 
   const days = nextWeekdays(WEEKDAYS_AHEAD);
 
-  for (const service of services) {
-    for (const day of days) {
-      for (const hour of SLOT_HOURS) {
-        const startsAt = new Date(day);
-        startsAt.setHours(hour, 0, 0, 0);
-        const endsAt = new Date(startsAt.getTime() + service.durationMinutes * 60_000);
+  // One slot per opening, not one per service: a slot is a unit of the
+  // business's time and the customer picks a service when booking. SLOT_MINUTES
+  // must be at least as long as the longest service, or that service cannot be
+  // booked online at all.
+  for (const day of days) {
+    for (const hour of SLOT_HOURS) {
+      const startsAt = new Date(day);
+      startsAt.setHours(hour, 0, 0, 0);
 
-        await prisma.availabilitySlot.create({
-          data: {
-            serviceSlug: service.slug,
-            startsAt,
-            endsAt,
-            capacity: 1,
-          },
-        });
-      }
+      await prisma.availabilitySlot.create({
+        data: {
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + SLOT_MINUTES * 60_000),
+          capacity: 1,
+        },
+      });
     }
   }
 
