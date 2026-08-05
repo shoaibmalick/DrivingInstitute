@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { siteConfig } from "@/config/site.config";
 import { sendEmail } from "@/lib/email";
+import { formatDateTimeLong } from "@/lib/format";
 import { stripe } from "@/lib/stripe";
 import { bookingService } from "@/server/services/bookingService";
 
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
         subject: `Your booking with ${siteConfig.business.name} is confirmed`,
         html: `
           <p>Hi ${booking.customerName},</p>
-          <p>Your deposit was received and your appointment is confirmed for ${booking.slot.startsAt.toLocaleString()}.</p>
+          <p>Your deposit was received and your appointment is confirmed for ${formatDateTimeLong(booking.slot.startsAt)}.</p>
           <p>${siteConfig.business.name}<br />${siteConfig.business.phone}</p>
         `,
       });
