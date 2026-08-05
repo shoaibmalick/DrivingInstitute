@@ -1,14 +1,28 @@
 name: CI
 
+# Both names on purpose. This workflow triggered only on `main` while the repo's
+# branch is `master`, so no push ever matched it and CI never ran once — the
+# pipeline existed, looked healthy in the file tree, and guarded nothing. A
+# template gets cloned into repos using either convention, so match both rather
+# than assume.
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+    branches: [main, master]
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    # lib/env.ts validates at import time and `next build` evaluates it, so the
+    # build needs these present or it fails collecting page data. That strictness
+    # is deliberate — a deploy missing its site URL should not start — but it
+    # means CI has to supply them like any other environment. These are throwaway
+    # values for a throwaway database; nothing here is a real secret.
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/website_starter_kit_test?schema=public
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      AUTH_SECRET: ci-placeholder-not-a-real-secret
     services:
       postgres:
         image: postgres:16-alpine
@@ -39,10 +53,12 @@ jobs:
 
       - run: npm run typecheck
 
-      - run: npm run build
-
+      # Written before the build so every later step reads the same database,
+      # and because `npm test` runs through `dotenv -e .env.test`.
       - name: Create .env.test
         run: echo 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/website_starter_kit_test?schema=public"' > .env.test
+
+      - run: npm run build
 
       - run: npm run test:db:setup
 
