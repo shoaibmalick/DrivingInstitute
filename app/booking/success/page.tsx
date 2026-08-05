@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site.config";
+
+// Without this every page inherits the site title, so a screen-reader user
+// hears the same announcement on each and a visitor with several tabs open
+// cannot tell them apart. Not indexed: these are post-action pages.
+export const metadata: Metadata = {
+  title: `Booking confirmed — ${siteConfig.business.name}`,
+  robots: { index: false, follow: true },
+};
 
 export default function BookingSuccessPage() {
   return (

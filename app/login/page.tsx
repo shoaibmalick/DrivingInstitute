@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
+import { siteConfig } from "@/config/site.config";
 import { LoginForm } from "./login-form";
+
+// noindex: a staff sign-in page has no business in search results.
+export const metadata: Metadata = {
+  title: `Sign in — ${siteConfig.business.name}`,
+  robots: { index: false, follow: false },
+};
 
 export default function LoginPage() {
   return (

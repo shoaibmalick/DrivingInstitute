@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { siteConfig } from "@/config/site.config";
+
+// See the note in booking/success: every page inherited the site title.
+export const metadata: Metadata = {
+  title: `Booking not completed — ${siteConfig.business.name}`,
+  robots: { index: false, follow: true },
+};
 
 export default function BookingCancelledPage() {
   return (
