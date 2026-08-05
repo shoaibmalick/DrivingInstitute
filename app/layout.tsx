@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Chatbot } from "@/components/blocks/chatbot";
+import { SiteFooter } from "@/components/blocks/site-footer";
 import { siteConfig } from "@/config/site.config";
 import { themeConfig } from "@/config/theme.config";
 import { themeConfigToCssVars } from "@/lib/theme";
@@ -60,6 +61,7 @@ export default function RootLayout({
     >
       <body className="flex min-h-full flex-col">
         {children}
+        <SiteFooter business={siteConfig.business} />
         <Chatbot />
       </body>
     </html>

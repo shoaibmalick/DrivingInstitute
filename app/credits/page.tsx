@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { imageCredits } from "@/config/content/image-credits";
+import { siteConfig } from "@/config/site.config";
+
+export const metadata: Metadata = {
+  title: `Image credits — ${siteConfig.business.name}`,
+  description: "Photography credits and licences for images used on this site.",
+  // A credits page has no business competing with the business's real pages in
+  // search results.
+  robots: { index: false, follow: true },
+};
+
+export default function CreditsPage() {
+  // A client using only its own photography has nothing to credit, and an
+  // empty credits page is worse than none. SiteFooter hides its link under the
+  // same condition, so this 404 is unreachable from the UI.
+  if (imageCredits.length === 0) notFound();
+
+  const required = imageCredits.filter((credit) => credit.attributionRequired);
+
+  return (
+    <main className="flex-1">
+      <section className="mx-auto max-w-3xl px-6 py-20">
+        <h1 className="text-foreground text-3xl font-semibold tracking-tight">
+          Photography credits
+        </h1>
+        <p className="text-muted-foreground mt-4 text-sm">
+          The photographs on this site are licensed stock images. They are listed here with their
+          creators, licences and sources.
+        </p>
+
+        <ul className="mt-10 flex flex-col gap-6">
+          {imageCredits.map((credit) => (
+            <li key={credit.src} className="border-border border-t pt-5">
+              <p className="text-foreground text-base font-medium">{credit.title}</p>
+              <p className="text-muted-foreground mt-1 text-sm">
+                {credit.usedFor} · by {credit.creator}
+              </p>
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <a
+                  href={credit.licenseUrl}
+                  rel="license noopener noreferrer"
+                  target="_blank"
+                  className="text-primary underline underline-offset-4"
+                >
+                  {credit.license}
+                </a>
+                <a
+                  href={credit.sourceUrl}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  className="text-muted-foreground hover:text-foreground underline underline-offset-4 transition-colors"
+                >
+                  Original
+                </a>
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <p className="text-muted-foreground mt-12 text-sm">
+          {required.length === 0
+            ? "All images above are public domain; credit is given as a courtesy."
+            : `${required.length} of these ${imageCredits.length} licences ${
+                required.length === 1 ? "requires" : "require"
+              } this credit to be shown. The rest are public domain and are listed as a courtesy.`}
+        </p>
+      </section>
+    </main>
+  );
+}
