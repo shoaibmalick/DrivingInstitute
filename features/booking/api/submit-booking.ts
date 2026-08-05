@@ -92,15 +92,34 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
 
   const booking = await bookingService.createBooking(input);
 
-  await sendEmail({
-    to: input.customerEmail,
-    subject: `Your booking with ${siteConfig.business.name} is confirmed`,
-    html: `
-      <p>Hi ${input.customerName},</p>
-      <p>Your appointment is confirmed for ${formatDateTimeLong(booking.slot.startsAt)}.</p>
-      <p>${siteConfig.business.name}<br />${siteConfig.business.phone}</p>
-    `,
-  });
+  // The booking is the commitment; the email is a courtesy on top of it.
+  //
+  // Letting a send failure propagate meant the customer saw "something went
+  // wrong" for a booking that had in fact been made — so they book again, or
+  // ring to ask, and the practice ends up with a duplicate and a confused
+  // patient. Resend being down, or RESEND_FROM_EMAIL unset while the API key is
+  // present, is enough to trigger it.
+  //
+  // Unlike the Stripe webhook there is no retry mechanism here, so this is
+  // best-effort by necessity: record it when it works, log loudly when it does
+  // not, and never fail the booking over it.
+  try {
+    await sendEmail({
+      to: input.customerEmail,
+      subject: `Your booking with ${siteConfig.business.name} is confirmed`,
+      html: `
+        <p>Hi ${input.customerName},</p>
+        <p>Your appointment is confirmed for ${formatDateTimeLong(booking.slot.startsAt)}.</p>
+        <p>${siteConfig.business.name}<br />${siteConfig.business.phone}</p>
+      `,
+    });
+    await bookingService.markConfirmationEmailSent(booking.id);
+  } catch (error) {
+    console.error(
+      `[booking] confirmation email failed for booking ${booking.id} (${input.customerEmail}) — the booking is confirmed and the customer has not been told`,
+      error,
+    );
+  }
 
   return { booking };
 }

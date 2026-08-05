@@ -224,6 +224,55 @@ describe("bookingService", () => {
     });
   });
 
+  describe("confirmation email tracking", () => {
+    it("starts unsent and records when it is sent", async () => {
+      const slot = await createSlot();
+      const booking = await bookingService.createBooking({
+        slotId: slot.id,
+        serviceSlug: "test-service",
+        customerName: "Jane",
+        customerEmail: "jane@example.com",
+      });
+
+      expect(booking.confirmationEmailSentAt).toBeNull();
+
+      const updated = await bookingService.markConfirmationEmailSent(booking.id);
+      expect(updated.confirmationEmailSentAt).toBeInstanceOf(Date);
+    });
+
+    /**
+     * The gap this closes. confirmBookingPayment returns null once a booking is
+     * already confirmed — correct for idempotency, but it also meant a webhook
+     * retry could not reach the booking to finish an email that had failed, so
+     * a customer who had paid was never told.
+     */
+    it("is still reachable by session id after it has been confirmed", async () => {
+      const slot = await createSlot();
+      const booking = await bookingService.createBooking({
+        slotId: slot.id,
+        serviceSlug: "test-service",
+        customerName: "Jane",
+        customerEmail: "jane@example.com",
+        status: "PENDING_PAYMENT",
+      });
+      await bookingService.attachCheckoutSession(booking.id, "cs_retry_1");
+
+      await bookingService.confirmBookingPayment("cs_retry_1");
+      // A redelivery: the status change is a no-op...
+      expect(await bookingService.confirmBookingPayment("cs_retry_1")).toBeNull();
+
+      // ...but the booking is still findable, so the email can be retried.
+      const found = await bookingService.findBookingByCheckoutSession("cs_retry_1");
+      expect(found?.id).toBe(booking.id);
+      expect(found?.status).toBe("CONFIRMED");
+      expect(found?.confirmationEmailSentAt).toBeNull();
+    });
+
+    it("returns null for an unknown session id", async () => {
+      expect(await bookingService.findBookingByCheckoutSession("cs_nope")).toBeNull();
+    });
+  });
+
   describe("markPaid", () => {
     it("sets paid to true", async () => {
       const slot = await createSlot();

@@ -56,6 +56,11 @@ model Booking {
   // is AFTER_SERVICE (payment collected in person / at the end of the visit,
   // not online at booking time) — see server/services/bookingService.ts::markPaid.
   paid                    Boolean          @default(false)
+  // When the confirmation email actually went out. Null means it has not,
+  // which is what lets Stripe's webhook retry re-attempt a send that failed —
+  // without it, a retry found the booking already CONFIRMED, sent nothing, and
+  // the customer was never told about the appointment they had paid for.
+  confirmationEmailSentAt DateTime?
   createdAt               DateTime         @default(now())
 
   // listAvailableSlots counts CONFIRMED bookings per slot on every public page

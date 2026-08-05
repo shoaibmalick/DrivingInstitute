@@ -42,8 +42,20 @@ export async function POST(request: Request) {
     // but this branch only runs for "checkout.session.completed" events.
     const session = event.data.object as Stripe.Checkout.Session;
 
-    const booking = await bookingService.confirmBookingPayment(session.id);
-    if (booking) {
+    // Idempotent: returns null when the booking is already CONFIRMED, which is
+    // what makes a redelivered event safe.
+    const confirmed = await bookingService.confirmBookingPayment(session.id);
+
+    // ...but a redelivery is also how a failed email gets a second chance, so
+    // fall back to a plain lookup. Previously this branch simply did nothing on
+    // a retry, which meant an email that failed once was never sent at all and
+    // the customer was never told about the appointment they had paid for.
+    const booking = confirmed ?? (await bookingService.findBookingByCheckoutSession(session.id));
+
+    if (booking && !booking.confirmationEmailSentAt) {
+      // Deliberately not caught. Letting this throw returns a non-2xx, which is
+      // precisely how Stripe is told to try again — and a failed webhook is
+      // visible in their dashboard, where swallowing it would be silent.
       await sendEmail({
         to: booking.customerEmail,
         subject: `Your booking with ${siteConfig.business.name} is confirmed`,
@@ -53,6 +65,11 @@ export async function POST(request: Request) {
           <p>${siteConfig.business.name}<br />${siteConfig.business.phone}</p>
         `,
       });
+
+      // Only after a successful send, so a crash between the two re-sends
+      // rather than silently dropping it. A duplicate confirmation is a far
+      // smaller problem than none.
+      await bookingService.markConfirmationEmailSent(booking.id);
     }
   }
 

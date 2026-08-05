@@ -237,6 +237,29 @@ async function confirmBookingPayment(stripeCheckoutSessionId: string) {
  */
 const BOOKINGS_PAGE_SIZE = 100;
 
+/**
+ * The booking behind a Checkout Session, whatever its status.
+ *
+ * confirmBookingPayment deliberately returns null once a booking is already
+ * confirmed — that is what makes it idempotent against Stripe's redelivery.
+ * But a retry still needs to reach the booking to finish the *email*, so this
+ * exists alongside it rather than weakening that contract.
+ */
+function findBookingByCheckoutSession(stripeCheckoutSessionId: string) {
+  return prisma.booking.findFirst({
+    where: { stripeCheckoutSessionId },
+    include: { slot: true },
+  });
+}
+
+/** Marks the confirmation email as delivered, so no retry sends it twice. */
+function markConfirmationEmailSent(id: string) {
+  return prisma.booking.update({
+    where: { id },
+    data: { confirmationEmailSentAt: new Date() },
+  });
+}
+
 async function listAllBookings(limit: number = BOOKINGS_PAGE_SIZE) {
   const [bookings, total] = await Promise.all([
     prisma.booking.findMany({
@@ -406,6 +429,8 @@ export const bookingService = {
   createBooking,
   attachCheckoutSession,
   confirmBookingPayment,
+  findBookingByCheckoutSession,
+  markConfirmationEmailSent,
   listAllBookings,
   listBookingsByEmail,
   cancelBooking,
