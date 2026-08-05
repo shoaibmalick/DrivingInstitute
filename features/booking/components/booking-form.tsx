@@ -13,6 +13,7 @@ import { isFeatureEnabled } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import type { BookableSlot } from "../api/get-available-slots";
 import { useBookingSubmit } from "../hooks/use-booking-submit";
+import { businessDayKey, calendarDayKey } from "../api/slot-day";
 import {
   bookingFormSchema,
   OTHER_SERVICE_VALUE,
@@ -30,29 +31,6 @@ type BookingFormProps = {
   /** IANA zone of the business — see siteConfig.business.timezone. */
   timezone: string;
 };
-
-/**
- * The calendar day a slot falls on *at the business*, as YYYY-MM-DD.
- *
- * Grouping by the visitor's own timezone would be wrong: someone booking from
- * another region could see a 9pm Tuesday opening land under Wednesday. en-CA
- * is used purely because it formats as YYYY-MM-DD.
- */
-function businessDayKey(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
-}
-
-/** The same key for a Date the calendar hands back, which is local midnight. */
-function calendarDayKey(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
 
 function formatTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", {
