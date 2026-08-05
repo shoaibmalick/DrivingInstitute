@@ -1,6 +1,7 @@
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
 import { sendEmail } from "@/lib/email";
+import { siteUrl } from "@/lib/env";
 import { isFeatureEnabled } from "@/lib/features";
 import { formatDateTime } from "@/lib/format";
 import { stripe, StripeNotConfiguredError } from "@/lib/stripe";
@@ -62,8 +63,6 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
     }
 
     const booking = await bookingService.createBooking({ ...input, status: "PENDING_PAYMENT" });
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-
     const checkoutSession = await stripe.checkout.sessions.create({
       mode: "payment",
       line_items: [

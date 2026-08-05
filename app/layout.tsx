@@ -4,6 +4,7 @@ import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Chatbot } from "@/components/blocks/chatbot";
 import { SiteFooter } from "@/components/blocks/site-footer";
 import { siteConfig } from "@/config/site.config";
+import { siteUrl } from "@/lib/env";
 import { themeConfig } from "@/config/theme.config";
 import { themeConfigToCssVars } from "@/lib/theme";
 import "./globals.css";
@@ -33,11 +34,6 @@ const SANS_FONT_VARS = {
   plusJakartaSans: "--font-plus-jakarta-sans",
 } as const;
 const activeSansFontVar = SANS_FONT_VARS[themeConfig.fontSans];
-
-// NEXT_PUBLIC_SITE_URL is what makes relative OG image paths absolute — social
-// networks won't resolve a bare "/images/og.jpg". Falling back to localhost
-// keeps dev working; production must set it or previews break.
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
