@@ -88,7 +88,59 @@ type CreateBookingInput = {
   status?: "CONFIRMED" | "PENDING_PAYMENT";
 };
 
+/**
+ * Is this the database telling us two transactions collided?
+ *
+ * Checked by shape rather than by one code because Prisma 7 surfaces it two
+ * ways under the pg driver adapter: usually PrismaClientKnownRequestError with
+ * code P2034, but sometimes a raw DriverAdapterError carrying
+ * "TransactionWriteConflict" and no code at all. Matching only P2034 misses
+ * roughly a third of them, which is how four concurrent bookings for one slot
+ * produced three HTTP 500s.
+ */
+function isWriteConflict(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    return error.code === "P2034";
+  }
+  if (error instanceof Error) {
+    return (
+      error.name === "DriverAdapterError" &&
+      /TransactionWriteConflict|write conflict|deadlock/i.test(
+        `${error.message}${"cause" in error ? ` ${String(error.cause)}` : ""}`,
+      )
+    );
+  }
+  return false;
+}
+
+const WRITE_CONFLICT_RETRIES = 4;
+
+/**
+ * Create a booking, retrying if the serializable transaction collides.
+ *
+ * The isolation level is what makes capacity trustworthy, and its cost is that
+ * simultaneous attempts on the same slot abort each other. That abort is
+ * transient and meaningless to a customer: on retry the winning booking is
+ * committed, so the loser gets a clean BookingSlotFullError (a 409 saying the
+ * time was taken) instead of a 500.
+ *
+ * Backoff is jittered so retries don't march in lockstep and collide again.
+ */
 async function createBooking(input: CreateBookingInput) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await createBookingOnce(input);
+    } catch (error) {
+      if (!isWriteConflict(error) || attempt >= WRITE_CONFLICT_RETRIES) {
+        throw error;
+      }
+      const backoffMs = 15 * 2 ** attempt + Math.random() * 20;
+      await new Promise((resolve) => setTimeout(resolve, backoffMs));
+    }
+  }
+}
+
+function createBookingOnce(input: CreateBookingInput) {
   return prisma.$transaction(
     async (tx) => {
       const slot = await tx.availabilitySlot.findUnique({

@@ -303,6 +303,39 @@ describe("bookingService", () => {
     });
   });
 
+  // Four people clicking the same time at once is ordinary, not exotic. The
+  // serializable isolation that makes capacity trustworthy also makes those
+  // transactions abort each other; without a retry those aborts reached the
+  // customer as HTTP 500s while the booking itself was fine.
+  describe("concurrent bookings for one slot", () => {
+    it("gives exactly one winner and a clean refusal to the rest", async () => {
+      const slot = await createSlot({ capacity: 1 });
+
+      const results = await Promise.allSettled(
+        [1, 2, 3, 4].map((i) =>
+          bookingService.createBooking({
+            slotId: slot.id,
+            serviceSlug: "test-service",
+            customerName: `Racer ${i}`,
+            customerEmail: `racer${i}@example.com`,
+          }),
+        ),
+      );
+
+      const fulfilled = results.filter((r) => r.status === "fulfilled");
+      const rejected = results.filter((r) => r.status === "rejected");
+
+      expect(fulfilled).toHaveLength(1);
+      expect(await prisma.booking.count()).toBe(1);
+
+      // Every loser must fail *because the slot is full* — a write-conflict
+      // leaking out here is the 500 this guards against.
+      for (const result of rejected) {
+        expect((result as PromiseRejectedResult).reason).toBeInstanceOf(BookingSlotFullError);
+      }
+    });
+  });
+
   describe("createSlots", () => {
     const at = (hoursFromNow: number) => new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
 
