@@ -34,9 +34,34 @@ const SANS_FONT_VARS = {
 } as const;
 const activeSansFontVar = SANS_FONT_VARS[themeConfig.fontSans];
 
+// NEXT_PUBLIC_SITE_URL is what makes relative OG image paths absolute — social
+// networks won't resolve a bare "/images/og.jpg". Falling back to localhost
+// keeps dev working; production must set it or previews break.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: siteConfig.seo.defaultTitle,
   description: siteConfig.seo.defaultDescription,
+  alternates: { canonical: "/" },
+  // Without these, sharing the business on WhatsApp, Facebook or iMessage
+  // produces a bare URL with no title, description or image — on a site whose
+  // whole job is being passed between people, that is a real loss. seo.ogImage
+  // existed in the schema but nothing read it until now.
+  openGraph: {
+    type: "website",
+    siteName: siteConfig.business.name,
+    title: siteConfig.seo.defaultTitle,
+    description: siteConfig.seo.defaultDescription,
+    url: siteUrl,
+    ...(siteConfig.seo.ogImage ? { images: [{ url: siteConfig.seo.ogImage }] } : {}),
+  },
+  twitter: {
+    card: siteConfig.seo.ogImage ? "summary_large_image" : "summary",
+    title: siteConfig.seo.defaultTitle,
+    description: siteConfig.seo.defaultDescription,
+    ...(siteConfig.seo.ogImage ? { images: [siteConfig.seo.ogImage] } : {}),
+  },
 };
 
 export default function RootLayout({
