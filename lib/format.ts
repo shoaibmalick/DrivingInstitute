@@ -33,6 +33,28 @@ export function formatDateTime(
 }
 
 /**
+ * A submission date — when a review was left, when a lead came in.
+ *
+ * Same two pins as above, and the timezone one matters *more* here rather than
+ * less. A four-hour drift on a time is wrong by four hours; on a date-only
+ * value it is wrong by a whole day. A review left at 11:30 PM in Toronto is
+ * already tomorrow in UTC, so an unpinned formatter would file it under the
+ * wrong date entirely.
+ *
+ * Includes the year, unlike formatDateTime — these are archive lists read by
+ * date, and "Aug 6" stops being useful the moment a practice has two years of
+ * leads in the table.
+ */
+export function formatDate(date: Date, timeZone: string = siteConfig.business.timezone): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+/**
  * Longer form for emails, where there is room and no ambiguity is welcome.
  * Includes the zone name so a customer reading it elsewhere can tell which
  * clock the time refers to.

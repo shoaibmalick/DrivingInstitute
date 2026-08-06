@@ -1,50 +1,81 @@
-import { listAllLeads, markLeadHandledAction } from "@/features/leads";
+import {
+  hasLeadFilters,
+  LeadFiltersForm,
+  LeadList,
+  listAllLeads,
+  parseLeadFilters,
+  type LeadRow,
+} from "@/features/leads";
+import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadsPage() {
-  const { leads, total } = await listAllLeads();
+/**
+ * Describes what is on screen, in every combination.
+ *
+ * Always rendered, never conditional. The old copy only appeared when the
+ * total exceeded the page size — so a filter matching 3 of 412 printed nothing
+ * at all, and there was no way to tell whether it had done anything.
+ */
+function summarise(shown: number, matching: number, total: number, filtered: boolean): string {
+  if (!filtered) {
+    return matching > shown
+      ? `Showing the ${shown} most recent of ${total} leads.`
+      : `${total} ${total === 1 ? "lead" : "leads"}.`;
+  }
+  if (matching > shown) {
+    return `Showing the ${shown} most recent of ${matching} matching leads (${total} in total).`;
+  }
+  return `${matching} of ${total} leads match these filters.`;
+}
+
+export default async function LeadsPage({
+  searchParams,
+}: {
+  // Next 16 made searchParams a Promise — see the note in the reviews page for
+  // why this is annotated explicitly rather than via PageProps.
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const filters = parseLeadFilters(params);
+  const filtered = hasLeadFilters(filters);
+
+  // Filtering happens in the query, not over the rows already fetched. That
+  // distinction is the whole point: the list is capped at 100, so a
+  // client-side filter would only ever search the most recent 100 leads and
+  // would silently fail to find an older one.
+  const { leads, matching, total } = await listAllLeads(filters);
+
+  const rows: LeadRow[] = leads.map((lead) => ({
+    id: lead.id,
+    name: lead.name,
+    email: lead.email,
+    phone: lead.phone,
+    message: lead.message,
+    status: lead.status,
+    receivedLabel: formatDate(lead.createdAt),
+  }));
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-foreground text-2xl font-semibold tracking-tight">Leads</h1>
-      {total > leads.length && (
-        // Capped so the page stays loadable as records accumulate; say what
-        // is being withheld rather than truncating silently.
-        <p className="text-muted-foreground text-sm">
-          Showing the {leads.length} most recent of {total} leads.
+      <div>
+        <h1 className="text-foreground text-2xl font-semibold tracking-tight">Leads</h1>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Messages from the contact form, and booking enquiries for treatments with no published
+          availability.
         </p>
-      )}
-      <div className="flex flex-col gap-3">
-        {leads.length === 0 && <p className="text-muted-foreground text-sm">No messages yet.</p>}
-        {leads.map((lead) => (
-          <div
-            key={lead.id}
-            className="border-border flex items-center justify-between rounded-lg border p-4 text-sm"
-          >
-            <div>
-              <p className="text-foreground font-medium">
-                {lead.name} · {lead.email}
-                {lead.phone ? ` · ${lead.phone}` : ""}
-              </p>
-              <p className="text-muted-foreground">{lead.message}</p>
-              <p className="text-muted-foreground">Status: {lead.status}</p>
-            </div>
-            {lead.status === "NEW" && (
-              <form
-                action={async () => {
-                  "use server";
-                  await markLeadHandledAction(lead.id);
-                }}
-              >
-                <button type="submit" className="text-foreground text-sm underline">
-                  Mark handled
-                </button>
-              </form>
-            )}
-          </div>
-        ))}
       </div>
+
+      <LeadFiltersForm active={filters} />
+
+      <p className="text-muted-foreground text-sm">
+        {summarise(rows.length, matching, total, filtered)}
+      </p>
+
+      <LeadList
+        leads={rows}
+        emptyMessage={filtered ? "No leads match these filters." : "No messages yet."}
+      />
     </div>
   );
 }

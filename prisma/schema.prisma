@@ -86,7 +86,15 @@ model Lead {
   createdAt DateTime   @default(now())
 
   @@index([createdAt])
-  @@index([status])
+  // The dashboard filters by status and still orders by createdAt. With two
+  // single-column indexes Postgres picks one and then sorts or filters; the
+  // composite serves the whole query as an index scan. Same shape Review
+  // already has, and it covers [status] as a prefix so the standalone status
+  // index is redundant.
+  //
+  // Deliberately nothing for the name/email/phone search: those are
+  // `ILIKE '%term%'`, and a leading wildcard is unservable by any btree.
+  @@index([status, createdAt])
 }
 
 // Staff/admin login for the dashboard (Milestone 3). Not "customer accounts" —
@@ -102,6 +110,20 @@ model AdminUser {
 enum ReviewStatus {
   PENDING
   APPROVED
+  // Rejecting used to delete the row. It now hides it, reversibly, so the
+  // client can take a published review down and put it back.
+  //
+  // A third status rather than a `hidden` boolean or a `hiddenAt` timestamp
+  // because every public read already filters `status = APPROVED` — a hidden
+  // review is excluded by a condition that exists, instead of one that every
+  // future query has to remember to add. Failure by omission is the thing to
+  // design out here: the cost of getting it wrong is a review the client
+  // deliberately took down reappearing on their homepage.
+  //
+  // Declared LAST on purpose. `ALTER TYPE … ADD VALUE` appends, so the order
+  // here must match the database's enumsortorder or a later `migrate dev`
+  // reports phantom drift.
+  HIDDEN
 }
 
 // Customer-submitted reviews (optional "reviews" feature) — distinct from the

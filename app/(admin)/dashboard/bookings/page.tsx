@@ -1,5 +1,5 @@
 import { services } from "@/config/content/services";
-import { cancelBookingAction, listAllBookings, markBookingPaidAction } from "@/features/booking";
+import { BookingList, listAllBookings, type BookingRow } from "@/features/booking";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -7,70 +7,40 @@ export const dynamic = "force-dynamic";
 export default async function BookingsPage() {
   const { bookings, total } = await listAllBookings();
 
+  // The service lookup and the time formatting both stay on the server:
+  // config/content/services.ts and the business timezone have no business in
+  // the browser bundle, and preformatting rules out a hydration mismatch.
+  // Bookings keep the full date *and time* — an appointment's time is the
+  // whole point, unlike a lead's arrival date.
+  const rows: BookingRow[] = bookings.map((booking) => {
+    const service = services.find((candidate) => candidate.slug === booking.serviceSlug);
+
+    return {
+      id: booking.id,
+      customerName: booking.customerName,
+      customerEmail: booking.customerEmail,
+      customerPhone: booking.customerPhone,
+      serviceName: service?.name ?? booking.serviceSlug,
+      startsAtLabel: formatDateTime(booking.slot.startsAt),
+      status: booking.status,
+      paid: booking.paid,
+      tracksPayment: Boolean(service?.depositAmount),
+    };
+  });
+
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-foreground text-2xl font-semibold tracking-tight">Bookings</h1>
-      {total > bookings.length && (
+
+      {total > rows.length && (
         // Capped so the page stays loadable as records accumulate; say what
         // is being withheld rather than truncating silently.
         <p className="text-muted-foreground text-sm">
-          Showing the {bookings.length} most recent of {total} bookings.
+          Showing the {rows.length} most recent of {total} bookings.
         </p>
       )}
-      <div className="flex flex-col gap-3">
-        {bookings.length === 0 && <p className="text-muted-foreground text-sm">No bookings yet.</p>}
-        {bookings.map((booking) => {
-          const service = services.find((candidate) => candidate.slug === booking.serviceSlug);
-          const tracksPayment = Boolean(service?.depositAmount);
 
-          return (
-            <div
-              key={booking.id}
-              className="border-border flex items-center justify-between rounded-lg border p-4 text-sm"
-            >
-              <div>
-                <p className="text-foreground font-medium">
-                  {booking.customerName} — {service?.name ?? booking.serviceSlug}
-                </p>
-                <p className="text-muted-foreground">
-                  {formatDateTime(booking.slot.startsAt)} · {booking.customerEmail}
-                  {booking.customerPhone ? ` · ${booking.customerPhone}` : ""}
-                </p>
-                <p className="text-muted-foreground">
-                  Status: {booking.status}
-                  {tracksPayment ? ` · ${booking.paid ? "Paid" : "Not paid yet"}` : ""}
-                </p>
-              </div>
-              <div className="flex gap-3">
-                {tracksPayment && !booking.paid && booking.status !== "CANCELLED" && (
-                  <form
-                    action={async () => {
-                      "use server";
-                      await markBookingPaidAction(booking.id);
-                    }}
-                  >
-                    <button type="submit" className="text-foreground text-sm underline">
-                      Mark paid
-                    </button>
-                  </form>
-                )}
-                {booking.status === "CONFIRMED" && (
-                  <form
-                    action={async () => {
-                      "use server";
-                      await cancelBookingAction(booking.id);
-                    }}
-                  >
-                    <button type="submit" className="text-destructive text-sm underline">
-                      Cancel
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <BookingList bookings={rows} />
     </div>
   );
 }

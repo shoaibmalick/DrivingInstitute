@@ -1,71 +1,80 @@
 import { notFound } from "next/navigation";
-import { approveReviewAction, listPendingReviews, rejectReviewAction } from "@/features/reviews";
+import {
+  listReviewsForModeration,
+  parseReviewStatusParam,
+  ReviewModerationList,
+  ReviewStatusTabs,
+  type ReviewRow,
+} from "@/features/reviews";
 import { isFeatureEnabled } from "@/lib/features";
+import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-export default async function ReviewsModerationPage() {
+const HEADINGS: Record<string, string> = {
+  PENDING: "Reviews awaiting approval",
+  APPROVED: "Published reviews",
+  HIDDEN: "Hidden reviews",
+  ALL: "All reviews",
+};
+
+export default async function ReviewsModerationPage({
+  searchParams,
+}: {
+  // Next 16 made searchParams a Promise. Annotated explicitly rather than via
+  // the generated PageProps<'/…'> helper: nothing else in this repo uses that
+  // helper and .next/types does not exist on a clean checkout, so it would
+  // break `npm run typecheck` before the first build.
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  // Gate before anything else — a disabled feature should not reach the
+  // database at all.
   if (!isFeatureEnabled("reviews")) {
     notFound();
   }
 
-  const { reviews, total } = await listPendingReviews();
+  const params = await searchParams;
+  const view = parseReviewStatusParam(params.status);
+
+  const { reviews, matching, counts } = await listReviewsForModeration({
+    status: view === "ALL" ? undefined : view,
+  });
+
+  // Formatted here, not in the client component: lib/format reads the business
+  // timezone from config, which has no business in the browser bundle, and
+  // preformatting rules out a server/client date mismatch.
+  const rows: ReviewRow[] = reviews.map((review) => ({
+    id: review.id,
+    authorName: review.authorName,
+    rating: review.rating,
+    comment: review.comment,
+    status: review.status,
+    submittedLabel: formatDate(review.createdAt),
+  }));
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-foreground text-2xl font-semibold tracking-tight">
-          Reviews awaiting approval
+          {HEADINGS[view] ?? "Reviews"}
         </h1>
-        {total > reviews.length && (
-          // The list is capped so a spam flood can't make this page unloadable.
-          // Say so rather than silently truncating.
-          <p className="text-muted-foreground mt-1 text-sm">
-            Showing the {reviews.length} oldest of {total} waiting. Moderate these and reload to see
-            more.
-          </p>
-        )}
+        <p className="text-muted-foreground mt-1 text-sm">
+          Published reviews appear on the website. Hiding one takes it down without deleting it, so
+          you can put it back later.
+        </p>
       </div>
-      <div className="flex flex-col gap-3">
-        {reviews.length === 0 && (
-          <p className="text-muted-foreground text-sm">Nothing to moderate.</p>
-        )}
-        {reviews.map((review) => (
-          <div
-            key={review.id}
-            className="border-border flex items-center justify-between rounded-lg border p-4 text-sm"
-          >
-            <div>
-              <p className="text-foreground font-medium">
-                {review.authorName} · {"★".repeat(review.rating)}
-              </p>
-              <p className="text-muted-foreground">{review.comment}</p>
-            </div>
-            <div className="flex gap-3">
-              <form
-                action={async () => {
-                  "use server";
-                  await approveReviewAction(review.id);
-                }}
-              >
-                <button type="submit" className="text-foreground text-sm underline">
-                  Approve
-                </button>
-              </form>
-              <form
-                action={async () => {
-                  "use server";
-                  await rejectReviewAction(review.id);
-                }}
-              >
-                <button type="submit" className="text-destructive text-sm underline">
-                  Reject
-                </button>
-              </form>
-            </div>
-          </div>
-        ))}
-      </div>
+
+      <ReviewStatusTabs active={view} counts={counts} />
+
+      {matching > rows.length && (
+        // Capped so a spam flood can't make the page unloadable. Say what is
+        // being withheld rather than truncating silently.
+        <p className="text-muted-foreground text-sm">
+          Showing {rows.length} of {matching} in this view.
+        </p>
+      )}
+
+      <ReviewModerationList reviews={rows} />
     </div>
   );
 }

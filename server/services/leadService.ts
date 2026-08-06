@@ -1,3 +1,5 @@
+import type { Prisma } from "@/generated/prisma/client";
+import type { LeadStatus } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
 type CreateLeadInput = {
@@ -7,35 +9,103 @@ type CreateLeadInput = {
   message: string;
 };
 
+/**
+ * The lead a dashboard action referred to is no longer in the table. Same
+ * two-tabs case as ReviewNotFoundError — the list is a snapshot.
+ */
+export class LeadNotFoundError extends Error {
+  constructor(id: string) {
+    super(`Lead ${id} not found`);
+    this.name = "LeadNotFoundError";
+  }
+}
+
+function isRecordNotFound(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2025";
+}
+
 async function createLead(input: CreateLeadInput) {
   return prisma.lead.create({ data: input });
+}
+
+export type LeadFilters = {
+  status?: LeadStatus;
+  name?: string;
+  email?: string;
+  phone?: string;
+};
+
+/**
+ * Exported so it can be unit-tested without a database — it is pure, and the
+ * combining rules below are the part worth pinning.
+ *
+ * Every term is AND-ed: typing a name *and* an email means "both", not
+ * "either". That is what a person filling in two boxes expects, and the
+ * opposite would make each extra term widen the result instead of narrowing
+ * it.
+ */
+export function buildLeadWhere(filters: LeadFilters): Prisma.LeadWhereInput {
+  const where: Prisma.LeadWhereInput = {};
+
+  if (filters.status) where.status = filters.status;
+
+  // `contains` + insensitive compiles to ILIKE '%term%'. The leading wildcard
+  // means no btree index can serve it — see the migration comment for why a
+  // sequential scan is the right trade at this table's size.
+  if (filters.name) where.name = { contains: filters.name, mode: "insensitive" };
+  if (filters.email) where.email = { contains: filters.email, mode: "insensitive" };
+  // Matches the number as it was typed. "(905) 555-0148" will not be found by
+  // searching "9055550148" — normalising would need a functional index or a
+  // raw query, so the field's hint says so rather than the search quietly
+  // missing.
+  if (filters.phone) where.phone = { contains: filters.phone, mode: "insensitive" };
+
+  return where;
 }
 
 /** Capped for the same reason as bookings — leads only accumulate. */
 const LEADS_PAGE_SIZE = 100;
 
-async function listAllLeads(limit: number = LEADS_PAGE_SIZE) {
+/**
+ * Leads for the dashboard, narrowed by whatever filters are active.
+ *
+ * Returns two counts, and the distinction matters:
+ *   `matching` — how many rows the current filters select.
+ *   `total`    — how many leads exist at all.
+ *
+ * Before filtering existed there was only one count and it meant both. Keeping
+ * `total` unfiltered and adding `matching` alongside is what lets the page say
+ * "3 of 412 leads match these filters" — with a single number it could only
+ * say one or the other, and either reading would be a lie half the time.
+ */
+async function listAllLeads(filters: LeadFilters = {}, limit: number = LEADS_PAGE_SIZE) {
+  const where = buildLeadWhere(filters);
+
   // id breaks the tie so the order is at least *stable*: createdAt is
   // timestamp(3), and two leads submitted in the same millisecond would
   // otherwise come back in whatever order Postgres feels like, reshuffling
   // between page loads. cuid() is not guaranteed sortable, so this fixes
   // determinism, not chronology.
-  const [leads, total] = await Promise.all([
+  const [leads, matching, total] = await Promise.all([
     prisma.lead.findMany({
+      where,
       take: limit,
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     }),
+    prisma.lead.count({ where }),
     prisma.lead.count(),
   ]);
 
-  return { leads, total };
+  return { leads, matching, total };
 }
 
-function markHandled(id: string) {
-  return prisma.lead.update({
-    where: { id },
-    data: { status: "HANDLED" },
-  });
+async function markHandled(id: string) {
+  try {
+    return await prisma.lead.update({ where: { id }, data: { status: "HANDLED" } });
+  } catch (error) {
+    if (isRecordNotFound(error)) throw new LeadNotFoundError(id);
+    throw error;
+  }
 }
 
 export const leadService = {

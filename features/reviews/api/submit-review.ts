@@ -9,7 +9,9 @@ export async function submitReview(input: CreateReviewInput) {
   await sendEmail({
     to: siteConfig.business.email,
     subject: `New review awaiting approval from ${input.authorName}`,
-    html: `<p>${input.rating}/5 — "${input.comment}"</p><p>Approve or reject it from the dashboard.</p>`,
+    // "hide", not "reject": rejecting used to delete the review outright, and
+    // an email that teaches the old model would confuse the client for a year.
+    html: `<p>${input.rating}/5 — "${input.comment}"</p><p>Publish or hide it from the dashboard.</p>`,
   });
 
   return review;

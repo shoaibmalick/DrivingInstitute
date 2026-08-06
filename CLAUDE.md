@@ -199,6 +199,67 @@ roster read and both materialise `SiteSettings`. Both `siteSettingsService` and
 `settingsService` catch `P2002` and re-read. Any new singleton must do the same, and
 its test must exercise concurrent first reads: the sequential tests passed throughout.
 
+**Admin list mutations note:** a dashboard row action is a **client list component**
+(`review-moderation-list.tsx`, `lead-list.tsx`, `booking-list.tsx`) calling an action that
+returns `{ ok: true; message } | { ok: false; error }`, then `router.refresh()`. It is not
+an inline `"use server"` closure in a `<form>`. That older shape is why every dashboard
+button appeared dead: the action returned `void` and revalidated nothing, so the mutation
+landed and the screen did not change until a manual reload — and `force-dynamic` does not
+help, because it governs the server Full Route Cache, not the client Router Cache.
+
+Three details that are easy to get wrong and were all found by using the page:
+
+- **Render the status line and the empty state in the same component**, and never behind
+  an early `return` on `items.length === 0`. Acting on the last row empties the list, so
+  an early return unmounts the confirmation at exactly the moment it matters most —
+  deleting the final pending review confirmed nothing at all.
+- **Clear every piece of row-scoped state in the transition's final step.**
+  `router.refresh()` re-renders the server component but the client instance survives, so
+  a `confirmingDeleteId` left set stays armed after the rows reorder and the next click
+  hits a different record.
+- **Destructive actions get a two-click inline confirm**, with the confirm button rendered
+  to the _right_ of the button that armed it, so a double-click cannot carry through. Not
+  `window.confirm` — it is unstyleable (so it cannot use the theme tokens), blocks the
+  main thread, and sits awkwardly inside a transition.
+
+Use the `Button` primitive (`variant="ghost"` for neutral, `"destructive"` for
+destructive) rather than a raw `<button className="… underline">`. The primitive already
+carries hover, focus-visible and disabled states; the hand-rolled version had no hover
+rule at all, which is most of why the buttons felt unresponsive.
+
+**Filtering and `searchParams` note:** filter forms are `next/form` with `action=""` — a
+server component, no client bundle, works with JS off, and the URL holds the state so it
+is shareable and survives Back. Two traps: `key` is unsupported on `<Form>` with a string
+action, so wrap the fields in a keyed `<div>` inside it or the inputs keep their old text
+after a client-side navigation; and "Clear filters" must be a `<Link>`, since
+`type="reset"` restores defaults without navigating.
+
+**Filter in the query, never over the fetched rows.** Both list services cap at 100, so a
+client-side filter would search only the most recent page and silently miss older records
+— an admin searching a customer's email would conclude the message was never received.
+`leadService.test.ts` pins this with a filter that finds a row beyond the cap. `total`
+keeps meaning "every row" and `matching` is the filtered count; a single number would be
+a lie half the time.
+
+Next 16 made `searchParams` a Promise. Annotate it explicitly rather than using the
+generated `PageProps<'/…'>` helper — `.next/types` does not exist on a clean checkout and
+would break `typecheck` before the first build:
+
+```tsx
+export default async function Page({ searchParams }: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;   // repeated keys arrive as arrays
+```
+
+**Review states:** `PENDING | APPROVED | HIDDEN`. Rejecting used to delete the row
+outright; it now hides it reversibly, and delete is a separate action behind a confirm. A
+third status rather than a boolean or a `hiddenAt` column because every public read
+already filters `status = APPROVED` — a hidden review is excluded by a condition that
+exists rather than one each future query must remember to add. `listApproved` therefore
+takes **no status argument**, and `reviewService.test.ts` carries a regression test named
+for the risk. There is deliberately no transition back to `PENDING`.
+
 ## Testing
 
 Vitest (`vitest.config.mts`, Node environment). Tests are colocated `*.test.ts` files

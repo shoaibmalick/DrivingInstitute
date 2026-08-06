@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { formatDateTime, formatDateTimeLong } from "./format";
+import { formatDate, formatDateTime, formatDateTimeLong } from "./format";
 
 vi.mock("@/config/site.config", () => ({
   siteConfig: { business: { timezone: "America/Toronto" } },
@@ -42,6 +42,44 @@ describe("formatDateTime", () => {
 
   it("accepts an explicit override for a genuinely different zone", () => {
     expect(formatDateTime(AFTERNOON, "UTC")).toBe("Tue, Aug 4, 5:00 PM");
+  });
+});
+
+describe("formatDate", () => {
+  it("renders the date in the business's timezone, with the year", () => {
+    expect(formatDate(AFTERNOON)).toBe("Aug 4, 2026");
+  });
+
+  /**
+   * Why a date-only formatter needs the timezone pin *more* than a time one.
+   *
+   * 02:30 UTC on Aug 5 is 10:30 PM on Aug 4 in Toronto. Formatted in the
+   * runtime's zone on a UTC host, a review left late one evening would be
+   * filed under the following day — wrong by a whole day, not by four hours,
+   * and completely invisible unless someone happens to check a late-night
+   * submission.
+   */
+  it("puts a late-evening submission on the day it was actually made", () => {
+    const lateEvening = new Date("2026-08-05T02:30:00.000Z");
+
+    expect(formatDate(lateEvening)).toBe("Aug 4, 2026");
+    expect(formatDate(lateEvening, "UTC")).toBe("Aug 5, 2026");
+  });
+
+  it("is unaffected by the process timezone", () => {
+    const original = process.env.TZ;
+    try {
+      process.env.TZ = "UTC";
+      expect(formatDate(AFTERNOON)).toBe("Aug 4, 2026");
+      process.env.TZ = "Asia/Tokyo";
+      expect(formatDate(AFTERNOON)).toBe("Aug 4, 2026");
+    } finally {
+      process.env.TZ = original;
+    }
+  });
+
+  it("tracks the offset across daylight saving", () => {
+    expect(formatDate(WINTER_MORNING)).toBe("Jan 12, 2026");
   });
 });
 

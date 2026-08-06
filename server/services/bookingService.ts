@@ -37,6 +37,27 @@ export class SlotHasBookingsError extends Error {
   }
 }
 
+/**
+ * The booking a dashboard action referred to is no longer in the table — the
+ * two-tabs case, where the list on screen is a snapshot someone else has moved
+ * on from.
+ */
+export class BookingNotFoundError extends Error {
+  constructor(id: string) {
+    super(`Booking ${id} not found`);
+    this.name = "BookingNotFoundError";
+  }
+}
+
+/**
+ * Prisma's "record required but not found", however the pg driver adapter
+ * wraps it — checked structurally for the same reason isWriteConflict below
+ * is, since the adapter can surface one failure in more than one shape.
+ */
+function isRecordNotFound(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "P2025";
+}
+
 type AvailableSlot = {
   id: string;
   startsAt: Date;
@@ -296,21 +317,25 @@ function listBookingsByEmail(email: string) {
   });
 }
 
-function cancelBooking(id: string) {
-  return prisma.booking.update({
-    where: { id },
-    data: { status: "CANCELLED" },
-  });
+async function cancelBooking(id: string) {
+  try {
+    return await prisma.booking.update({ where: { id }, data: { status: "CANCELLED" } });
+  } catch (error) {
+    if (isRecordNotFound(error)) throw new BookingNotFoundError(id);
+    throw error;
+  }
 }
 
 // For PaymentSettings.timing === AFTER_SERVICE: staff mark payment collected
 // in person from the dashboard, since there's no Stripe Checkout at booking
 // time to confirm it automatically.
-function markPaid(id: string) {
-  return prisma.booking.update({
-    where: { id },
-    data: { paid: true },
-  });
+async function markPaid(id: string) {
+  try {
+    return await prisma.booking.update({ where: { id }, data: { paid: true } });
+  } catch (error) {
+    if (isRecordNotFound(error)) throw new BookingNotFoundError(id);
+    throw error;
+  }
 }
 
 // ---------------------------------------------------------------------------
