@@ -1,3 +1,4 @@
+import { listTeam } from "@/features/team";
 import { anthropic } from "@/lib/anthropic";
 import type { ChatRequestInput } from "../schema/chat.schema";
 import { buildSystemPrompt } from "./build-system-prompt";
@@ -12,10 +13,15 @@ export async function askChatbot(input: ChatRequestInput): Promise<string> {
   }
 
   try {
+    // Read per request rather than at module load: the practice can edit its
+    // roster from the dashboard, and a prompt built once at boot would keep
+    // introducing people who have left.
+    const team = await listTeam();
+
     const response = await anthropic.messages.create({
       model: "claude-opus-4-8",
       max_tokens: 1024,
-      system: buildSystemPrompt(),
+      system: buildSystemPrompt(team),
       output_config: { effort: "low" },
       messages: [
         ...(input.history ?? []).map((turn) => ({ role: turn.role, content: turn.content })),

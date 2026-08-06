@@ -141,6 +141,71 @@ model PaymentSettings {
   timing PaymentTiming @default(UPFRONT)
 }
 
+enum ThemePreset {
+  // Whatever this client's config/theme.config.ts says. Named generically
+  // because this enum is cloned into every client repo, where "BRAND" still
+  // means that client's own palette.
+  BRAND
+  MIDNIGHT
+  HARBOUR
+}
+
+// Site-wide presentation settings the business owner changes themselves.
+//
+// Deliberately separate from PaymentSettings rather than folded into it:
+// that row belongs to the optional "payments" feature and is meaningless in a
+// client that doesn't take deposits, whereas this one always applies. Merging
+// them would mean a payments-off client still carrying a payments table.
+//
+// Singleton row: always id 1, materialised by upsert on first read.
+model SiteSettings {
+  id          Int         @id @default(1)
+  themePreset ThemePreset @default(BRAND)
+  // Set the first time TeamMember is populated from config/content/team.ts.
+  //
+  // Without it, "zero rows" is ambiguous between "never initialised" and "the
+  // admin deleted everyone", and the seed-on-empty rule in teamService would
+  // resurrect a roster that was deliberately cleared — a solo practitioner
+  // removing three of four people, then the fourth, would watch all four
+  // reappear on the next page load.
+  teamSeededAt DateTime?
+}
+
+// The people the business puts on its homepage.
+//
+// This is the one piece of former config/content that is database-backed, and
+// it is a deliberate exception to CLAUDE.md's "agency-authored content belongs
+// in /config" rule rather than an oversight. The distinction is the same one
+// PaymentSettings draws: a staff list changes when someone joins or leaves,
+// which is an operational fact the business owner owns, not a design decision
+// the agency makes. Services, testimonials and business info stay in config.
+//
+// Seeded from config/content/team.ts on first read, so a fresh client repo
+// renders exactly what its config says until someone edits it in the dashboard.
+model TeamMember {
+  id String @id @default(cuid())
+  // Derived from the name server-side, never typed by an admin. Nothing reads
+  // it but the React key today; it is kept unique so a duplicate can't produce
+  // two children with the same key, and because it is the stable public handle
+  // if per-person pages are ever added.
+  slug String @unique
+  name String
+  role String
+  bio  String
+  // Path under /public. next.config.ts sets no `images` key, so next/image
+  // accepts local paths only — a remote URL is rejected at the Zod boundary
+  // rather than throwing at render time and taking the homepage down.
+  photo String?
+  // Explicit, contiguous, and rewritten wholesale on every save. cuid() is not
+  // sortable and createdAt is wrong the first time someone joins who belongs
+  // second in the list.
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
 // End-customer accounts (optional "customerAccounts" feature) — a completely
 // separate credential space from AdminUser, authenticated via a second
 // Credentials provider in auth.ts (see CLAUDE.md's Auth.js v5 note). Only

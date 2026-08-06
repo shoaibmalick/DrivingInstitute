@@ -3,16 +3,46 @@ import type { ThemeConfig } from "@/config/schema/theme.schema";
 
 // CSSProperties has no index signature for custom properties (--foo); the
 // cast is safe because every key below is a literal `--kebab-case` string.
+
+/**
+ * Every colour decision in the active theme, flattened into the CSS custom
+ * properties that app/globals.css's `@theme inline` block reads.
+ *
+ * Components never touch these names — they use the Tailwind utilities those
+ * theme entries generate (`bg-primary`, `text-muted-foreground`). That
+ * indirection is the point: a new client edits theme.config.ts and nothing
+ * else, and the theme picker at /dashboard/settings can swap the whole palette
+ * by passing a different ThemeConfig through here.
+ */
 export function themeConfigToCssVars(theme: ThemeConfig): CSSProperties {
+  const { colors } = theme;
+
   return {
-    "--background": theme.colors.background,
-    "--foreground": theme.colors.foreground,
-    "--primary": theme.colors.primary,
-    "--primary-foreground": theme.colors.primaryForeground,
-    "--secondary": theme.colors.secondary,
-    "--secondary-foreground": theme.colors.secondaryForeground,
-    "--accent": theme.colors.accent,
-    "--accent-foreground": theme.colors.accentForeground,
+    "--background": colors.background,
+    "--foreground": colors.foreground,
+    "--primary": colors.primary,
+    "--primary-foreground": colors.primaryForeground,
+    "--secondary": colors.secondary,
+    "--secondary-foreground": colors.secondaryForeground,
+    "--accent": colors.accent,
+    "--accent-foreground": colors.accentForeground,
+    "--muted": colors.muted,
+    "--muted-foreground": colors.mutedForeground,
+    "--card": colors.card,
+    "--card-foreground": colors.cardForeground,
+    // shadcn primitives read --popover for floating surfaces; a client has no
+    // reason to theme those separately from cards, so they track together.
+    "--popover": colors.card,
+    "--popover-foreground": colors.cardForeground,
+    "--border": colors.border,
+    "--input": colors.input,
+    "--ring": colors.ring,
+    "--destructive": colors.destructive,
+    "--destructive-foreground": colors.destructiveForeground,
+    "--ink": colors.ink,
+    "--ink-foreground": colors.inkForeground,
+    "--ink-muted": colors.inkMuted,
+
     "--radius": theme.radius,
   } as CSSProperties;
 }

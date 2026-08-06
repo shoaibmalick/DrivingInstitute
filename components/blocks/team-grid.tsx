@@ -1,19 +1,37 @@
 import Image from "next/image";
 
-import type { TeamMember } from "@/config/schema/content.schema";
+/**
+ * Structural rather than the config `TeamMember` type: the roster is database-
+ * backed now, and a Prisma row's `photo` is `string | null` where config's is
+ * `string | undefined`. Accepting both keeps this block usable from either
+ * source, which matters for a client repo that hasn't adopted the settings
+ * panel.
+ */
+type TeamGridMember = {
+  id: string;
+  name: string;
+  role: string;
+  bio: string;
+  photo?: string | null;
+};
 
 type TeamGridProps = {
-  team: TeamMember[];
+  team: TeamGridMember[];
 };
 
 export function TeamGrid({ team }: TeamGridProps) {
+  // A client can remove everyone from /dashboard/settings. Rendering the
+  // heading above an empty grid would look like a loading failure, so the
+  // section goes away entirely.
+  if (team.length === 0) return null;
+
   return (
     <section id="team" className="border-border bg-secondary/30 border-t">
       <div className="mx-auto max-w-5xl px-6 py-20">
         <h2 className="text-foreground text-3xl font-semibold tracking-tight">Meet the team</h2>
         <div className="mt-10 grid gap-8 sm:grid-cols-3">
           {team.map((member) => (
-            <div key={member.slug}>
+            <div key={member.id}>
               {/* Without a photo this stays the plain muted square it has always been. */}
               <div className="bg-muted relative aspect-square w-full overflow-hidden rounded-xl">
                 {member.photo && (

@@ -8,11 +8,11 @@ import { ServicesGrid } from "@/components/blocks/services-grid";
 import { TeamGrid } from "@/components/blocks/team-grid";
 import { Testimonials } from "@/components/blocks/testimonials";
 import { services } from "@/config/content/services";
-import { team } from "@/config/content/team";
 import { testimonials } from "@/config/content/testimonials";
 import { siteConfig } from "@/config/site.config";
 import { getAvailableSlots } from "@/features/booking";
 import { listApprovedReviews } from "@/features/reviews";
+import { listTeam } from "@/features/team";
 import { isFeatureEnabled } from "@/lib/features";
 
 // Booking availability and approved reviews are read live from the database —
@@ -27,6 +27,11 @@ export default async function Home() {
 
   const reviewsEnabled = isFeatureEnabled("reviews");
   const approvedReviews = reviewsEnabled ? await listApprovedReviews() : [];
+
+  // Editable by the client at /dashboard/settings, so this is a database read
+  // rather than the config import it used to be. Seeded from
+  // config/content/team.ts on first read.
+  const team = await listTeam();
 
   return (
     <main className="flex-1">

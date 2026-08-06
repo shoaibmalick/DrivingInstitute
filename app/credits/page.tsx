@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { imageCredits } from "@/config/content/image-credits";
+import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
+import { listTeam } from "@/features/team";
+import { creditsForDisplayedImages } from "@/lib/image-credits";
 
 export const metadata: Metadata = {
   title: `Image credits — ${siteConfig.business.name}`,
@@ -11,13 +14,25 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function CreditsPage() {
+export default async function CreditsPage() {
   // A client using only its own photography has nothing to credit, and an
   // empty credits page is worse than none. SiteFooter hides its link under the
   // same condition, so this 404 is unreachable from the UI.
   if (imageCredits.length === 0) notFound();
 
-  const required = imageCredits.filter((credit) => credit.attributionRequired);
+  // Derived from what the site actually renders rather than from the list
+  // itself. Team photos are editable from the dashboard now, so a hand-kept
+  // list would start crediting photographers for pictures that had been
+  // replaced — and a CC BY licence obliges the credit be visible for the
+  // image that is actually shown. See lib/image-credits.ts.
+  const team = await listTeam();
+  const displayed = [
+    ...services.map((service) => service.image),
+    ...team.map((member) => member.photo),
+  ];
+  const shown = creditsForDisplayedImages(imageCredits, displayed);
+
+  const required = shown.filter((credit) => credit.attributionRequired);
 
   return (
     <main className="flex-1">
@@ -31,7 +46,7 @@ export default function CreditsPage() {
         </p>
 
         <ul className="mt-10 flex flex-col gap-6">
-          {imageCredits.map((credit) => (
+          {shown.map((credit) => (
             <li key={credit.src} className="border-border border-t pt-5">
               <p className="text-foreground text-base font-medium">{credit.title}</p>
               <p className="text-muted-foreground mt-1 text-sm">
@@ -60,11 +75,13 @@ export default function CreditsPage() {
         </ul>
 
         <p className="text-muted-foreground mt-12 text-sm">
-          {required.length === 0
-            ? "All images above are public domain; credit is given as a courtesy."
-            : `${required.length} of these ${imageCredits.length} licences ${
-                required.length === 1 ? "requires" : "require"
-              } this credit to be shown. The rest are public domain and are listed as a courtesy.`}
+          {shown.length === 0
+            ? "None of the images currently on this site require attribution."
+            : required.length === 0
+              ? "All images above are public domain; credit is given as a courtesy."
+              : `${required.length} of these ${shown.length} licences ${
+                  required.length === 1 ? "requires" : "require"
+                } this credit to be shown. The rest are public domain and are listed as a courtesy.`}
         </p>
       </section>
     </main>

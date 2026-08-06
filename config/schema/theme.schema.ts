@@ -1,6 +1,23 @@
 import { z } from "zod";
 
+// Every field added beyond the original colors/radius/fontSans set carries a
+// `.default()`. A client repo's theme.config.ts is written once at onboarding
+// and then merged forward from upstream for the life of the site — an
+// un-defaulted field here would hard-fail `themeConfigSchema.parse` at module
+// load in every repo that hasn't been updated yet, which is to say the whole
+// site would fail to boot in a repo nobody was touching at the time. The
+// defaults reproduce the previous neutral look, so merging this down is a
+// visual no-op until a client opts in.
+
 export const themeConfigSchema = z.object({
+  /**
+   * Human label for this palette, shown beside its swatches in the theme
+   * picker at /dashboard/settings. Lives here rather than in the picker so a
+   * client's own palette name is content, not something hardcoded into a
+   * shared component.
+   */
+  name: z.string().min(1).default("Brand"),
+
   colors: z.object({
     background: z.string().min(1),
     foreground: z.string().min(1),
@@ -10,6 +27,30 @@ export const themeConfigSchema = z.object({
     secondaryForeground: z.string().min(1),
     accent: z.string().min(1),
     accentForeground: z.string().min(1),
+
+    muted: z.string().min(1).default("oklch(0.97 0 0)"),
+    mutedForeground: z.string().min(1).default("oklch(0.556 0 0)"),
+    card: z.string().min(1).default("oklch(1 0 0)"),
+    cardForeground: z.string().min(1).default("oklch(0.145 0 0)"),
+    border: z.string().min(1).default("oklch(0.922 0 0)"),
+    input: z.string().min(1).default("oklch(0.922 0 0)"),
+    ring: z.string().min(1).default("oklch(0.708 0 0)"),
+
+    // Error text and destructive controls. This previously existed only in
+    // globals.css's :root, inherited from shadcn and never themed — making it
+    // the one colour on the page a client could not correct, on a token that
+    // is small text by definition and therefore the most likely to fail
+    // contrast against a client's own background.
+    destructive: z.string().min(1).default("oklch(0.577 0.245 27.325)"),
+    destructiveForeground: z.string().min(1).default("oklch(0.985 0 0)"),
+
+    // A full-bleed dark field, for clients whose design uses dark bands as
+    // page anchors. Deliberately separate from `foreground` so a client can
+    // have dark body text without committing to that same colour as a large
+    // background wash.
+    ink: z.string().min(1).default("oklch(0.205 0 0)"),
+    inkForeground: z.string().min(1).default("oklch(0.985 0 0)"),
+    inkMuted: z.string().min(1).default("oklch(0.708 0 0)"),
   }),
   radius: z.string().min(1),
   // next/font/google requires a static import per font (see app/layout.tsx),

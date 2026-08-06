@@ -25,11 +25,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
               Reviews
             </Link>
           )}
-          {isFeatureEnabled("payments") && (
-            <Link href="/dashboard/settings" className="text-foreground">
-              Settings
-            </Link>
-          )}
+          {/* Ungated: the theme and team sections apply to every client, so
+              this used to be a link that never rendered in any repo with
+              payments switched off. */}
+          <Link href="/dashboard/settings" className="text-foreground">
+            Settings
+          </Link>
         </nav>
         <div className="flex items-center gap-4 text-sm">
           <span className="text-muted-foreground">{session?.user?.email}</span>

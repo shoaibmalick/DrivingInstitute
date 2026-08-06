@@ -58,8 +58,15 @@ jobs:
       - name: Create .env.test
         run: echo 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/website_starter_kit_test?schema=public"' > .env.test
 
-      - run: npm run build
-
+      # Migrations before the build, not after. The root layout reads the
+      # client's chosen theme from SiteSettings, and `next build` renders pages
+      # — so building against a database that hasn't had this migration applied
+      # meant building against a table that did not exist. The read fails soft
+      # (see features/site-settings/api/get-active-theme.ts) so it would not
+      # have broken the build, but it would have been a warning nobody looked
+      # at, on every run, forever.
       - run: npm run test:db:setup
+
+      - run: npm run build
 
       - run: npm run test

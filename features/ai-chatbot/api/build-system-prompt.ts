@@ -1,5 +1,4 @@
 import { services } from "@/config/content/services";
-import { team } from "@/config/content/team";
 import { siteConfig } from "@/config/site.config";
 
 const DAY_LABELS: Record<string, string> = {
@@ -12,10 +11,23 @@ const DAY_LABELS: Record<string, string> = {
   sun: "Sunday",
 };
 
-// Pure and config-only — no document upload, no retrieval, no vector search.
-// The "knowledge base" is the same structured business/services/team data
-// the rest of the site already renders from config.
-export function buildSystemPrompt(): string {
+/** Just enough of a team member to introduce them. */
+type PromptTeamMember = {
+  name: string;
+  role: string;
+};
+
+// No document upload, no retrieval, no vector search. The "knowledge base" is
+// the same structured business/services/team data the rest of the site
+// renders.
+//
+// The roster is a parameter rather than an import because it moved into the
+// database when the practice gained an editor for it at /dashboard/settings.
+// Passing it in keeps this function pure and unit-testable; importing Prisma
+// here instead would drag a database into what is otherwise string formatting,
+// and the alternative — leaving the config import in place — meant the bot
+// would cheerfully describe staff who left months ago.
+export function buildSystemPrompt(team: PromptTeamMember[]): string {
   const { business } = siteConfig;
 
   const hoursLines = business.hours
@@ -33,7 +45,13 @@ export function buildSystemPrompt(): string {
     })
     .join("\n");
 
-  const teamLines = team.map((member) => `- ${member.name}, ${member.role}`).join("\n");
+  // A practice can remove everyone from the dashboard. An empty "Team:"
+  // heading invites the model to fill the gap, so say plainly that the list
+  // isn't available instead.
+  const teamLines =
+    team.length > 0
+      ? team.map((member) => `- ${member.name}, ${member.role}`).join("\n")
+      : "(Not listed. Suggest the visitor call for details about the team.)";
 
   return `You are a helpful assistant for ${business.name}, answering questions from website visitors.
 

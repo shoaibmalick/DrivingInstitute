@@ -4,9 +4,9 @@ import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Chatbot } from "@/components/blocks/chatbot";
 import { SiteFooter } from "@/components/blocks/site-footer";
 import { siteConfig } from "@/config/site.config";
+import { getActiveTheme } from "@/features/site-settings";
 import { siteUrl } from "@/lib/env";
 import { buildLocalBusinessSchema, serialiseJsonLd } from "@/lib/structured-data";
-import { themeConfig } from "@/config/theme.config";
 import { themeConfigToCssVars } from "@/lib/theme";
 import "./globals.css";
 
@@ -34,7 +34,6 @@ const SANS_FONT_VARS = {
   geist: "--font-geist-sans",
   plusJakartaSans: "--font-plus-jakarta-sans",
 } as const;
-const activeSansFontVar = SANS_FONT_VARS[themeConfig.fontSans];
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -61,18 +60,24 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Which of config/theme.presets.ts the client selected at
+  // /dashboard/settings. Every route renders through this layout, so this is
+  // what makes the choice site-wide rather than per-page.
+  const theme = await getActiveTheme();
+  const activeSansFontVar = SANS_FONT_VARS[theme.fontSans];
+
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${plusJakartaSans.variable} h-full antialiased`}
       style={
         {
-          ...themeConfigToCssVars(themeConfig),
+          ...themeConfigToCssVars(theme),
           // globals.css's `@theme inline` block aliases Tailwind's font-sans
           // token to this plain --font-sans var (same pattern as the color
           // tokens) — without this, it was self-referential and invalid,

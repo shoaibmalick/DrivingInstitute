@@ -162,6 +162,43 @@ availability) must opt out of static prerendering with `export const dynamic =
 Component is "dynamic" the way it detects `cookies()`/`headers()`, so an unmarked page
 will silently get prerendered once at build time and serve stale data forever after.
 
+**Client-editable settings note:** `/dashboard/settings` is an ungated hub where the
+business owner changes things the agency would otherwise have to redeploy for — the
+site's palette and the team roster. Two feature slices back it,
+`features/site-settings` and `features/team`, plus `SiteSettings` (singleton row, id 1)
+and `TeamMember` in Prisma. Do **not** gate that page on a feature flag:
+`featuresConfigSchema` is bare booleans with no defaults, so a new flag hard-fails
+`featuresConfig.parse` in every client repo that hasn't merged it yet. The payments
+block gates itself _inside_ the page instead.
+
+Theming is three palettes rather than one. `config/theme.presets.ts` holds them;
+`BRAND` aliases the client's own `config/theme.config.ts` (still the one hand-edited
+brand file), and `MIDNIGHT`/`HARBOUR` override only `colors` — typeface, radius and
+any tokens a client has added stay the brand's in all three, because presets are built
+by spreading the brand config rather than by listing fields. `app/layout.tsx` reads the
+stored choice and emits that palette's vars. Adding a palette means: an entry here, a
+value in the Prisma `ThemePreset` enum (`theme.presets.test.ts` asserts they match),
+and passing the contrast assertions in that same test.
+
+**Nothing is cached, deliberately.** `getActiveTheme` and `listTeam` both call
+`connection()`, so every route under the root layout renders per-request — which is why
+`/credits`, `/login` and the booking result pages are no longer prerendered. That was
+chosen over `unstable_cache`: Next 16 supersedes it with `use cache` (needing
+`cacheComponents` app-wide) and changed `revalidateTag` to require a revalidation
+profile, with the docs now describing tags in terms of `use cache`/`fetch`. An
+invalidation path that uncertain fails as "the client changed their theme and nothing
+happened". Both reads also fail soft to config, so a build with no reachable database
+still produces a correct-looking site. If caching is revisited, do it as a deliberate
+Cache Components migration, not a patch.
+
+**Singleton rows need a retry.** Prisma's `upsert` does not always compile to a single
+`INSERT … ON CONFLICT`; when it degrades to find-then-create, two concurrent callers
+both find nothing and both insert. This is not theoretical — it threw on an ordinary
+page load, because the root layout's theme read runs in parallel with the homepage's
+roster read and both materialise `SiteSettings`. Both `siteSettingsService` and
+`settingsService` catch `P2002` and re-read. Any new singleton must do the same, and
+its test must exercise concurrent first reads: the sequential tests passed throughout.
+
 ## Testing
 
 Vitest (`vitest.config.mts`, Node environment). Tests are colocated `*.test.ts` files
@@ -338,9 +375,16 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
   called only from route handlers or feature `api/` files — never from components.
 - Every mutation has an explicit loading, error, and success UI state — no bare
   try/catch swallowing errors silently.
-- New DB tables only for data generated at runtime (bookings, leads, uploads, auth).
-  Anything agency-authored (services, team, curated testimonials, business info)
-  belongs in `/config`/`content`, not the database.
+- New DB tables only for data generated at runtime (bookings, leads, uploads, auth),
+  **or for content the business owner changes themselves without a redeploy**. The
+  test is who owns the decision, not who typed it first: `PaymentSettings` (when to
+  collect) and `TeamMember` (who works here) are the owner's operational facts, so
+  they are rows; services, curated testimonials and business info are agency design
+  decisions, so they stay in `/config`/`content`. Config still seeds the
+  owner-editable ones — `config/content/team.ts` is read once, the first time a repo
+  has no roster, so a freshly cloned client repo renders correctly with no extra
+  onboarding step. Do not widen this further without the same justification; it is
+  one exception with a stated rule, not an invitation.
 - Admin-only mutations (dashboard actions like cancel/mark-handled) are inline Server
   Actions (`"use server"` closures in the page, or exported `*Action` functions in a
   feature's `api/` folder) rather than hook+fetch+route-handler — there's no client-side
@@ -407,6 +451,9 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
 - Never bypass Zod validation "just this once" at a boundary.
 - Never add a cross-feature deep import (import another feature's internals directly).
 - Never add a DB table for content the agency authors — that's a config/content file.
+  The exception, and its reasoning, is in Conventions above: content the _business
+  owner_ edits without a redeploy may be a table. "The client asked for it" is not
+  the test; "the client, not the agency, owns this decision" is.
 - Never fix _behaviour_ only in a client repo — a bug, a guard, a validation rule, a
   service method belongs in the template first, then merged down, or the next client
   inherits the bug. Restyling a block to a client's own design system is not this, and
