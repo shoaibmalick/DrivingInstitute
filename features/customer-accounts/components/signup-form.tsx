@@ -18,9 +18,13 @@ export function SignupForm() {
   });
 
   if (state.status === "success") {
+    // Worded so it is true either way. The server answers identically whether
+    // the address was new or already registered — telling the form which it
+    // was would hand back the account-enumeration oracle the API no longer
+    // gives out. Someone who already had an account gets an email saying so.
     return (
       <p className="text-foreground text-sm">
-        Account created —{" "}
+        You&rsquo;re all set —{" "}
         <Link href="/account/login" className="text-primary underline">
           sign in
         </Link>{" "}

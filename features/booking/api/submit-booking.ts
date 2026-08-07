@@ -4,6 +4,7 @@ import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/env";
 import { isFeatureEnabled } from "@/lib/features";
 import { formatDateTimeLong } from "@/lib/format";
+import { escapeHtml } from "@/lib/html";
 import { stripe, StripeNotConfiguredError } from "@/lib/stripe";
 import { bookingService, BookingSlotNotFoundError } from "@/server/services/bookingService";
 import { settingsService } from "@/server/services/settingsService";
@@ -107,16 +108,23 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
     await sendEmail({
       to: input.customerEmail,
       subject: `Your booking with ${siteConfig.business.name} is confirmed`,
+      // customerName is free text from a public form, and this email goes out
+      // from the business's own domain — so unescaped it is a phishing
+      // primitive aimed at whoever reads it, not a theoretical XSS. See
+      // lib/html.ts.
       html: `
-        <p>Hi ${input.customerName},</p>
+        <p>Hi ${escapeHtml(input.customerName)},</p>
         <p>Your appointment is confirmed for ${formatDateTimeLong(booking.slot.startsAt)}.</p>
-        <p>${siteConfig.business.name}<br />${siteConfig.business.phone}</p>
+        <p>${escapeHtml(siteConfig.business.name)}<br />${escapeHtml(siteConfig.business.phone)}</p>
       `,
     });
     await bookingService.markConfirmationEmailSent(booking.id);
   } catch (error) {
+    // The booking id, not the address. Server logs are a lower-trust store
+    // than the database and are read by more people; the id is enough to find
+    // the row, and the row has the address.
     console.error(
-      `[booking] confirmation email failed for booking ${booking.id} (${input.customerEmail}) — the booking is confirmed and the customer has not been told`,
+      `[booking] confirmation email failed for booking ${booking.id} — the booking is confirmed and the customer has not been told`,
       error,
     );
   }

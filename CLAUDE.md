@@ -335,6 +335,49 @@ route handler (some features are Server Actions only and don't need one).
   boundary. Types are inferred from Zod schemas, never hand-duplicated.
 - No `any`. No unchecked type assertions without a comment explaining why they're safe.
 
+## Security Conventions
+
+Established by the security review of 2026-08-06; the full findings table, the two
+recommendations that were deliberately _not_ applied, and the known limitations are in
+`SECURITY_REVIEW.md`. All of this is **behaviour**, so it lives here and merges down to
+every client.
+
+- **Escape every interpolated value in outbound email** with `lib/html.ts::escapeHtml`.
+  React escapes what it renders, so the site itself never needs this; email templates are
+  hand-built strings and are the one place raw HTML gets assembled. An unescaped customer
+  name is a working link in a message from the business's own domain. Escape at the point
+  of interpolation, never at storage — the same value is also rendered by React and read
+  back by staff, and double-escaped text in the dashboard is its own bug. `sendEmail`
+  strips CR/LF from subjects centrally, so templates don't have to.
+- **Every public POST route goes through `lib/api-guards.ts::guardPublicPost`**, which
+  does rate limiting, the `application/json` requirement, the body-size cap and the JSON
+  parse in one place. Don't reimplement the preamble — five routes had five copies of it
+  and the same three gaps in each. Return validation failures via `validationError()`,
+  never Zod's raw `issues`.
+- **Never key a limiter on a raw header.** `lib/client-ip.ts::clientIp` is the only way to
+  derive a caller identity; it prefers platform-set headers and ignores values that aren't
+  address-shaped. Read the trust assumption in that file before deploying a client behind
+  anything other than Vercel.
+- **Public forms carry a honeypot** (`lib/honeypot.ts` + `components/ui/honeypot-input.tsx`).
+  A filled trap gets the route's normal success response and writes nothing. Call
+  `stripHoneypot()` before passing parsed input to a service — services spread their input
+  into Prisma's `create`, which rejects unknown arguments, so forgetting this breaks the
+  form outright. A client that restyles a form must keep the `<HoneypotInput>` in it.
+- **bcrypt cost comes from `lib/password.ts::BCRYPT_COST`**, never a literal.
+- **`auth.ts` must always reach `bcrypt.compare`**, even when the account doesn't exist —
+  it compares against `DUMMY_HASH` on the miss path. Returning early is a timing oracle
+  that answers "is this person a customer here?" (measured: 142ms vs 0ms). The dummy value
+  must be a _real_ bcrypt hash; a placeholder string is rejected instantly and reproduces
+  the bug.
+- **Login is throttled per source, never per account** (`lib/login-throttle.ts`). Counting
+  failures against an email would let anyone lock a client out of their own dashboard on
+  demand. Enforcement lives in `authorize()` because that is the only choke point both
+  the server action and `POST /api/auth/callback/admin` pass through — `proxy.ts` does not
+  match `/api/*`.
+- **The CSP in `next.config.ts` is report-only and therefore blocks nothing.** Do not treat
+  its presence as XSS mitigation. Flipping it to enforcing needs violation data from real
+  traffic and a decision about `'unsafe-inline'`.
+
 ## Template vs Client Repo
 
 This template repo is canonical and lives at `github.com/shoaibmalick/website-starter-kit`
@@ -524,9 +567,18 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
 - Never let a Server Component read live DB state without `dynamic = "force-dynamic"`
   (or an equivalent opt-out) — see the Prisma 7 note above.
 - Never ship a real client with the dev-only `SEED_ADMIN_PASSWORD` default, and never
-  reuse an `AUTH_SECRET` across clients.
+  reuse an `AUTH_SECRET` across clients. `.env.example` now ships both seed variables
+  **blank** — they were the only pre-filled values in the file, so anyone who copied it
+  and filled in the empty ones deployed a live admin account on `changeme123`. Leave them
+  blank and the seed skips the admin user entirely.
+- Never interpolate a user-supplied value into email HTML without `escapeHtml`, and never
+  add a public POST route that doesn't go through `guardPublicPost`. See "Security
+  Conventions" above.
 - Never add a Server Action that mutates data without an `await auth()` check inside
   it — `proxy.ts` covers page navigation and same-path Server Action calls, but the
   action itself is the last line of defense if that ever changes.
 - Never point `.env.test`'s `DATABASE_URL` at the dev database — integration tests
-  call `deleteMany()` between runs and will destroy real dev data.
+  call `deleteMany()` between runs and will destroy real dev data. `prisma/seed.ts` is
+  the same hazard from the other direction: it opens by deleting every booking and slot
+  and resets the admin password, so it now refuses to run when `NODE_ENV=production`
+  unless `ALLOW_DESTRUCTIVE_SEED=1` is set explicitly.

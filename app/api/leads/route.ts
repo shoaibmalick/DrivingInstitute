@@ -1,27 +1,23 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { createLeadSchema, submitLead } from "@/features/leads";
-import { rateLimit } from "@/lib/rate-limit";
+import { guardPublicPost, validationError } from "@/lib/api-guards";
+import { isLikelyBot, stripHoneypot } from "@/lib/honeypot";
 
 export async function POST(request: Request) {
-  const ip = (await headers()).get("x-forwarded-for") ?? "unknown";
-  const { success } = rateLimit(`leads:${ip}`, { max: 5, windowMs: 60_000 });
-  if (!success) {
-    return NextResponse.json(
-      { error: "Too many requests, please try again shortly." },
-      { status: 429 },
-    );
-  }
+  const guard = await guardPublicPost(request, { limitKey: "leads", max: 5 });
+  if (!guard.ok) return guard.response;
 
-  const body = await request.json();
-  const parsed = createLeadSchema.safeParse(body);
+  const parsed = createLeadSchema.safeParse(guard.body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid message details.", issues: parsed.error.issues },
-      { status: 400 },
-    );
+    return validationError("Invalid message details.", parsed.error);
   }
 
-  const lead = await submitLead(parsed.data);
+  // Filled honeypot: answer exactly as if it had worked, and write nothing.
+  // A 400 here would tell the operator which request gave them away.
+  if (isLikelyBot(parsed.data)) {
+    return NextResponse.json({ lead: null }, { status: 201 });
+  }
+
+  const lead = await submitLead(stripHoneypot(parsed.data));
   return NextResponse.json({ lead }, { status: 201 });
 }

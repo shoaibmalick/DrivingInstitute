@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import {
   createBookingSchema,
@@ -6,8 +5,9 @@ import {
   submitBooking,
   UnknownServiceError,
 } from "@/features/booking";
+import { guardPublicPost, validationError } from "@/lib/api-guards";
 import { isFeatureEnabled } from "@/lib/features";
-import { rateLimit } from "@/lib/rate-limit";
+import { isLikelyBot, stripHoneypot } from "@/lib/honeypot";
 import { StripeNotConfiguredError } from "@/lib/stripe";
 import {
   BookingContentionError,
@@ -20,26 +20,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const ip = (await headers()).get("x-forwarded-for") ?? "unknown";
-  const { success } = rateLimit(`booking:${ip}`, { max: 5, windowMs: 60_000 });
-  if (!success) {
-    return NextResponse.json(
-      { error: "Too many requests, please try again shortly." },
-      { status: 429 },
-    );
+  const guard = await guardPublicPost(request, { limitKey: "booking", max: 5 });
+  if (!guard.ok) return guard.response;
+
+  const parsed = createBookingSchema.safeParse(guard.body);
+  if (!parsed.success) {
+    return validationError("Invalid booking details.", parsed.error);
   }
 
-  const body = await request.json();
-  const parsed = createBookingSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid booking details.", issues: parsed.error.issues },
-      { status: 400 },
-    );
+  // Filled honeypot: answer exactly as if it had worked, and write nothing.
+  // Worth more here than on the other two forms — a spam booking does not just
+  // add a row, it takes a chair out of the appointment book and sends the
+  // receptionist off to ring a number that does not exist.
+  if (isLikelyBot(parsed.data)) {
+    return NextResponse.json({ booking: null }, { status: 201 });
   }
 
   try {
-    const result = await submitBooking(parsed.data);
+    const result = await submitBooking(stripHoneypot(parsed.data));
     if ("checkoutUrl" in result) {
       return NextResponse.json({ checkoutUrl: result.checkoutUrl }, { status: 200 });
     }

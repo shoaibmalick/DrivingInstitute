@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { siteConfig } from "@/config/site.config";
 import { sendEmail } from "@/lib/email";
 import { formatDateTimeLong } from "@/lib/format";
+import { escapeHtml } from "@/lib/html";
 import { stripe } from "@/lib/stripe";
 import { bookingService } from "@/server/services/bookingService";
 
@@ -30,11 +31,13 @@ export async function POST(request: Request) {
   try {
     event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Invalid signature";
-    return NextResponse.json(
-      { error: `Webhook signature verification failed: ${message}` },
-      { status: 400 },
-    );
+    // Logged in full, returned generic. Stripe's own message distinguishes
+    // "no signatures found matching the expected signature" from "timestamp
+    // outside the tolerance zone" — useful to us, and a free oracle for anyone
+    // probing this endpoint with forged signatures. Only Stripe should be
+    // calling it, and Stripe does not read the body of a 400.
+    console.error("[stripe] webhook signature verification failed", error);
+    return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
   }
 
   if (event.type === "checkout.session.completed") {
@@ -59,10 +62,11 @@ export async function POST(request: Request) {
       await sendEmail({
         to: booking.customerEmail,
         subject: `Your booking with ${siteConfig.business.name} is confirmed`,
+        // customerName came from a public form. See lib/html.ts.
         html: `
-          <p>Hi ${booking.customerName},</p>
+          <p>Hi ${escapeHtml(booking.customerName)},</p>
           <p>Your deposit was received and your appointment is confirmed for ${formatDateTimeLong(booking.slot.startsAt)}.</p>
-          <p>${siteConfig.business.name}<br />${siteConfig.business.phone}</p>
+          <p>${escapeHtml(siteConfig.business.name)}<br />${escapeHtml(siteConfig.business.phone)}</p>
         `,
       });
 

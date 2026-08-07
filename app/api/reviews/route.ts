@@ -1,32 +1,29 @@
-import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { createReviewSchema, submitReview } from "@/features/reviews";
+import { guardPublicPost, validationError } from "@/lib/api-guards";
 import { isFeatureEnabled } from "@/lib/features";
-import { rateLimit } from "@/lib/rate-limit";
+import { isLikelyBot, stripHoneypot } from "@/lib/honeypot";
 
 export async function POST(request: Request) {
   if (!isFeatureEnabled("reviews")) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const ip = (await headers()).get("x-forwarded-for") ?? "unknown";
-  const { success } = rateLimit(`reviews:${ip}`, { max: 5, windowMs: 60_000 });
-  if (!success) {
-    return NextResponse.json(
-      { error: "Too many requests, please try again shortly." },
-      { status: 429 },
-    );
-  }
+  const guard = await guardPublicPost(request, { limitKey: "reviews", max: 5 });
+  if (!guard.ok) return guard.response;
 
-  const body = await request.json();
-  const parsed = createReviewSchema.safeParse(body);
+  const parsed = createReviewSchema.safeParse(guard.body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid review.", issues: parsed.error.issues },
-      { status: 400 },
-    );
+    return validationError("Invalid review.", parsed.error);
   }
 
-  const review = await submitReview(parsed.data);
+  // Filled honeypot: answer exactly as if it had worked, and write nothing.
+  // Reviews are the most spam-attractive surface here — a published review is
+  // a backlink and a reputation — so this is the one that earns its keep.
+  if (isLikelyBot(parsed.data)) {
+    return NextResponse.json({ review: null }, { status: 201 });
+  }
+
+  const review = await submitReview(stripHoneypot(parsed.data));
   return NextResponse.json({ review }, { status: 201 });
 }

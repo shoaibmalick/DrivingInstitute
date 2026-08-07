@@ -7,7 +7,13 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: website_starter_kit
     ports:
-      - "5432:5432"
+      # Bound to the loopback interface, not 0.0.0.0. A bare "5432:5432"
+      # publishes this container on every interface the machine has, so a
+      # development database with the credentials above — postgres/postgres —
+      # is reachable by anyone on the same coffee-shop or office network.
+      # Nothing needs it from off-box; the app, the Prisma CLI and the tests
+      # all connect from localhost.
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro

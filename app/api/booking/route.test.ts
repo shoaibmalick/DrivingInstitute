@@ -2,8 +2,16 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { isFeatureEnabled } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
 
+// A unique simulated IP per call, so unrelated cases never collide in the
+// shared in-memory rate limiter. It has to be *IP-shaped*: lib/client-ip.ts
+// now ignores header values that are not addresses, because accepting
+// arbitrary client text as a limiter key is what let an attacker mint a
+// fresh quota per request.
+let ipCounter = 0;
 vi.mock("next/headers", () => ({
-  headers: vi.fn(async () => new Headers({ "x-forwarded-for": `test-${Math.random()}` })),
+  headers: vi.fn(
+    async () => new Headers({ "x-forwarded-for": `10.0.1.${(ipCounter += 1) % 255}` }),
+  ),
 }));
 
 vi.mock("@/lib/features", () => ({
@@ -62,6 +70,7 @@ describe("POST /api/booking", () => {
     const response = await POST(
       new Request("http://localhost/api/booking", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           slotId: "x",
           serviceSlug: "test-service",
@@ -77,6 +86,7 @@ describe("POST /api/booking", () => {
     const response = await POST(
       new Request("http://localhost/api/booking", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ slotId: "", customerName: "", customerEmail: "nope" }),
       }),
     );
@@ -87,6 +97,7 @@ describe("POST /api/booking", () => {
     const response = await POST(
       new Request("http://localhost/api/booking", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           slotId: "does-not-exist",
           serviceSlug: "test-service",
@@ -103,6 +114,7 @@ describe("POST /api/booking", () => {
     const response = await POST(
       new Request("http://localhost/api/booking", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           slotId: slot.id,
           serviceSlug: "test-service",
@@ -130,6 +142,7 @@ describe("POST /api/booking", () => {
     const response = await POST(
       new Request("http://localhost/api/booking", {
         method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({
           slotId: slot.id,
           serviceSlug: "test-service",

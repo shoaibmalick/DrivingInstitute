@@ -8,8 +8,10 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { HoneypotInput } from "@/components/ui/honeypot-input";
 import type { Service } from "@/config/schema/content.schema";
 import { isFeatureEnabled } from "@/lib/features";
+import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { cn } from "@/lib/utils";
 import type { BookableSlot } from "../api/get-available-slots";
 import { useBookingSubmit } from "../hooks/use-booking-submit";
@@ -129,6 +131,9 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
         name: values.customerName,
         email: values.customerEmail,
         phone: values.customerPhone?.trim() || undefined,
+        // Forwarded on both branches — the enquiry path posts to /api/leads,
+        // which is just as worth protecting as the booking path.
+        [HONEYPOT_FIELD]: values[HONEYPOT_FIELD],
         message: [
           "Booking enquiry — service not listed.",
           "",
@@ -147,6 +152,7 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
       customerName: values.customerName,
       customerEmail: values.customerEmail,
       customerPhone: values.customerPhone?.trim() || undefined,
+      [HONEYPOT_FIELD]: values[HONEYPOT_FIELD],
     });
   }
 
@@ -187,6 +193,8 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+      <HoneypotInput registration={register(HONEYPOT_FIELD)} />
+
       <div className="flex max-w-md flex-col gap-1.5">
         <label htmlFor="serviceSlug" className={LABEL}>
           What are you booking?

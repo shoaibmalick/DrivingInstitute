@@ -19,7 +19,10 @@ describe("rateLimit", () => {
       rateLimit(key, { max: 5 });
     }
     const result = rateLimit(key, { max: 5 });
-    expect(result).toEqual({ success: false, remaining: 0 });
+    expect(result.success).toBe(false);
+    expect(result.remaining).toBe(0);
+    // Enough for a caller to set Retry-After rather than guess.
+    expect(result.retryAfterSeconds).toBeGreaterThan(0);
   });
 
   it("tracks each key independently", () => {

@@ -3,6 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { HoneypotInput } from "@/components/ui/honeypot-input";
+import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { useReviewSubmit } from "../hooks/use-review-submit";
 import { createReviewSchema, type CreateReviewInput } from "../schema/review.schema";
 
@@ -27,6 +29,8 @@ export function ReviewForm() {
 
   return (
     <form onSubmit={handleSubmit(submit)} className="flex max-w-md flex-col gap-4">
+      <HoneypotInput registration={register(HONEYPOT_FIELD)} />
+
       <div className="flex flex-col gap-1.5">
         <label htmlFor="authorName" className="text-foreground text-sm font-medium">
           Name

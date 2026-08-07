@@ -2,6 +2,42 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 import { services } from "../config/content/services";
 import { PrismaClient } from "../generated/prisma/client";
+import { BCRYPT_COST } from "../lib/password";
+
+/**
+ * This script is destructive and must never run against a live practice.
+ *
+ * It opens by deleting every booking and every availability slot, and it
+ * overwrites the admin user's password hash with whatever the local
+ * environment happens to hold. Run by accident against a production
+ * `DATABASE_URL` — a stale shell, a copied `.env`, a CI job with the wrong
+ * secret — it destroys the appointment book and locks the practice out of
+ * their own dashboard in the same breath.
+ *
+ * CLAUDE.md said "never do this". Prose does not stop a mistyped command, so
+ * it is a check now. `ALLOW_DESTRUCTIVE_SEED=1` is the deliberate override for
+ * the one legitimate case: seeding a brand-new client's database during
+ * onboarding, before it has any real data to lose.
+ */
+function assertSafeToSeed(): void {
+  if (process.env.NODE_ENV !== "production") return;
+  if (process.env.ALLOW_DESTRUCTIVE_SEED === "1") {
+    console.warn(
+      "ALLOW_DESTRUCTIVE_SEED=1 in a production environment — deleting all bookings and slots.",
+    );
+    return;
+  }
+
+  throw new Error(
+    [
+      "Refusing to seed: NODE_ENV=production.",
+      "",
+      "This script deletes every booking and availability slot, and resets the",
+      "admin password. If this really is a new client database with nothing to",
+      "lose, re-run with ALLOW_DESTRUCTIVE_SEED=1.",
+    ].join("\n"),
+  );
+}
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -27,6 +63,8 @@ function nextWeekdays(count: number): Date[] {
 }
 
 async function main() {
+  assertSafeToSeed();
+
   await prisma.booking.deleteMany();
   await prisma.availabilitySlot.deleteMany();
 
@@ -57,7 +95,7 @@ async function main() {
   const adminEmail = process.env.SEED_ADMIN_EMAIL;
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   if (adminEmail && adminPassword) {
-    const passwordHash = await bcrypt.hash(adminPassword, 10);
+    const passwordHash = await bcrypt.hash(adminPassword, BCRYPT_COST);
     await prisma.adminUser.upsert({
       where: { email: adminEmail },
       update: { passwordHash },
