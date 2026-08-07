@@ -228,6 +228,35 @@ model TeamMember {
   @@index([sortOrder])
 }
 
+/// An uploaded staff photo, stored as bytes.
+///
+/// In the database rather than on disk because the deploy target's filesystem
+/// is read-only and ephemeral — writing into /public works perfectly in local
+/// development and then silently does nothing in production, which is the
+/// worst possible failure mode for "upload a photo".
+///
+/// No object store either, deliberately: that would mean an account, keys, and
+/// a CSP that permits another origin, for a handful of staff portraits. A
+/// dozen images of a few hundred KB is nothing to Postgres. Revisit if this
+/// ever grows into a gallery — the serving route means callers would not have
+/// to change.
+///
+/// Decoupled from TeamMember rather than being columns on it, because an
+/// upload happens before the member row exists: someone adds a person, picks a
+/// photo, and only then saves. The upload returns a URL that goes into
+/// TeamMember.photo like any other path.
+model TeamPhoto {
+  id String @id @default(cuid())
+  /// Sniffed from the file's magic bytes, never taken from the client's
+  /// Content-Type or the filename — both are attacker-controlled, and this
+  /// value is echoed back as a response header.
+  contentType String
+  /// The image itself. Postgres bytea.
+  data      Bytes
+  byteSize  Int
+  createdAt DateTime @default(now())
+}
+
 // End-customer accounts (optional "customerAccounts" feature) — a completely
 // separate credential space from AdminUser, authenticated via a second
 // Credentials provider in auth.ts (see CLAUDE.md's Auth.js v5 note). Only

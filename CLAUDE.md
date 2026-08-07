@@ -386,6 +386,17 @@ every client.
   shares. The server action peeks with `consume: false` so only `authorize()` spends it.
   Honest limits are in `SECURITY_REVIEW.md`: this stops commodity bots, not a solver
   written for this site. Not currently applied to `/account/login`.
+- **Uploaded images go in Postgres, never on disk** (`TeamPhoto` +
+  `server/services/teamPhotoService.ts`). The deploy target's filesystem is read-only and
+  ephemeral, so writing into `/public` works perfectly in local development and then
+  silently does nothing in production — the worst failure mode available for "upload a
+  photo". Three rules a change must keep: the content type is **sniffed from the bytes**
+  (`lib/image-type.ts`), never taken from the filename or the client's `Content-Type`,
+  because the stored value is echoed back to visitors as a response header; **SVG is
+  refused** on upload even though a hand-typed `/public` path may still be one, since an
+  SVG served from our own origin is stored XSS against the admin session that manages the
+  page; and the upload happens **before** the roster save, so `TeamPhoto` has no foreign
+  key to `TeamMember` and orphans are swept (with an hour's grace) after each save.
 - **The CSP in `next.config.ts` is report-only and therefore blocks nothing.** Do not treat
   its presence as XSS mitigation. Flipping it to enforcing needs violation data from real
   traffic and a decision about `'unsafe-inline'`.

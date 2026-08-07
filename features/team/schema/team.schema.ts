@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TEAM_PHOTO_URL_PATTERN } from "@/lib/team-photo-url";
 
 /** Guessed conservatively — anything next/image can actually render. */
 const IMAGE_EXTENSION = /\.(jpe?g|png|webp|avif|gif|svg)$/i;
@@ -28,7 +29,11 @@ const photoPath = z
   .refine((value) => !value.includes(".."), {
     message: "That path isn't valid.",
   })
-  .refine((value) => IMAGE_EXTENSION.test(value), {
+  // An uploaded photo is served from a route and therefore has no file
+  // extension, so it is accepted by shape instead. The pattern is anchored and
+  // its id class is narrow, which is what keeps this from being a hole in the
+  // extension check above — `/api/team-photo/` cannot be followed by a path.
+  .refine((value) => TEAM_PHOTO_URL_PATTERN.test(value) || IMAGE_EXTENSION.test(value), {
     message: "That doesn't look like an image file (.jpg, .png, .webp, .avif, .gif or .svg).",
   });
 

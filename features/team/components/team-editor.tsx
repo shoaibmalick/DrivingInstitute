@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import type { TeamMemberRecord } from "../api/list-team";
 import { saveTeamAction, type TeamActionResult } from "../api/save-team";
 
@@ -50,6 +51,53 @@ export function TeamEditor({ members, attributionRequiredSrcs }: TeamEditorProps
   const [drafts, setDrafts] = useState<Draft[]>(() => members.map(toDraft));
 
   const requiresAttribution = new Set(attributionRequiredSrcs);
+
+  /** Which row is mid-upload, so only that row's button shows a spinner. */
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<{ key: string; message: string } | null>(null);
+  const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  /**
+   * Uploads immediately, rather than at save time.
+   *
+   * The roster save rewrites every member in one transaction, and posting
+   * several megabytes of image bytes through a Server Action alongside it
+   * would make that transaction as slow as the slowest upload. Uploading first
+   * and storing the returned path keeps the save to what it was: a small,
+   * quick write of text.
+   *
+   * The cost is that an upload nobody saves becomes an orphan row, which is
+   * why teamPhotoService sweeps unreferenced photos after each save.
+   */
+  async function upload(key: string, file: File) {
+    setUploadError(null);
+    setUploading(key);
+
+    try {
+      const body = new FormData();
+      body.append("file", file);
+
+      const response = await fetch("/api/admin/team-photo", { method: "POST", body });
+      const payload = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setUploadError({
+          key,
+          message:
+            typeof payload?.error === "string"
+              ? payload.error
+              : "That upload didn't work. Please try again.",
+        });
+        return;
+      }
+
+      update(key, "photo", payload.url);
+    } catch {
+      setUploadError({ key, message: "Network error. Please try again." });
+    } finally {
+      setUploading(null);
+    }
+  }
 
   function update(key: string, field: keyof Omit<Draft, "key" | "id">, value: string) {
     setDrafts((current) =>
@@ -161,19 +209,69 @@ export function TeamEditor({ members, attributionRequiredSrcs }: TeamEditorProps
               />
             </label>
 
-            <label className="flex flex-col gap-1 text-sm">
+            <div className="flex flex-col gap-2 text-sm">
               <span className="text-foreground font-medium">Photo</span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={uploading === draft.key}
+                  onClick={() => fileInputs.current[draft.key]?.click()}
+                >
+                  {uploading === draft.key ? "Uploading…" : "Upload a photo"}
+                </Button>
+
+                {draft.photo.trim() !== "" && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => update(draft.key, "photo", "")}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              {/* Hidden, and driven by the button above, because the native
+                  control cannot be styled to match anything else on the page.
+                  `accept` is a convenience for the file picker only — the
+                  server decides what is really an image, by reading the bytes. */}
               <input
-                value={draft.photo}
-                onChange={(event) => update(draft.key, "photo", event.target.value)}
-                placeholder="/images/team/jane-doe.jpg"
-                className="border-border rounded-md border px-3 py-2"
+                ref={(element) => {
+                  fileInputs.current[draft.key] = element;
+                }}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  // Cleared so choosing the same file twice in a row still
+                  // fires a change event — otherwise a failed upload cannot be
+                  // retried without picking something else first.
+                  event.target.value = "";
+                  if (file) void upload(draft.key, file);
+                }}
               />
-              <span className="text-muted-foreground">
-                A file already uploaded to the site, written as a path — not a web address. Leave
-                blank for a plain portrait.
-              </span>
-            </label>
+
+              {uploadError?.key === draft.key && (
+                <p className="text-destructive">{uploadError.message}</p>
+              )}
+
+              <label className="flex flex-col gap-1">
+                <span className="text-muted-foreground">
+                  …or the path of a file already on the site
+                </span>
+                <input
+                  value={draft.photo}
+                  onChange={(event) => update(draft.key, "photo", event.target.value)}
+                  placeholder="/images/team/jane-doe.jpg"
+                  className="border-border rounded-md border px-3 py-2"
+                />
+              </label>
+            </div>
 
             {requiresAttribution.has(draft.photo.trim()) && (
               <p className="text-muted-foreground text-sm">

@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/auth-guards";
+import { teamPhotoService } from "@/server/services/teamPhotoService";
 import { DuplicateTeamSlugError, teamService } from "@/server/services/teamService";
 import { saveTeamSchema } from "../schema/team.schema";
 
@@ -29,6 +30,18 @@ export async function saveTeamAction(input: unknown): Promise<TeamActionResult> 
     }
     throw error;
   }
+
+  /**
+   * Sweep uploads nothing points at any more.
+   *
+   * Uploading happens before saving, so an admin who picks a photo and then
+   * changes their mind leaves a row behind. Deliberately best-effort: the save
+   * itself succeeded, and failing the whole action because a cleanup query
+   * errored would report a lost roster edit that in fact went through.
+   */
+  await teamPhotoService.deleteUnreferencedPhotos().catch((error) => {
+    console.error("[team] could not sweep unreferenced photos", error);
+  });
 
   // No revalidation: listTeam calls connection(), so the homepage and
   // /credits both read the roster per-request.

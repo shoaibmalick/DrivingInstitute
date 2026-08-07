@@ -1,6 +1,25 @@
 import { auth } from "@/auth";
 
 /**
+ * Thrown by `requireAdmin`.
+ *
+ * A named class rather than a bare Error so a Route Handler can tell "not
+ * signed in" apart from "something broke" and answer 401 instead of 500. A
+ * Server Action does not need the distinction — nothing renders its exception
+ * — but a route that 500s on every unauthenticated probe is both the wrong
+ * status and a steady stream of noise in whatever watches the error rate.
+ *
+ * Still an Error subclass, so every existing `await requireAdmin()` call site
+ * behaves exactly as before.
+ */
+export class UnauthorizedError extends Error {
+  constructor() {
+    super("Unauthorized");
+    this.name = "UnauthorizedError";
+  }
+}
+
+/**
  * Assert the caller is a signed-in admin, or throw.
  *
  * Why this is not `if (!session)`: admin and customer are two separate
@@ -20,6 +39,6 @@ import { auth } from "@/auth";
 export async function requireAdmin(): Promise<void> {
   const session = await auth();
   if (session?.user?.role !== "admin") {
-    throw new Error("Unauthorized");
+    throw new UnauthorizedError();
   }
 }

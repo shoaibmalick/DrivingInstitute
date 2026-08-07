@@ -74,6 +74,38 @@ describe("saveTeamSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  /**
+   * An uploaded photo is served by a route handler, so it has no file
+   * extension for the check above to look at. It is accepted by shape instead
+   * — and the shape has to stay narrow, because widening the extension rule is
+   * exactly how a traversal or a scheme could sneak back in.
+   */
+  describe("uploaded photos", () => {
+    it("accepts the path an upload is served from", () => {
+      const result = parse([member({ photo: "/api/team-photo/clx1a2b3c4d5e6f7g8h9" })]);
+
+      expect(result.success).toBe(true);
+      expect(result.success && result.data.members[0].photo).toBe(
+        "/api/team-photo/clx1a2b3c4d5e6f7g8h9",
+      );
+    });
+
+    it("does not accept anything else under that prefix", () => {
+      for (const photo of [
+        "/api/team-photo/../../etc/passwd",
+        "/api/team-photo/abc/../../../secret",
+        "/api/team-photo/",
+        "/api/team-photo/abc.png/extra",
+        "/api/team-photo",
+        "/api/team-photo/abc?x=1",
+        "/api/team-photo/<script>",
+      ]) {
+        const result = parse([member({ photo })]);
+        expect(result.success, `${photo} was accepted`).toBe(false);
+      }
+    });
+  });
+
   it("accepts every extension next/image can render", () => {
     for (const ext of ["jpg", "jpeg", "png", "webp", "avif", "gif", "svg", "JPG", "PNG"]) {
       const result = parse([member({ photo: `/images/team/ada.${ext}` })]);
