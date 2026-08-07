@@ -127,6 +127,46 @@ rendering every page dynamically. Measured on the first client: zero violations 
 homepage and `/login` in dev — encouraging but preliminary, since a development build
 inlines differently from a production one.
 
+### The login captcha, and what it is worth
+
+Added after the review proper, because the review stopped at "bound the number
+of attempts" and never asked the obvious follow-up: _nothing on the sign-in form
+could tell a person from a script._ The throttle counts attempts per source, so
+a bot spread across many addresses still gets a large number of free guesses,
+and the counter resets on deploy.
+
+`lib/captcha.ts` is self-hosted — no third-party account, no keys, no CSP
+change, nothing sent off-box. Two properties carry it:
+
+- **The answer is never in the page.** Digits are drawn as SVG line segments,
+  not `<text>`, and the expected value lives only inside an AES-256-GCM token
+  keyed from `AUTH_SECRET`. The first draft signed the token instead of
+  encrypting it, which was worthless — a signed token is still readable, and it
+  travels to the browser in a hidden field, so a bot could have read the answer
+  straight out of the HTML. `lib/captcha.test.ts` pins that regression.
+- **A solved challenge buys exactly one attempt.** Each token carries a nonce
+  burned on first use. Without that, a bot solves once and replays forever,
+  which would have left the original problem entirely intact.
+
+Enforcement is in `authorize()`, not on the login page — the same lesson as H2.
+A captcha checked only by the form is skipped by anything posting to
+`POST /api/auth/callback/admin`, which is every bot worth defending against.
+Measured: an attempt with no captcha is now refused in ~50ms without reaching
+the database or bcrypt, against ~250ms before.
+
+**Be honest about the strength.** This stops commodity form-spam bots, which do
+not do OCR. Someone who writes a solver for this specific site will get past it
+— seven-segment digits are not hard to recognise. It is a layer on top of the
+throttle and bcrypt's cost, not a replacement for either. Cloudflare Turnstile
+would be stronger and is the upgrade path if a client is ever targeted
+deliberately; the module is shaped so it can be swapped without touching the
+call sites.
+
+**Not applied to the customer login** (`/account/login`). That form is a lower
+-value target and was out of the scope asked for. If `customerAccounts` is on
+for a client that cares, wire the same three lines into the `"customer"`
+provider.
+
 ### The rate limiter is per-process and in-memory
 
 Fixing the spoofing bug (H3) made it _honest_, not _distributed_. On serverless the
@@ -211,3 +251,7 @@ it. **Any client that restyles a form must keep `<HoneypotInput>` and the
 3. **Port the booking-request workflow up from the client**, carrying L3, L10 and the
    `createBookingSchema` email normalisation noted in M7 with it.
 4. **Move the rate limiter to Vercel KV or Redis** when a client's traffic justifies it.
+   The captcha's spent-nonce set has the same per-instance limitation and would move
+   with it.
+5. **Consider Turnstile** in place of the self-hosted captcha for any client that
+   attracts targeted attention rather than commodity bots.

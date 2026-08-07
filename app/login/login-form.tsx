@@ -2,9 +2,10 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import type { Captcha } from "@/lib/captcha";
 import { loginAction } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ captcha }: { captcha: Captcha }) {
   const [error, formAction, isPending] = useActionState(loginAction, undefined);
 
   return (
@@ -33,6 +34,44 @@ export function LoginForm() {
           required
           className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
         />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="captchaAnswer" className="text-foreground text-sm font-medium">
+          Type the digits shown
+        </label>
+
+        {/*
+          The challenge is server-rendered SVG, and the digits are line
+          segments rather than text — so the answer is nowhere in the markup
+          for a script to read. `currentColor` keeps it legible in whatever
+          palette a client has chosen; an unreadable captcha is an outage.
+
+          dangerouslySetInnerHTML is safe here: the markup is built by
+          lib/captcha.ts from generated digits and random coordinates, with no
+          user input anywhere in it.
+        */}
+        <div
+          className="border-border bg-background text-foreground flex justify-center rounded-lg border py-2"
+          dangerouslySetInnerHTML={{ __html: captcha.svg }}
+        />
+
+        <input type="hidden" name="captchaToken" value={captcha.token} />
+        <input
+          id="captchaAnswer"
+          name="captchaAnswer"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          required
+          className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
+        />
+        <p className="text-muted-foreground text-xs">
+          This is here to stop automated sign-in attempts.{" "}
+          <a href="/login" className="underline">
+            Show a different one
+          </a>
+        </p>
       </div>
 
       {error && <p className="text-destructive text-sm">{error}</p>}

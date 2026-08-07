@@ -3,6 +3,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { verifyCaptcha } from "@/lib/captcha";
 import { clientIp } from "@/lib/client-ip";
 import { isFeatureEnabled } from "@/lib/features";
 import { checkLoginThrottle, clearLoginFailures, recordLoginFailure } from "@/lib/login-throttle";
@@ -62,16 +63,34 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        captchaToken: { label: "Captcha token", type: "hidden" },
+        captchaAnswer: { label: "Digits shown", type: "text" },
       },
       authorize: async (rawCredentials) => {
-        // Throttling lives here rather than in app/login/actions.ts because
-        // this is the only point both routes into a session pass through.
-        // The server action was never the whole story: Auth.js also exposes
-        // POST /api/auth/callback/admin, proxy.ts does not match /api/*, and
-        // that path was completely unlimited.
+        // Throttling and the captcha both live here rather than in
+        // app/login/actions.ts because this is the only point both routes into
+        // a session pass through. The server action was never the whole story:
+        // Auth.js also exposes POST /api/auth/callback/admin, proxy.ts does not
+        // match /api/*, and that path was completely unlimited. A captcha
+        // checked only on the login page would be skipped by any bot that
+        // posts here directly — which is every bot worth defending against.
         const source = await loginSource();
         const throttle = checkLoginThrottle(source);
         if (throttle.throttled) {
+          return null;
+        }
+
+        // Checked before the password, and before the database is touched, so
+        // an unsolved challenge costs an attacker a round trip and gains them
+        // nothing — not a bcrypt comparison, not a user lookup, not a timing
+        // signal. This call is the one that *spends* the nonce, so a solved
+        // challenge buys exactly one attempt.
+        const captcha = verifyCaptcha(
+          typeof rawCredentials?.captchaToken === "string" ? rawCredentials.captchaToken : null,
+          typeof rawCredentials?.captchaAnswer === "string" ? rawCredentials.captchaAnswer : null,
+        );
+        if (captcha !== "ok") {
+          recordLoginFailure(source);
           return null;
         }
 

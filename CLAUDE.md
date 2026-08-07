@@ -374,6 +374,18 @@ every client.
   demand. Enforcement lives in `authorize()` because that is the only choke point both
   the server action and `POST /api/auth/callback/admin` pass through — `proxy.ts` does not
   match `/api/*`.
+- **The admin sign-in carries a captcha** (`lib/captcha.ts`), self-hosted: no third-party
+  account, no keys, no CSP change. Two things must not be broken by a rewrite. The token
+  is **encrypted** (AES-256-GCM off `AUTH_SECRET`), not signed — it travels to the browser
+  in a hidden field, so a merely-signed token would let a bot read the answer out of the
+  HTML. And the digits are SVG **line segments, never `<text>`**, for the same reason. The
+  nonce is burned on first use, so one solved challenge buys one attempt rather than
+  unlimited replays. It is verified in `authorize()` for the same reason the throttle is;
+  a captcha checked only by the form is skipped by anything posting to the API directly.
+  `app/login/page.tsx` must stay `force-dynamic` — a cached challenge is one everybody
+  shares. The server action peeks with `consume: false` so only `authorize()` spends it.
+  Honest limits are in `SECURITY_REVIEW.md`: this stops commodity bots, not a solver
+  written for this site. Not currently applied to `/account/login`.
 - **The CSP in `next.config.ts` is report-only and therefore blocks nothing.** Do not treat
   its presence as XSS mitigation. Flipping it to enforcing needs violation data from real
   traffic and a decision about `'unsafe-inline'`.
