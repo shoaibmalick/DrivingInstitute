@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { HoneypotInput } from "@/components/ui/honeypot-input";
+import { useScrollIntoViewWhen } from "@/hooks/use-scroll-into-view-when";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { useReviewSubmit } from "../hooks/use-review-submit";
 import { createReviewSchema, type CreateReviewInput } from "../schema/review.schema";
@@ -19,9 +20,12 @@ export function ReviewForm() {
     defaultValues: { rating: 5 },
   });
 
+  // The confirmation replaces the form; without this it lands above the fold.
+  const resultRef = useScrollIntoViewWhen<HTMLParagraphElement>(state.status === "success");
+
   if (state.status === "success") {
     return (
-      <p className="text-foreground text-sm">
+      <p ref={resultRef} className="text-foreground text-sm">
         Thanks for your review — it&apos;ll appear here once approved.
       </p>
     );

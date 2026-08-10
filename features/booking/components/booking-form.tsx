@@ -11,6 +11,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { HoneypotInput } from "@/components/ui/honeypot-input";
 import type { Service } from "@/config/schema/content.schema";
 import { isFeatureEnabled } from "@/lib/features";
+import { useScrollIntoViewWhen } from "@/hooks/use-scroll-into-view-when";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { formatPhoneInput, PHONE_FORMAT, PHONE_MAX_LENGTH } from "@/lib/phone";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,12 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
 
   // Same reason: the masking onChange has to call RHF's handler itself.
   const phoneField = register("customerPhone");
+
+  // Every terminal state replaces a tall form with one line, collapsing the
+  // page under the visitor's scroll position. See the hook for the full story.
+  const isFinished =
+    state.status === "success" || state.status === "enquiry-sent" || state.status === "redirecting";
+  const resultRef = useScrollIntoViewWhen<HTMLDivElement>(isFinished);
 
   /**
    * Slots the chosen service actually fits into, ascending.
@@ -162,7 +169,7 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
 
   if (state.status === "success") {
     return (
-      <div className="flex flex-col gap-2">
+      <div ref={resultRef} className="flex flex-col gap-2">
         <p className="text-foreground text-sm">
           Thanks — your appointment is confirmed. We&apos;ve sent a confirmation to your email.
         </p>
@@ -180,18 +187,22 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
 
   if (state.status === "enquiry-sent") {
     return (
-      <p className="text-foreground text-sm">
-        Thanks — we&apos;ve got your enquiry and someone will get back to you to arrange a time.
-        Nothing is booked yet.
-      </p>
+      <div ref={resultRef}>
+        <p className="text-foreground text-sm">
+          Thanks — we&apos;ve got your enquiry and someone will get back to you to arrange a time.
+          Nothing is booked yet.
+        </p>
+      </div>
     );
   }
 
   if (state.status === "redirecting") {
     return (
-      <p className="text-foreground text-sm">
-        Redirecting you to a secure payment page to confirm your deposit…
-      </p>
+      <div ref={resultRef}>
+        <p className="text-foreground text-sm">
+          Redirecting you to a secure payment page to confirm your deposit…
+        </p>
+      </div>
     );
   }
 
