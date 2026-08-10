@@ -397,6 +397,17 @@ every client.
   SVG served from our own origin is stored XSS against the admin session that manages the
   page; and the upload happens **before** the roster save, so `TeamPhoto` has no foreign
   key to `TeamMember` and orphans are swept (with an hour's grace) after each save.
+- **Phone numbers have one format** (`lib/phone.ts`): `(212)-456-7890`, applied to every
+  field the public types a number into — the booking form and the contact form, both of
+  which feed the same two schemas. The client masks as you type and the schema validates
+  the finished shape, the same split the honeypot and captcha use: a mask is a
+  convenience, not a control, since anything can POST to the API directly. The pattern is
+  deliberately strict — it rejects a bare `2124567890` as well as `(212) 456-7890` with a
+  space — because being lenient server-side while the form is strict just means the
+  variants arrive from somewhere other than the form. The field stays **optional**;
+  formatting a value is not the same as requiring one. Do **not** apply this to the
+  dashboard's lead/booking search box: an admin searching a partial number needs to type
+  whatever they remember.
 - **The CSP in `next.config.ts` is report-only and therefore blocks nothing.** Do not treat
   its presence as XSS mitigation. Flipping it to enforcing needs violation data from real
   traffic and a decision about `'unsafe-inline'`.

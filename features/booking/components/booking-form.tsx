@@ -12,6 +12,7 @@ import { HoneypotInput } from "@/components/ui/honeypot-input";
 import type { Service } from "@/config/schema/content.schema";
 import { isFeatureEnabled } from "@/lib/features";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
+import { formatPhoneInput, PHONE_FORMAT, PHONE_MAX_LENGTH } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import type { BookableSlot } from "../api/get-available-slots";
 import { useBookingSubmit } from "../hooks/use-booking-submit";
@@ -80,6 +81,9 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
   // Registered once so the select can call RHF's own onChange alongside the
   // day/slot reset below.
   const serviceField = register("serviceSlug");
+
+  // Same reason: the masking onChange has to call RHF's handler itself.
+  const phoneField = register("customerPhone");
 
   /**
    * Slots the chosen service actually fits into, ascending.
@@ -356,7 +360,24 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
         <label htmlFor="customerPhone" className={LABEL}>
           Phone (optional)
         </label>
-        <input id="customerPhone" {...register("customerPhone")} className={FIELD} />
+        <input
+          id="customerPhone"
+          {...phoneField}
+          // Masks as you type — see lead-form.tsx.
+          onChange={(event) => {
+            event.target.value = formatPhoneInput(event.target.value);
+            void phoneField.onChange(event);
+          }}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={PHONE_MAX_LENGTH}
+          placeholder={PHONE_FORMAT}
+          className={FIELD}
+        />
+        {errors.customerPhone && (
+          <p className="text-destructive text-sm">{errors.customerPhone.message}</p>
+        )}
       </div>
 
       {state.status === "error" && <p className="text-destructive text-sm">{state.message}</p>}

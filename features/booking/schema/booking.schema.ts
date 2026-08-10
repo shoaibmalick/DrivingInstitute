@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { honeypotField } from "@/lib/honeypot";
+import { optionalPhoneSchema } from "@/lib/phone";
 
 /**
  * What the /api/booking boundary accepts. Unchanged by the calendar work:
@@ -15,7 +16,8 @@ export const createBookingSchema = z.object({
   serviceSlug: z.string().min(1),
   customerName: z.string().min(1).max(200),
   customerEmail: z.email(),
-  customerPhone: z.string().max(30).optional(),
+  // One format everywhere the public types a number — see lib/phone.ts.
+  customerPhone: optionalPhoneSchema,
   // Invisible spam trap — accepted, never stored. See lib/honeypot.ts.
   ...honeypotField,
 });
@@ -49,7 +51,8 @@ export const bookingFormSchema = z
     preferredTiming: z.string().max(200).optional(),
     customerName: z.string().min(1, "Your name, please").max(200),
     customerEmail: z.email("A valid email, so we can confirm"),
-    customerPhone: z.string().max(30).optional(),
+    // One format everywhere the public types a number — see lib/phone.ts.
+    customerPhone: optionalPhoneSchema,
     // Invisible spam trap — accepted, never stored. See lib/honeypot.ts.
     ...honeypotField,
   })

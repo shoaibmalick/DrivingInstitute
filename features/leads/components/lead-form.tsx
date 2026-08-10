@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { HoneypotInput } from "@/components/ui/honeypot-input";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
+import { formatPhoneInput, PHONE_FORMAT, PHONE_MAX_LENGTH } from "@/lib/phone";
 import { useLeadSubmit } from "../hooks/use-lead-submit";
 import { createLeadSchema, type CreateLeadInput } from "../schema/lead.schema";
 
@@ -17,6 +18,10 @@ export function LeadForm() {
   } = useForm<CreateLeadInput>({
     resolver: zodResolver(createLeadSchema),
   });
+
+  // Registered once so the masking onChange can call RHF's handler after
+  // rewriting the value.
+  const phoneField = register("phone");
 
   if (state.status === "success") {
     return (
@@ -61,9 +66,20 @@ export function LeadForm() {
         </label>
         <input
           id="phone"
-          {...register("phone")}
+          {...phoneField}
+          // Masks as you type: enter digits, the punctuation appears.
+          onChange={(event) => {
+            event.target.value = formatPhoneInput(event.target.value);
+            void phoneField.onChange(event);
+          }}
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={PHONE_MAX_LENGTH}
+          placeholder={PHONE_FORMAT}
           className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
         />
+        {errors.phone && <p className="text-destructive text-sm">{errors.phone.message}</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">

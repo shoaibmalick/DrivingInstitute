@@ -13,10 +13,28 @@ describe("createBookingSchema", () => {
     expect(createBookingSchema.safeParse(base).success).toBe(true);
   });
 
-  it("accepts valid input with a phone", () => {
-    expect(createBookingSchema.safeParse({ ...base, customerPhone: "555-0100" }).success).toBe(
-      true,
-    );
+  it("accepts valid input with a phone in the practice's format", () => {
+    expect(
+      createBookingSchema.safeParse({ ...base, customerPhone: "(905)-555-0148" }).success,
+    ).toBe(true);
+  });
+
+  /**
+   * Deliberate change: this used to accept `555-0100`. One format everywhere
+   * the public types a number means a receptionist can dial anything in the
+   * dashboard without first working out what shape it is in. See lib/phone.ts.
+   */
+  it("rejects a phone that is not in that format", () => {
+    for (const phone of ["555-0100", "9055550148", "(905) 555-0148"]) {
+      expect(createBookingSchema.safeParse({ ...base, customerPhone: phone }).success, phone).toBe(
+        false,
+      );
+    }
+  });
+
+  it("still treats the phone as optional", () => {
+    expect(createBookingSchema.safeParse({ ...base, customerPhone: "" }).success).toBe(true);
+    expect(createBookingSchema.safeParse(base).success).toBe(true);
   });
 
   it("rejects an invalid email", () => {
