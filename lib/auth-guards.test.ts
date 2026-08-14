@@ -14,9 +14,26 @@ describe("requireAdmin", () => {
     authMock.mockReset();
   });
 
-  it("allows an admin session", async () => {
+  it("allows an admin session, and says who they are", async () => {
+    // The identity is returned so actions can record authorship — a booking
+    // call note has to say who made the call. Email rather than an id because
+    // Auth.js's DefaultSession["user"] has none.
+    authMock.mockResolvedValue({
+      user: { email: "admin@example.com", name: "Reception", role: "admin" },
+    });
+
+    await expect(requireAdmin()).resolves.toEqual({
+      email: "admin@example.com",
+      name: "Reception",
+    });
+  });
+
+  it("returns nulls rather than throwing when the session carries no name", async () => {
+    // A note authored by someone whose profile has no name is still a valid
+    // note; the UI falls back to the email.
     authMock.mockResolvedValue({ user: { email: "admin@example.com", role: "admin" } });
-    await expect(requireAdmin()).resolves.toBeUndefined();
+
+    await expect(requireAdmin()).resolves.toEqual({ email: "admin@example.com", name: null });
   });
 
   // The reason this guard exists. Admin and customer are separate credential

@@ -35,10 +35,20 @@ export class UnauthorizedError extends Error {
  * depend on a routing rule staying correct forever.
  *
  * Kept in one place so the check cannot drift between call sites.
+ *
+ * Returns who the admin is, for actions that record authorship — booking call
+ * notes have to say who made the call. Email rather than an id because
+ * Auth.js's DefaultSession["user"] has no id (see types/next-auth.d.ts), and
+ * email is the durable identifier here. Every existing `await requireAdmin()`
+ * call site keeps working: they simply ignore the return value.
  */
-export async function requireAdmin(): Promise<void> {
+export async function requireAdmin(): Promise<{
+  email: string | null;
+  name: string | null;
+}> {
   const session = await auth();
   if (session?.user?.role !== "admin") {
     throw new UnauthorizedError();
   }
+  return { email: session.user.email ?? null, name: session.user.name ?? null };
 }

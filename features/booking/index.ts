@@ -1,8 +1,22 @@
-export { cancelBookingAction, type BookingActionResult } from "./api/cancel-booking";
+export { addBookingNoteAction } from "./api/add-booking-note";
+export { PATIENT_STATUS_LABEL, STAFF_STATUS_LABEL } from "./api/booking-status-labels";
+export { cancelBookingAction } from "./api/cancel-booking";
+export { confirmBookingAction, type BookingActionResult } from "./api/confirm-booking";
+export { getFollowUpWindow, setFollowUpWindowAction } from "./api/follow-up-window";
+export { getCallContextAction, type CallContext } from "./api/get-call-context";
+export { rescheduleBookingAction } from "./api/reschedule-booking";
+export { BookingFiltersForm } from "./components/booking-filters-form";
+export { BookingViewTabs } from "./components/booking-view-tabs";
+export { FollowUpWindowForm } from "./components/follow-up-window-form";
+export {
+  hasBookingFilters,
+  parseBookingFilters,
+  parseBookingView,
+} from "./schema/booking-filters.schema";
 export { getAvailableSlots } from "./api/get-available-slots";
 export type { BookableSlot } from "./api/get-available-slots";
 export { getPaymentSettings } from "./api/get-payment-settings";
-export { listAllBookings } from "./api/list-all-bookings";
+export { listAllBookings, listBookingsForFollowUp } from "./api/list-all-bookings";
 export {
   deleteAvailabilityAction,
   generateAvailabilityAction,

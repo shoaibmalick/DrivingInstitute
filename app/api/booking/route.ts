@@ -13,6 +13,7 @@ import {
   BookingContentionError,
   BookingSlotFullError,
   BookingSlotNotFoundError,
+  TooManyActiveBookingsError,
 } from "@/server/services/bookingService";
 
 export async function POST(request: Request) {
@@ -56,6 +57,19 @@ export async function POST(request: Request) {
     }
     if (error instanceof BookingSlotNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    // 409 rather than 429: nothing is rate-limited here and waiting will not
+    // help. It is a conflict with appointments this person already holds, and
+    // the message says what to do about it rather than just refusing.
+    if (error instanceof TooManyActiveBookingsError) {
+      return NextResponse.json(
+        {
+          error:
+            "You already have several upcoming appointments with us. " +
+            "Please call us and we'll arrange the next one with you.",
+        },
+        { status: 409 },
+      );
     }
     if (error instanceof UnknownServiceError) {
       return NextResponse.json({ error: "That service isn't offered." }, { status: 400 });

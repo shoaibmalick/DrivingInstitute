@@ -3,8 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { cancelBookingAction, type BookingActionResult } from "../api/cancel-booking";
+import type { BookingNoteOutcome, BookingStatus } from "@/generated/prisma/enums";
+import { addBookingNoteAction } from "../api/add-booking-note";
+import { STAFF_STATUS_LABEL } from "../api/booking-status-labels";
+import { cancelBookingAction } from "../api/cancel-booking";
+import { confirmBookingAction, type BookingActionResult } from "../api/confirm-booking";
+import { getCallContextAction, type CallContext } from "../api/get-call-context";
 import { markBookingPaidAction } from "../api/mark-paid";
+import { rescheduleBookingAction } from "../api/reschedule-booking";
 
 /**
  * Narrow view-model — see ReviewModerationList for why the label is formatted
@@ -19,20 +25,56 @@ export type BookingRow = {
   customerPhone: string | null;
   serviceName: string;
   startsAtLabel: string;
-  status: "PENDING_PAYMENT" | "CONFIRMED" | "CANCELLED";
+  // The Prisma enum rather than a hand-written union, so adding a status is a
+  // compile error here instead of a row that renders with no actions at all.
+  status: BookingStatus;
   paid: boolean;
   tracksPayment: boolean;
 };
 
-export function BookingList({ bookings }: { bookings: BookingRow[] }) {
-  // Empty state and status line stay together in here, for the same reason as
-  // the other two lists: an action that empties the view must not take its own
-  // confirmation message down with it.
+const OUTCOMES: { value: BookingNoteOutcome; label: string }[] = [
+  { value: "SPOKE_TO_PATIENT", label: "Spoke to customer" },
+  { value: "NO_ANSWER", label: "No answer" },
+  { value: "LEFT_MESSAGE", label: "Left a message" },
+  { value: "NOTE", label: "Note" },
+];
+
+const FIELD = "border-border rounded-md border px-3 py-2";
+
+export function BookingList({
+  bookings,
+  emptyMessage,
+}: {
+  bookings: BookingRow[];
+  emptyMessage: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<BookingActionResult | null>(null);
   const [acting, setActing] = useState<{ id: string; verb: string } | null>(null);
   const [confirmingCancelId, setConfirmingCancelId] = useState<string | null>(null);
+
+  // Call-panel state. Every one of these is row-scoped and must be cleared
+  // when the list refreshes — see the transition below.
+  const [openPanelId, setOpenPanelId] = useState<string | null>(null);
+  const [context, setContext] = useState<CallContext | null>(null);
+  const [contextError, setContextError] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<BookingNoteOutcome>("SPOKE_TO_PATIENT");
+  const [noteBody, setNoteBody] = useState("");
+  const [targetSlotId, setTargetSlotId] = useState("");
+  const [overrideDate, setOverrideDate] = useState("");
+  const [overrideTime, setOverrideTime] = useState("");
+
+  function resetPanel() {
+    setOpenPanelId(null);
+    setContext(null);
+    setContextError(null);
+    setNoteBody("");
+    setTargetSlotId("");
+    setOverrideDate("");
+    setOverrideTime("");
+    setOutcome("SPOKE_TO_PATIENT");
+  }
 
   function run(id: string, verb: string, action: () => Promise<BookingActionResult>) {
     setResult(null);
@@ -41,10 +83,34 @@ export function BookingList({ bookings }: { bookings: BookingRow[] }) {
     startTransition(async () => {
       setResult(await action());
       router.refresh();
-      // Cleared together — a confirm left armed after the list reorders would
-      // point at a different booking.
+      // All of it, together. router.refresh() re-renders the server component
+      // but this client instance survives — a confirm left armed, or a call
+      // panel left open, points at a different patient once the rows reorder.
       setActing(null);
       setConfirmingCancelId(null);
+      resetPanel();
+    });
+  }
+
+  /** Whatever is typed in the note fields, passed along with any action. */
+  function notePayload() {
+    return noteBody.trim() ? { outcome, body: noteBody.trim() } : undefined;
+  }
+
+  function togglePanel(bookingId: string) {
+    if (openPanelId === bookingId) {
+      resetPanel();
+      return;
+    }
+    resetPanel();
+    setOpenPanelId(bookingId);
+    startTransition(async () => {
+      const outcomeResult = await getCallContextAction({ bookingId });
+      if (outcomeResult.ok) {
+        setContext(outcomeResult.context);
+      } else {
+        setContextError(outcomeResult.error);
+      }
     });
   }
 
@@ -64,88 +130,305 @@ export function BookingList({ bookings }: { bookings: BookingRow[] }) {
         </p>
       )}
 
-      {bookings.length === 0 && <p className="text-muted-foreground text-sm">No bookings yet.</p>}
+      {bookings.length === 0 && <p className="text-muted-foreground text-sm">{emptyMessage}</p>}
 
       {bookings.map((booking) => {
         const busy = acting?.id === booking.id;
+        const label = (idle: string, verb: string) => (busy && acting?.verb === verb ? verb : idle);
+        const panelOpen = openPanelId === booking.id;
 
         return (
           <div
             key={booking.id}
-            className="border-border flex flex-col gap-3 rounded-lg border p-4 text-sm sm:flex-row sm:items-start sm:justify-between"
+            className="border-border flex flex-col gap-3 rounded-lg border p-4 text-sm"
           >
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-foreground font-medium">
-                {booking.customerName} — {booking.serviceName}
-              </p>
-              <p className="text-muted-foreground">
-                {booking.startsAtLabel} · {booking.customerEmail}
-                {booking.customerPhone ? ` · ${booking.customerPhone}` : ""}
-              </p>
-              <p className="text-muted-foreground">
-                Status: {booking.status}
-                {booking.tracksPayment ? ` · ${booking.paid ? "Paid" : "Not paid yet"}` : ""}
-              </p>
-            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex min-w-0 flex-col gap-1">
+                <p className="text-foreground font-medium">
+                  {booking.customerName} — {booking.serviceName}
+                </p>
+                <p className="text-muted-foreground">
+                  {booking.startsAtLabel} · {booking.customerEmail}
+                  {booking.customerPhone ? ` · ${booking.customerPhone}` : ""}
+                </p>
+                <p className="text-muted-foreground">
+                  {STAFF_STATUS_LABEL[booking.status]}
+                  {booking.tracksPayment ? ` · ${booking.paid ? "Paid" : "Not paid yet"}` : ""}
+                </p>
+              </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              {confirmingCancelId === booking.id ? (
-                <>
-                  {/* Confirm sits to the right of where Cancel was, so a
-                      double-click cannot carry through to it. */}
-                  <span className="text-muted-foreground">Cancel this booking?</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => setConfirmingCancelId(null)}
-                  >
-                    Keep it
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() =>
-                      run(booking.id, "Cancelling…", () =>
-                        cancelBookingAction({ bookingId: booking.id }),
-                      )
-                    }
-                  >
-                    {busy && acting?.verb === "Cancelling…" ? "Cancelling…" : "Yes, cancel"}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  {booking.tracksPayment && !booking.paid && booking.status !== "CANCELLED" && (
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {confirmingCancelId === booking.id ? (
+                  <>
+                    {/* Confirm sits to the right of where Cancel was, so a
+                        double-click cannot carry through to it. */}
+                    <span className="text-muted-foreground">Cancel this appointment?</span>
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={pending}
-                      onClick={() =>
-                        run(booking.id, "Marking…", () =>
-                          markBookingPaidAction({ bookingId: booking.id }),
-                        )
-                      }
+                      onClick={() => setConfirmingCancelId(null)}
                     >
-                      {busy && acting?.verb === "Marking…" ? "Marking…" : "Mark paid"}
+                      Keep it
                     </Button>
-                  )}
-                  {booking.status === "CONFIRMED" && (
-                    // Confirmed behind a step: cancelling frees the slot and
-                    // the customer is expecting to be seen.
                     <Button
                       variant="destructive"
                       size="sm"
                       disabled={pending}
-                      onClick={() => setConfirmingCancelId(booking.id)}
+                      onClick={() =>
+                        run(booking.id, "Cancelling…", () =>
+                          cancelBookingAction({ bookingId: booking.id, note: notePayload() }),
+                        )
+                      }
                     >
-                      Cancel
+                      {label("Yes, cancel", "Cancelling…")}
                     </Button>
-                  )}
-                </>
-              )}
+                  </>
+                ) : (
+                  <>
+                    {booking.status === "REQUESTED" && (
+                      <Button
+                        size="sm"
+                        disabled={pending}
+                        onClick={() =>
+                          run(booking.id, "Confirming…", () =>
+                            confirmBookingAction({ bookingId: booking.id, note: notePayload() }),
+                          )
+                        }
+                      >
+                        {label("Confirm", "Confirming…")}
+                      </Button>
+                    )}
+                    {booking.status !== "CANCELLED" && (
+                      <Button variant="ghost" size="sm" onClick={() => togglePanel(booking.id)}>
+                        {panelOpen ? "Close" : "Call panel"}
+                      </Button>
+                    )}
+                    {booking.tracksPayment && !booking.paid && booking.status !== "CANCELLED" && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending}
+                        onClick={() =>
+                          run(booking.id, "Marking…", () =>
+                            markBookingPaidAction({ bookingId: booking.id }),
+                          )
+                        }
+                      >
+                        {label("Mark paid", "Marking…")}
+                      </Button>
+                    )}
+                    {booking.status !== "CANCELLED" && (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={pending}
+                        onClick={() => setConfirmingCancelId(booking.id)}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
+
+            {panelOpen && (
+              <div className="border-border flex flex-col gap-5 rounded-md border border-dashed p-4">
+                {contextError && <p className="text-destructive text-sm">{contextError}</p>}
+                {!context && !contextError && (
+                  <p className="text-muted-foreground text-sm">Loading…</p>
+                )}
+
+                {context && (
+                  <>
+                    <section className="flex flex-col gap-2">
+                      <h3 className="text-foreground font-medium">Earlier visits</h3>
+                      {context.history.length === 0 ? (
+                        <p className="text-muted-foreground">First time with us.</p>
+                      ) : (
+                        <ul className="text-muted-foreground flex flex-col gap-1">
+                          {context.history.map((past) => (
+                            <li key={past.id}>
+                              {past.whenLabel} · {past.serviceName} · {past.statusLabel}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+
+                    <section className="flex flex-col gap-2">
+                      <h3 className="text-foreground font-medium">Call notes</h3>
+                      {context.notes.length === 0 ? (
+                        <p className="text-muted-foreground">Nothing recorded yet.</p>
+                      ) : (
+                        <ul className="text-muted-foreground flex flex-col gap-1">
+                          {context.notes.map((note) => (
+                            <li key={note.id}>
+                              {note.whenLabel} · {note.author} ·{" "}
+                              {OUTCOMES.find((o) => o.value === note.outcome)?.label ??
+                                note.outcome}
+                              {note.body ? ` — ${note.body}` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {/* Above the buttons on purpose: whatever is typed here
+                          rides along with Confirm, Cancel or a move, so the
+                          receptionist types once. */}
+                      <div className="flex flex-wrap items-end gap-3">
+                        <label className="flex flex-col gap-1">
+                          <span className="text-foreground font-medium">How did the call go?</span>
+                          <select
+                            value={outcome}
+                            onChange={(event) =>
+                              setOutcome(event.target.value as BookingNoteOutcome)
+                            }
+                            className={FIELD}
+                          >
+                            {OUTCOMES.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="flex min-w-60 flex-1 flex-col gap-1">
+                          <span className="text-foreground font-medium">Note</span>
+                          <input
+                            value={noteBody}
+                            onChange={(event) => setNoteBody(event.target.value)}
+                            placeholder="Asked to come after 4pm"
+                            className={FIELD}
+                          />
+                        </label>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={pending || !noteBody.trim()}
+                          onClick={() =>
+                            run(booking.id, "Saving…", () =>
+                              addBookingNoteAction({
+                                bookingId: booking.id,
+                                note: { outcome, body: noteBody.trim() },
+                              }),
+                            )
+                          }
+                        >
+                          {label("Save note only", "Saving…")}
+                        </Button>
+                      </div>
+                    </section>
+
+                    <section className="flex flex-col gap-3">
+                      <h3 className="text-foreground font-medium">Move this appointment</h3>
+                      <div className="flex flex-wrap items-end gap-3">
+                        <label className="flex flex-col gap-1">
+                          <span className="text-foreground font-medium">New time</span>
+                          <select
+                            value={targetSlotId}
+                            onChange={(event) => setTargetSlotId(event.target.value)}
+                            className={FIELD}
+                          >
+                            <option value="">Choose a free time…</option>
+                            {context.openSlots.map((slot) => (
+                              <option key={slot.id} value={slot.id}>
+                                {slot.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <Button
+                          size="sm"
+                          disabled={pending || !targetSlotId}
+                          onClick={() =>
+                            run(booking.id, "Moving…", () =>
+                              rescheduleBookingAction({
+                                bookingId: booking.id,
+                                confirm: true,
+                                note: notePayload(),
+                                target: { kind: "slot", slotId: targetSlotId },
+                              }),
+                            )
+                          }
+                        >
+                          {label("Move & confirm", "Moving…")}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={pending || !targetSlotId}
+                          onClick={() =>
+                            run(booking.id, "Moving…", () =>
+                              rescheduleBookingAction({
+                                bookingId: booking.id,
+                                confirm: false,
+                                note: notePayload(),
+                                target: { kind: "slot", slotId: targetSlotId },
+                              }),
+                            )
+                          }
+                        >
+                          Move only
+                        </Button>
+                      </div>
+
+                      <details className="text-muted-foreground">
+                        <summary className="cursor-pointer">
+                          Need a time we don&apos;t normally offer?
+                        </summary>
+                        <div className="mt-3 flex flex-wrap items-end gap-3">
+                          <label className="flex flex-col gap-1">
+                            <span className="text-foreground font-medium">Date</span>
+                            <input
+                              type="date"
+                              value={overrideDate}
+                              onChange={(event) => setOverrideDate(event.target.value)}
+                              className={FIELD}
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1">
+                            <span className="text-foreground font-medium">Time</span>
+                            <input
+                              type="time"
+                              value={overrideTime}
+                              onChange={(event) => setOverrideTime(event.target.value)}
+                              className={FIELD}
+                            />
+                          </label>
+                          <Button
+                            size="sm"
+                            disabled={pending || !overrideDate || !overrideTime}
+                            onClick={() =>
+                              run(booking.id, "Moving…", () =>
+                                rescheduleBookingAction({
+                                  bookingId: booking.id,
+                                  confirm: true,
+                                  note: notePayload(),
+                                  target: {
+                                    kind: "override",
+                                    date: overrideDate,
+                                    time: overrideTime,
+                                  },
+                                }),
+                              )
+                            }
+                          >
+                            {label("Move & confirm", "Moving…")}
+                          </Button>
+                          <p className="basis-full">
+                            This books the chair at that time even though it is outside your usual
+                            availability. It disappears again if the appointment moves or is
+                            cancelled.
+                          </p>
+                        </div>
+                      </details>
+                    </section>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         );
       })}

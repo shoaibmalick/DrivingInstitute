@@ -7,20 +7,27 @@ import { optionalPhoneSchema } from "@/lib/phone";
  * picking a service and a day is only a way of arriving at a slot id, so the
  * server contract stays "a slot, and who is taking it".
  */
-export const createBookingSchema = z.object({
-  slotId: z.string().min(1),
-  // Which service the customer is coming in for. A slot is a unit of the
-  // business's time, so the service is the customer's choice at booking rather
-  // than a property of the slot. Validated against config/content/services.ts
-  // in submit-booking, which also checks the service fits the slot's length.
-  serviceSlug: z.string().min(1),
-  customerName: z.string().min(1).max(200),
-  customerEmail: z.email(),
-  // One format everywhere the public types a number — see lib/phone.ts.
-  customerPhone: optionalPhoneSchema,
-  // Invisible spam trap — accepted, never stored. See lib/honeypot.ts.
-  ...honeypotField,
-});
+export const createBookingSchema = z
+  .object({
+    slotId: z.string().min(1),
+    // Which service the customer is coming in for. A slot is a unit of the
+    // business's time, so the service is the customer's choice at booking rather
+    // than a property of the slot. Validated against config/content/services.ts
+    // in submit-booking, which also checks the service fits the slot's length.
+    serviceSlug: z.string().min(1),
+    customerName: z.string().min(1).max(200),
+    // Lower-cased here, at the one boundary every booking passes through, so a
+    // patient's history matches across "Jane@x.com" and "jane@x.com". They were
+    // two different people before this. Normalising on write rather than at the
+    // query keeps Booking_customerEmail_idx usable — a case-insensitive match
+    // compiles to ILIKE equality, which no btree can serve.
+    customerEmail: z.email().transform((value) => value.trim().toLowerCase()),
+    // One format everywhere the public types a number — see lib/phone.ts.
+    customerPhone: optionalPhoneSchema,
+    // Invisible spam trap — accepted, never stored. See lib/honeypot.ts.
+    ...honeypotField,
+  })
+  .strict();
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 
@@ -56,6 +63,7 @@ export const bookingFormSchema = z
     // Invisible spam trap — accepted, never stored. See lib/honeypot.ts.
     ...honeypotField,
   })
+  .strict()
   .superRefine((value, ctx) => {
     if (value.serviceSlug === OTHER_SERVICE_VALUE) {
       if (!value.enquiryDetails?.trim()) {

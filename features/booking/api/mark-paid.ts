@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth-guards";
 import { BookingNotFoundError, bookingService } from "@/server/services/bookingService";
-import type { BookingActionResult } from "./cancel-booking";
+import type { BookingActionResult } from "./confirm-booking";
 
 const bookingIdSchema = z.object({ bookingId: z.string().min(1) });
 

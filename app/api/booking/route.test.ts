@@ -125,7 +125,54 @@ describe("POST /api/booking", () => {
     );
     expect(response.status).toBe(201);
     const body = await response.json();
-    expect(body.booking.status).toBe("CONFIRMED");
+    // A website booking is a request the practice rings about, not an
+    // appointment it has agreed to.
+    expect(body.booking.status).toBe("REQUESTED");
+  });
+
+  /**
+   * G9.4 — the cap has to reach the caller as something actionable.
+   *
+   * A service error with no route branch is a 500, which tells a patient
+   * nothing and puts a fake fault in the error rate. 409 with a message that
+   * says to ring the practice is the whole point of the control.
+   */
+  it("returns 409, not 500, once the patient is at the booking cap", async () => {
+    const emails = { customerEmail: "capped@example.com", customerName: "Jane" };
+
+    for (let i = 1; i <= 3; i += 1) {
+      const slot = await prisma.availabilitySlot.create({
+        data: {
+          startsAt: new Date(Date.now() + i * 86_400_000),
+          endsAt: new Date(Date.now() + i * 86_400_000 + 3_600_000),
+          capacity: 1,
+        },
+      });
+      const ok = await POST(
+        new Request("http://localhost/api/booking", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ slotId: slot.id, serviceSlug: "test-service", ...emails }),
+        }),
+      );
+      expect(ok.status).toBe(201);
+    }
+
+    const extra = await createSlot();
+    const response = await POST(
+      new Request("http://localhost/api/booking", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slotId: extra.id, serviceSlug: "test-service", ...emails }),
+      }),
+    );
+
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    // Actionable, and it must not echo the address back.
+    expect(body.error).toMatch(/call us/i);
+    expect(body.error).not.toContain("capped@example.com");
+    expect(await prisma.booking.count({ where: { customerEmail: "capped@example.com" } })).toBe(3);
   });
 
   it("returns 409 when the slot is already full", async () => {

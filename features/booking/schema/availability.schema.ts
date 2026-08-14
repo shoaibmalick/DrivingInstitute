@@ -25,6 +25,7 @@ export const generateAvailabilitySchema = z
     // practice, which is the case the model is built around.
     capacity: z.number().int().min(1).max(50),
   })
+  .strict()
   .refine((value) => value.from <= value.to, {
     path: ["to"],
     message: "End date must not be before the start date",
@@ -40,4 +41,4 @@ export const generateAvailabilitySchema = z
 
 export type GenerateAvailabilityInput = z.infer<typeof generateAvailabilitySchema>;
 
-export const deleteAvailabilitySchema = z.object({ slotId: z.string().min(1) });
+export const deleteAvailabilitySchema = z.object({ slotId: z.string().min(1) }).strict();

@@ -24,6 +24,13 @@ model AvailabilitySlot {
   // 1 for a single-operatory practice.
   capacity Int      @default(1)
 
+  // True only for a slot staff conjured on a call, to fit someone in
+  // outside published availability (bookingService::rescheduleBooking, override
+  // path). It exists so the opening can be *unmade*: when the last holding
+  // booking leaves it, the slot is deleted rather than left behind as a
+  // publicly bookable Sunday-evening appointment nobody meant to offer.
+  createdByOverride Boolean @default(false)
+
   bookings Booking[]
 
   @@index([startsAt])
@@ -33,6 +40,54 @@ enum BookingStatus {
   PENDING_PAYMENT
   CONFIRMED
   CANCELLED
+  // A booking made on the website. The business calls the customer and confirms
+  // it; until then it is a request, not an appointment.
+  //
+  // It HOLDS the slot's capacity — see CAPACITY_HOLDING_STATUSES in
+  // server/services/bookingService.ts. A single-operator business runs one
+  // slot at a time, and a request nobody has called about yet must not be sold
+  // underneath the person working through the list.
+  //
+  // Declared LAST on purpose, exactly as ReviewStatus.HIDDEN is:
+  // `ALTER TYPE … ADD VALUE` appends, so this order must match the database's
+  // enumsortorder or a later `migrate dev` reports phantom drift.
+  REQUESTED
+}
+
+enum BookingNoteOutcome {
+  SPOKE_TO_PATIENT
+  NO_ANSWER
+  LEFT_MESSAGE
+  // Not a call at all — something worth recording against the appointment.
+  NOTE
+}
+
+// What was said when staff called. One row per call or note.
+//
+// Deliberately both structured and free: `outcome` is what the follow-up view
+// can count and sort on, `body` is what a human actually reads. Authorship is
+// recorded by email plus a denormalised name, with no FK to AdminUser — a note
+// must survive the person who wrote it leaving the business, the same reason
+// Booking.serviceSlug is not a relation.
+//
+// A note NEVER implies a status change. Auto-confirming on "spoke to patient"
+// would confirm bookings the customer had just declined. Confirming and noting
+// are separate decisions that happen to be made in the same breath, so the
+// actions take a note as a payload and write both atomically.
+model BookingNote {
+  id String @id @default(cuid())
+  // Cascade is required, not cosmetic: deleteSlot removes CANCELLED bookings
+  // along with the slot, and a note holding this key would block that delete
+  // at the database.
+  booking     Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingId   String
+  outcome     BookingNoteOutcome @default(NOTE)
+  body        String?
+  authorEmail String?
+  authorName  String?
+  createdAt   DateTime           @default(now())
+
+  @@index([bookingId, createdAt])
 }
 
 model Booking {
@@ -44,9 +99,16 @@ model Booking {
   // than a relation, since services are agency-authored config, not a table.
   serviceSlug             String
   customerName            String
+  // Stored lower-cased — normalised at the Zod boundary in
+  // features/booking/schema/booking.schema.ts and backfilled by migration — so
+  // customer history matches across "Jane@x.com" and "jane@x.com" using the
+  // index below rather than an ILIKE equality no index can serve.
   customerEmail           String
   customerPhone           String?
-  status                  BookingStatus    @default(CONFIRMED)
+  // A website booking is a REQUEST until staff confirm it by phone. The database default is the last-resort safety net for a path that
+  // forgot to say: holding a chair we did not need to hold is recoverable in
+  // one click, selling one twice is not.
+  status                  BookingStatus    @default(REQUESTED)
   // Only set when the "payments" feature is on, the service has a
   // depositAmount configured, and PaymentSettings.timing is UPFRONT — links
   // this booking to the Stripe Checkout Session the webhook uses to confirm
@@ -63,8 +125,11 @@ model Booking {
   confirmationEmailSentAt DateTime?
   createdAt               DateTime         @default(now())
 
-  // listAvailableSlots counts CONFIRMED bookings per slot on every public page
-  // load, so the composite beats the plain slotId index it replaces.
+  notes                   BookingNote[]
+
+  // listAvailableSlots counts capacity-holding bookings per slot on every
+  // public page load, so the composite beats the plain slotId index it
+  // replaces.
   @@index([slotId, status])
   @@index([serviceSlug])
   // Customer account history is looked up by email.
@@ -191,6 +256,10 @@ model SiteSettings {
   // removing three of four people, then the fourth, would watch all four
   // reappear on the next page load.
   teamSeededAt DateTime?
+  // How many days ahead the Bookings page's follow-up view looks. The business
+  // owns this number — a quiet single-operator office wants five, a busy one
+  // wants two — so it is a row here rather than config needing a redeploy.
+  followUpDays Int       @default(5)
 }
 
 // The people the business puts on its homepage.

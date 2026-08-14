@@ -8,6 +8,8 @@ type BookingSubmitState =
   | { status: "idle" }
   | { status: "submitting" }
   | { status: "success" }
+  /** The booking was recorded as a request; the practice will call to confirm. */
+  | { status: "requested" }
   // An enquiry is not a confirmed appointment, so it gets its own terminal
   // state — the form must not tell someone their slot is booked when what
   // actually happened is that a lead was filed for someone to ring them back.
@@ -47,7 +49,11 @@ export function useBookingSubmit() {
         return;
       }
 
-      setState({ status: "success" });
+      // A request is not a confirmed appointment, so it gets its own terminal
+      // state — the same reasoning as enquiry-sent above. Reading the status
+      // back from the response rather than assuming keeps the form honest if
+      // the deposit path ever confirms immediately.
+      setState({ status: body?.booking?.status === "REQUESTED" ? "requested" : "success" });
     } catch {
       setState({ status: "error", message: "Network error. Please try again." });
     }

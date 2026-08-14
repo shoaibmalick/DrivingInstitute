@@ -1,22 +1,22 @@
 "use server";
 
-import { z } from "zod";
 import { requireAdmin } from "@/lib/auth-guards";
 import { BookingNotFoundError, bookingService } from "@/server/services/bookingService";
-
-export type BookingActionResult = { ok: true; message: string } | { ok: false; error: string };
-
-const bookingIdSchema = z.object({ bookingId: z.string().min(1) });
+import { cancelBookingSchema } from "../schema/booking-actions.schema";
+import type { BookingActionResult } from "./confirm-booking";
 
 /**
  * Returns a result rather than void — see the note in
  * features/reviews/api/moderate-review.ts. Cancelling is the most consequential
  * button on the bookings page and gave no sign it had worked.
+ *
+ * Takes an optional note for the same reason confirm does: "she's cancelling,
+ * moving house" is written down in the same breath as the cancellation.
  */
 export async function cancelBookingAction(input: unknown): Promise<BookingActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
-  const parsed = bookingIdSchema.safeParse(input);
+  const parsed = cancelBookingSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: "That booking reference isn't valid." };
   }
@@ -30,5 +30,15 @@ export async function cancelBookingAction(input: unknown): Promise<BookingAction
     throw error;
   }
 
-  return { ok: true, message: "Booking cancelled. The slot is available again." };
+  if (parsed.data.note) {
+    await bookingService.addBookingNote({
+      bookingId: parsed.data.bookingId,
+      outcome: parsed.data.note.outcome,
+      body: parsed.data.note.body,
+      authorEmail: admin.email,
+      authorName: admin.name,
+    });
+  }
+
+  return { ok: true, message: "Cancelled. The time is available again." };
 }

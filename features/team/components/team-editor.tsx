@@ -204,7 +204,7 @@ export function TeamEditor({ members, attributionRequiredSrcs }: TeamEditorProps
                 value={draft.bio}
                 onChange={(event) => update(draft.key, "bio", event.target.value)}
                 rows={3}
-                placeholder="A sentence or two about their experience and how they work with patients."
+                placeholder="A sentence or two about their experience and how they work with people."
                 className="border-border rounded-md border px-3 py-2"
               />
             </label>

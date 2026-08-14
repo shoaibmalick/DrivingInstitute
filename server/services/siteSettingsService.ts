@@ -55,7 +55,21 @@ async function setThemePreset(themePreset: ThemePreset) {
   }
 }
 
+async function setFollowUpDays(followUpDays: number) {
+  try {
+    return await prisma.siteSettings.upsert({
+      where: { id: 1 },
+      update: { followUpDays },
+      create: { id: 1, followUpDays },
+    });
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    return prisma.siteSettings.update({ where: { id: 1 }, data: { followUpDays } });
+  }
+}
+
 export const siteSettingsService = {
   getSettings,
   setThemePreset,
+  setFollowUpDays,
 };
