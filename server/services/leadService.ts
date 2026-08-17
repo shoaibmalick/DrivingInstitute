@@ -24,8 +24,34 @@ function isRecordNotFound(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2025";
 }
 
+/**
+ * Columns are named one by one, never `data: input`.
+ *
+ * The schema strips unknown keys and is `.strict()` as well, so nothing
+ * unexpected reaches this function today. Both of those are properties of the
+ * *caller*, though, and this is the last line before the database. Naming the
+ * columns means the set of client-writable fields is decided here, in the
+ * write itself, rather than inferred from whatever the schema happens to
+ * contain at the time.
+ *
+ * That distinction is not theoretical. `Lead.status` is a real column: a lead
+ * that arrives already HANDLED drops out of the queue and that customer never
+ * gets called back. It is absent below because it is not the client's to set —
+ * the same reason `id` and `createdAt` are absent.
+ *
+ * The honeypot is the worked example of the residual risk this closes: a field
+ * deliberately *in* the schema that must never be persisted. `.strict()` does
+ * nothing about that case; an explicit column list does.
+ */
 async function createLead(input: CreateLeadInput) {
-  return prisma.lead.create({ data: input });
+  return prisma.lead.create({
+    data: {
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+      message: input.message,
+    },
+  });
 }
 
 export type LeadFilters = {

@@ -164,3 +164,99 @@ describe("verifyCaptcha", () => {
     expect(verifyCaptcha(token, answer)).toBe("ok");
   });
 });
+
+/* -------------------------------------------------------------------------- */
+/* G5.5 / G5.6 / G5.7 — key derivation, IV, and comparison                    */
+/* -------------------------------------------------------------------------- */
+
+import { createDecipheriv, createHash, hkdfSync } from "node:crypto";
+
+/**
+ * G5.5 — the AES key must be derived through HKDF, not by hashing the secret.
+ *
+ * AUTH_SECRET is not captcha key material; it is Auth.js's JWT signing secret,
+ * which this module borrows. Feeding it through a bare SHA-256 uses the same
+ * secret for two unrelated cryptographic purposes with no separation between
+ * them, so any weakness or disclosure in one context transfers directly to the
+ * other. HKDF with a distinct `info` string makes the two keys independent.
+ */
+describe("G5.5 key derivation", () => {
+  it("does not use a bare SHA-256 of AUTH_SECRET as the AES key", () => {
+    const { token } = createCaptcha();
+    const [iv, ciphertext, tag] = token.split(".").map((p) => Buffer.from(p, "base64url"));
+
+    // The old derivation, reproduced exactly. If this still opens the token,
+    // the key is a bare hash of the secret.
+    const legacyKey = createHash("sha256").update(process.env.AUTH_SECRET!).digest();
+
+    expect(() => {
+      const d = createDecipheriv("aes-256-gcm", legacyKey, iv!);
+      d.setAuthTag(tag!);
+      Buffer.concat([d.update(ciphertext!), d.final()]);
+    }).toThrow();
+  });
+
+  it("derives a key that differs per domain, so two uses never share one", () => {
+    const secret = Buffer.from(process.env.AUTH_SECRET!, "utf8");
+    const salt = Buffer.from("smile-studio-dental/captcha/v1", "utf8");
+
+    const a = Buffer.from(hkdfSync("sha256", secret, salt, "captcha-token-encryption", 32));
+    const b = Buffer.from(hkdfSync("sha256", secret, salt, "some-other-purpose", 32));
+
+    expect(a.equals(b)).toBe(false);
+  });
+});
+
+/** G5.6 — verified, not changed: the IV is fresh per token and 96 bits. */
+describe("G5.6 IV and authenticated expiry", () => {
+  it("uses a fresh 96-bit IV for every token", () => {
+    const ivs = new Set<string>();
+    for (let i = 0; i < 25; i += 1) {
+      const [iv] = createCaptcha().token.split(".");
+      expect(Buffer.from(iv!, "base64url")).toHaveLength(12);
+      ivs.add(iv!);
+    }
+    expect(ivs.size).toBe(25);
+  });
+
+  it("keeps the expiry inside the authenticated payload, not beside it", () => {
+    const issued = Date.now();
+    const { token } = createCaptcha(issued);
+
+    // Tampering with any byte must break the GCM tag rather than move the
+    // expiry — an expiry outside the AEAD could be edited to extend a token.
+    const [iv, ciphertext, tag] = token.split(".");
+    const bytes = Buffer.from(ciphertext!, "base64url");
+    bytes[bytes.length - 1] ^= 0xff;
+    const tampered = [iv, bytes.toString("base64url"), tag].join(".");
+
+    expect(verifyCaptcha(tampered, "0000", { now: issued })).toBe("invalid");
+    // And the token carries no readable timestamp for an attacker to edit.
+    expect(token).not.toContain(String(issued));
+  });
+});
+
+/**
+ * G5.7 — the answer comparison is constant-time.
+ *
+ * Low practical exploitability: the answer is four digits and the attacker
+ * already holds the token they are guessing against. The reason to fix it is
+ * that "compare secrets with ===" is the habit, not this instance.
+ */
+describe("G5.7 comparison", () => {
+  it("still accepts the right answer and rejects the wrong one", () => {
+    const { token } = createCaptcha();
+    const answer = solve(token);
+    expect(verifyCaptcha(token, answer, { consume: false })).toBe("ok");
+    expect(verifyCaptcha(token, answer === "0000" ? "1111" : "0000")).toBe("wrong");
+  });
+
+  it("handles a wrong answer of a different length without throwing", () => {
+    // timingSafeEqual throws on a length mismatch, so a naive swap breaks here.
+    const { token } = createCaptcha();
+    for (const bad of ["", "1", "12345678", "x".repeat(500)]) {
+      expect(() => verifyCaptcha(token, bad)).not.toThrow();
+    }
+    expect(verifyCaptcha(token, "1")).toBe("wrong");
+  });
+});

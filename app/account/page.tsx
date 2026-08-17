@@ -11,7 +11,9 @@ export default async function AccountPage() {
     redirect("/account/login");
   }
 
-  const bookings = await listMyBookings(session.user.email);
+  // No argument: listMyBookings re-derives the customer from the session
+  // itself, so this page cannot ask for anyone else's history even by mistake.
+  const bookings = await listMyBookings();
 
   return (
     <div className="flex flex-col gap-6">

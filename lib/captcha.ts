@@ -1,4 +1,11 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  hkdfSync,
+  randomBytes,
+  randomInt,
+  timingSafeEqual,
+} from "node:crypto";
 
 /**
  * A self-contained CAPTCHA for the sign-in form.
@@ -60,12 +67,49 @@ const DIGIT_COUNT = 4;
  * The key is derived from AUTH_SECRET, which every deployment already has —
  * nothing new to provision, and it rotates with the sessions it sits beside.
  */
+/**
+ * HKDF parameters. Both are constants, and both matter.
+ *
+ * `AUTH_SECRET` is not captcha key material — it is Auth.js's JWT signing
+ * secret, which this module borrows because every deployment already has one.
+ * Hashing it into an AES key, as this used to, means the same secret does two
+ * unrelated cryptographic jobs with nothing separating them: a weakness or a
+ * disclosure in either context transfers straight to the other.
+ *
+ * HKDF exists for exactly this. The `info` string binds the output to one
+ * purpose, so the captcha key and any future key derived from the same secret
+ * are independent of each other. Changing either constant invalidates every
+ * outstanding token, which is harmless — they last ten minutes.
+ */
+const KEY_SALT = Buffer.from("smile-studio-dental/captcha/v1", "utf8");
+const KEY_INFO = "captcha-token-encryption";
+
 function key(): Buffer {
   const value = process.env.AUTH_SECRET;
   if (!value) throw new Error("AUTH_SECRET is not set — required to encrypt captcha challenges.");
-  // SHA-256 to get exactly the 32 bytes AES-256 wants, whatever length the
-  // secret happens to be.
-  return createHash("sha256").update(value).digest();
+  // Extract-then-expand to exactly the 32 bytes AES-256 wants, whatever length
+  // the secret happens to be. Not cached: hkdfSync on 32 bytes costs
+  // microseconds, and a cache would hold a stale key across a secret rotation.
+  return Buffer.from(hkdfSync("sha256", Buffer.from(value, "utf8"), KEY_SALT, KEY_INFO, 32));
+}
+
+/**
+ * Compare two secrets without leaking where they first differ.
+ *
+ * The length check in front is not a weakness here: `timingSafeEqual` throws
+ * outright on a length mismatch, and the answer's length is fixed and public
+ * (four digits) rather than secret.
+ *
+ * Honest about the value: with a four-digit answer and an attacker who already
+ * holds the token they are guessing against, the practical leak is negligible.
+ * It is fixed because comparing secrets with `===` is the habit worth removing,
+ * not because this instance is dangerous.
+ */
+function constantTimeEquals(a: string, b: string): boolean {
+  const left = Buffer.from(a, "utf8");
+  const right = Buffer.from(b, "utf8");
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
 }
 
 function seal(payload: string): string {
@@ -177,7 +221,7 @@ export function verifyCaptcha(
 
   // Compare the answer before burning the nonce, so a typo does not consume
   // the challenge and force the user to start again.
-  if (answer.trim() !== expected) return "wrong";
+  if (!constantTimeEquals(answer.trim(), expected)) return "wrong";
 
   // A peek must still report replay, or the action would cheerfully accept an
   // answer that authorize() is about to reject.

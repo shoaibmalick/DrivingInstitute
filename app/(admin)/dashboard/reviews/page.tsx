@@ -8,6 +8,7 @@ import {
 } from "@/features/reviews";
 import { isFeatureEnabled } from "@/lib/features";
 import { formatDate } from "@/lib/format";
+import { requireAdmin } from "@/lib/auth-guards";
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +28,16 @@ export default async function ReviewsModerationPage({
   // break `npm run typecheck` before the first build.
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  // Gate before anything else — a disabled feature should not reach the
-  // database at all.
+  // Middleware is a redirect convenience, not the gate. proxy.ts matches
+  // /dashboard/:path* and redirects, but Next.js has a documented
+  // middleware-authorisation-bypass class (CVE-2025-29927) and a matcher is a
+  // routing rule rather than a property of this page. requireAdmin asserts
+  // role === "admin", so a signed-in *customer* — a valid session on the same
+  // Auth.js instance — fails it here even if it reached this far.
+  await requireAdmin();
+
+  // Gate before touching the database — a disabled feature should not reach it
+  // at all.
   if (!isFeatureEnabled("reviews")) {
     notFound();
   }

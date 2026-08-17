@@ -1,8 +1,17 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { isFeatureEnabled } from "@/lib/features";
+import { requireAdmin } from "@/lib/auth-guards";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  // Middleware is a redirect convenience, not the gate. proxy.ts matches
+  // /dashboard/:path* and redirects, but Next.js has a documented
+  // middleware-authorisation-bypass class (CVE-2025-29927) and a matcher is a
+  // routing rule rather than a property of this page. requireAdmin asserts
+  // role === "admin", so a signed-in *customer* — a valid session on the same
+  // Auth.js instance — fails it here even if it reached this far.
+  await requireAdmin();
+
   const session = await auth();
 
   return (
