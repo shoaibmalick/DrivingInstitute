@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       // Deliberately not caught. Letting this throw returns a non-2xx, which is
       // precisely how Stripe is told to try again — and a failed webhook is
       // visible in their dashboard, where swallowing it would be silent.
-      await sendEmail({
+      const outcome = await sendEmail({
         to: booking.customerEmail,
         subject: `Your booking with ${siteConfig.business.name} is confirmed`,
         // customerName came from a public form. See lib/html.ts.
@@ -73,7 +73,15 @@ export async function POST(request: Request) {
       // Only after a successful send, so a crash between the two re-sends
       // rather than silently dropping it. A duplicate confirmation is a far
       // smaller problem than none.
-      await bookingService.markConfirmationEmailSent(booking.id);
+      //
+      // `delivered` matters as much as the absence of a throw. sendEmail
+      // resolves without sending anything when no transport is configured, so
+      // marking unconditionally set the very flag that stops a retry — a
+      // business that fixed its email settings an hour later would never have
+      // sent this confirmation at all.
+      if (outcome.delivered) {
+        await bookingService.markConfirmationEmailSent(booking.id);
+      }
     }
   }
 

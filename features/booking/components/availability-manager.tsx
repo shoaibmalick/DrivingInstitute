@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import type { Service } from "@/config/schema/content.schema";
 import {
   deleteAvailabilityAction,
@@ -184,14 +185,19 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
                 className="border-border flex items-center gap-2 rounded-md border px-3 py-2 text-sm"
               >
                 {time}
-                <button
+                {/* A bare "×" was roughly a 10px target — the smallest thing
+                    on the site. icon-sm plus the primitive's coarse-pointer
+                    minimum makes it 44px under a thumb. */}
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setTimes((current) => current.filter((t) => t !== time))}
                   className="text-destructive"
                   aria-label={`Remove ${time}`}
                 >
                   ×
-                </button>
+                </Button>
               </span>
             ))}
             <input
@@ -200,29 +206,24 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
               onChange={(event) => setNewTime(event.target.value)}
               className="border-border rounded-md border px-3 py-2 text-sm"
             />
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => {
                 if (!newTime || times.includes(newTime)) return;
                 setTimes((current) => [...current, newTime].sort());
                 setNewTime("");
               }}
-              className="border-border rounded-md border px-3 py-2 text-sm"
             >
               Add time
-            </button>
+            </Button>
           </div>
         </fieldset>
 
         <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={onGenerate}
-            disabled={pending || projected === 0}
-            className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50"
-          >
+          <Button type="button" onClick={onGenerate} disabled={pending || projected === 0}>
             {pending ? "Working…" : "Add these slots"}
-          </button>
+          </Button>
           <p className="text-muted-foreground text-sm">
             {projected === 0
               ? "Nothing selected yet."
@@ -259,7 +260,7 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
             {slots.map((slot) => (
               <div
                 key={slot.id}
-                className="border-border flex items-center justify-between rounded-lg border p-3 text-sm"
+                className="border-border flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm"
               >
                 <div>
                   <p className="text-foreground font-medium">
@@ -276,14 +277,15 @@ export function AvailabilityManager({ services, slots, timezone }: AvailabilityM
                 {slot.activeBookings > 0 ? (
                   <span className="text-muted-foreground">Booked</span>
                 ) : (
-                  <button
+                  <Button
                     type="button"
+                    variant="destructive"
+                    size="sm"
                     onClick={() => onDelete(slot.id)}
                     disabled={pending}
-                    className="text-destructive underline disabled:opacity-50"
                   >
                     Remove
-                  </button>
+                  </Button>
                 )}
               </div>
             ))}

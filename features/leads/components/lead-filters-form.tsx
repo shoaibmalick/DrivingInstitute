@@ -1,9 +1,8 @@
 import Form from "next/form";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { FIELD } from "@/components/ui/field";
 import type { LeadFilters } from "@/server/services/leadService";
-
-const FIELD = "border-border rounded-md border px-3 py-2";
 
 /**
  * A server component — the URL holds the filter state, so there is nothing to

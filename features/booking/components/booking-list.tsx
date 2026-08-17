@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { FIELD } from "@/components/ui/field";
+import { ComposePanel } from "@/features/admin-email";
 import type { BookingNoteOutcome, BookingStatus } from "@/generated/prisma/enums";
 import { addBookingNoteAction } from "../api/add-booking-note";
 import { STAFF_STATUS_LABEL } from "../api/booking-status-labels";
@@ -39,8 +41,6 @@ const OUTCOMES: { value: BookingNoteOutcome; label: string }[] = [
   { value: "NOTE", label: "Note" },
 ];
 
-const FIELD = "border-border rounded-md border px-3 py-2";
-
 export function BookingList({
   bookings,
   emptyMessage,
@@ -57,6 +57,7 @@ export function BookingList({
   // Call-panel state. Every one of these is row-scoped and must be cleared
   // when the list refreshes — see the transition below.
   const [openPanelId, setOpenPanelId] = useState<string | null>(null);
+  const [composingId, setComposingId] = useState<string | null>(null);
   const [context, setContext] = useState<CallContext | null>(null);
   const [contextError, setContextError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<BookingNoteOutcome>("SPOKE_TO_PATIENT");
@@ -67,6 +68,7 @@ export function BookingList({
 
   function resetPanel() {
     setOpenPanelId(null);
+    setComposingId(null);
     setContext(null);
     setContextError(null);
     setNoteBody("");
@@ -85,7 +87,7 @@ export function BookingList({
       router.refresh();
       // All of it, together. router.refresh() re-renders the server component
       // but this client instance survives — a confirm left armed, or a call
-      // panel left open, points at a different patient once the rows reorder.
+      // panel left open, points at a different customer once the rows reorder.
       setActing(null);
       setConfirmingCancelId(null);
       resetPanel();
@@ -95,6 +97,10 @@ export function BookingList({
   /** Whatever is typed in the note fields, passed along with any action. */
   function notePayload() {
     return noteBody.trim() ? { outcome, body: noteBody.trim() } : undefined;
+  }
+
+  function toggleCompose(bookingId: string) {
+    setComposingId((open) => (open === bookingId ? null : bookingId));
   }
 
   function togglePanel(bookingId: string) {
@@ -136,6 +142,7 @@ export function BookingList({
         const busy = acting?.id === booking.id;
         const label = (idle: string, verb: string) => (busy && acting?.verb === verb ? verb : idle);
         const panelOpen = openPanelId === booking.id;
+        const composing = composingId === booking.id;
 
         return (
           <div
@@ -204,6 +211,9 @@ export function BookingList({
                         {panelOpen ? "Close" : "Call panel"}
                       </Button>
                     )}
+                    <Button variant="ghost" size="sm" onClick={() => toggleCompose(booking.id)}>
+                      {composing ? "Close email" : "Email"}
+                    </Button>
                     {booking.tracksPayment && !booking.paid && booking.status !== "CANCELLED" && (
                       <Button
                         variant="ghost"
@@ -258,25 +268,55 @@ export function BookingList({
                     </section>
 
                     <section className="flex flex-col gap-2">
-                      <h3 className="text-foreground font-medium">Call notes</h3>
-                      {context.notes.length === 0 ? (
-                        <p className="text-muted-foreground">Nothing recorded yet.</p>
-                      ) : (
-                        <ul className="text-muted-foreground flex flex-col gap-1">
-                          {context.notes.map((note) => (
-                            <li key={note.id}>
-                              {note.whenLabel} · {note.author} ·{" "}
-                              {OUTCOMES.find((o) => o.value === note.outcome)?.label ??
-                                note.outcome}
-                              {note.body ? ` — ${note.body}` : ""}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                      <h3 className="text-foreground font-medium">Calls and emails</h3>
+                      {(() => {
+                        // Calls and emails in one list, newest first. They are
+                        // separate records deliberately — a BookingNote's
+                        // outcome is a call vocabulary the follow-up view
+                        // counts on — but "have we been in touch, and what did
+                        // we say" is one question, and answering it from two
+                        // lists means reading both and doing the merge by eye.
+                        const entries = [
+                          ...context.notes.map((note) => ({
+                            key: `note-${note.id}`,
+                            at: note.at,
+                            whenLabel: note.whenLabel,
+                            author: note.author,
+                            what:
+                              OUTCOMES.find((o) => o.value === note.outcome)?.label ?? note.outcome,
+                            detail: note.body,
+                          })),
+                          ...context.messages.map((message) => ({
+                            key: `mail-${message.id}`,
+                            at: message.at,
+                            whenLabel: message.whenLabel,
+                            author: message.sender,
+                            what: `Email · ${message.statusLabel}`,
+                            detail: message.error
+                              ? `${message.subject} — ${message.error}`
+                              : message.subject,
+                          })),
+                        ].sort((a, b) => b.at.localeCompare(a.at));
+
+                        if (entries.length === 0) {
+                          return <p className="text-muted-foreground">Nothing recorded yet.</p>;
+                        }
+
+                        return (
+                          <ul className="text-muted-foreground flex flex-col gap-1">
+                            {entries.map((entry) => (
+                              <li key={entry.key}>
+                                {entry.whenLabel} · {entry.author} · {entry.what}
+                                {entry.detail ? ` — ${entry.detail}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        );
+                      })()}
 
                       {/* Above the buttons on purpose: whatever is typed here
                           rides along with Confirm, Cancel or a move, so the
-                          receptionist types once. */}
+                          staff member types once. */}
                       <div className="flex flex-wrap items-end gap-3">
                         <label className="flex flex-col gap-1">
                           <span className="text-foreground font-medium">How did the call go?</span>
@@ -418,7 +458,7 @@ export function BookingList({
                             {label("Move & confirm", "Moving…")}
                           </Button>
                           <p className="basis-full">
-                            This books the chair at that time even though it is outside your usual
+                            This books the slot at that time even though it is outside your usual
                             availability. It disappears again if the appointment moves or is
                             cancelled.
                           </p>
@@ -429,9 +469,42 @@ export function BookingList({
                 )}
               </div>
             )}
+
+            {composing && (
+              <div className="border-border rounded-md border border-dashed p-4">
+                <BookingComposePanel
+                  bookingId={booking.id}
+                  onSent={(outcome) => {
+                    setResult(outcome);
+                    setComposingId(null);
+                    router.refresh();
+                  }}
+                />
+              </div>
+            )}
           </div>
         );
       })}
     </div>
   );
+}
+
+/**
+ * Exists purely to give ComposePanel a stable `subject` prop.
+ *
+ * Building `{ kind: "booking", bookingId }` inline in the map would be a new
+ * object on every render of the list, and the panel refetches its context when
+ * that changes — which, inside a component that re-renders on every keystroke
+ * in the note field, is a request loop.
+ */
+function BookingComposePanel({
+  bookingId,
+  onSent,
+}: {
+  bookingId: string;
+  onSent: (result: BookingActionResult) => void;
+}) {
+  const subject = useMemo(() => ({ kind: "booking" as const, bookingId }), [bookingId]);
+
+  return <ComposePanel subject={subject} onSent={onSent} />;
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import type { ThemePresetKey, ThemePresetSummary } from "@/config/theme.presets";
 import { setThemePresetAction, type SiteSettingsActionResult } from "../api/set-theme-preset";
 
@@ -84,15 +85,10 @@ export function ThemePicker({ active, presets }: ThemePickerProps) {
         ))}
       </fieldset>
 
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={pending || selected === active}
-          className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50"
-        >
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="button" onClick={onSave} disabled={pending || selected === active}>
           {pending ? "Applying…" : "Apply theme"}
-        </button>
+        </Button>
         {result && (
           <p className={result.ok ? "text-foreground text-sm" : "text-destructive text-sm"}>
             {result.ok ? result.message : result.error}

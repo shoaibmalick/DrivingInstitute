@@ -7,8 +7,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="border-border flex items-center justify-between border-b px-6 py-4">
-        <nav className="flex gap-4 text-sm font-medium">
+      {/*
+        Wraps, deliberately. This row was `flex justify-between` with a
+        non-wrapping nav and an email address next to it, which gave it a
+        min-content of 626px — so every admin page scrolled sideways on any
+        phone, and on a small tablet held in portrait. A flex row without
+        `flex-wrap` cannot get narrower than its contents, and nothing in
+        `app/` sets an `overflow-x` guard to catch it.
+      */}
+      <header className="border-border flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b px-4 py-4 sm:px-6">
+        <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
           <Link href="/dashboard/bookings" className="text-foreground">
             Bookings
           </Link>
@@ -33,7 +41,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </Link>
         </nav>
         <div className="flex items-center gap-4 text-sm">
-          <span className="text-muted-foreground">{session?.user?.email}</span>
+          {/*
+            Hidden on the narrowest screens, and truncated above them. An email
+            address is one unbreakable token — this was the single widest thing
+            in the header — and it answers "who am I signed in as", which is
+            worth a line of chrome on a laptop and not worth a line of a phone
+            screen. Sign out stays visible at every width, because that is the
+            action.
+          */}
+          <span className="text-muted-foreground hidden max-w-[18ch] truncate sm:inline">
+            {session?.user?.email}
+          </span>
           <form
             action={async () => {
               "use server";
@@ -46,7 +64,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </form>
         </div>
       </header>
-      <main className="flex-1 px-6 py-8">{children}</main>
+      {/*
+        Steps down on small screens. This padding sits outside a card's `p-4`
+        and often an inner panel's `p-4` too, so at 360px the nesting was
+        spending about a fifth of the viewport on chrome before any content.
+      */}
+      <main className="flex-1 px-4 py-8 sm:px-6">{children}</main>
     </div>
   );
 }

@@ -18,5 +18,22 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
 
+  # A local mail server that accepts everything and delivers nothing.
+  #
+  # Here so the email settings at /dashboard/settings can be exercised end to
+  # end without a Resend account, an SMTP password, or the risk of a test
+  # message reaching a real customer. Point the SMTP settings at
+  # localhost:1025 with TLS off and no username, then read what was "sent" at
+  # http://localhost:8025.
+  #
+  # Loopback-bound for the same reason Postgres is: an open relay on the office
+  # network is worse than an exposed development database.
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   postgres-data:

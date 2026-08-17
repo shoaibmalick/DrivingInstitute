@@ -204,7 +204,7 @@ export function TeamEditor({ members, attributionRequiredSrcs }: TeamEditorProps
                 value={draft.bio}
                 onChange={(event) => update(draft.key, "bio", event.target.value)}
                 rows={3}
-                placeholder="A sentence or two about their experience and how they work with people."
+                placeholder="A sentence or two about their experience and how they work with customers."
                 className="border-border rounded-md border px-3 py-2"
               />
             </label>
@@ -281,51 +281,50 @@ export function TeamEditor({ members, attributionRequiredSrcs }: TeamEditorProps
               </p>
             )}
 
-            <div className="flex items-center gap-4 text-sm">
-              <button
+            {/* The Button primitive rather than underlined text, per
+                CLAUDE.md: it already carries hover, focus-visible and disabled
+                states, and it is what picks up the 44px touch target on a
+                phone. As bare text these were ~20px tall with no padding, in a
+                row that could not wrap. */}
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => move(index, -1)}
                 disabled={index === 0}
-                className="text-foreground underline disabled:no-underline disabled:opacity-40"
               >
                 Move up
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => move(index, 1)}
                 disabled={index === drafts.length - 1}
-                className="text-foreground underline disabled:no-underline disabled:opacity-40"
               >
                 Move down
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="destructive"
+                size="sm"
                 onClick={() => remove(draft.key)}
-                className="text-destructive underline"
               >
                 Remove
-              </button>
+              </Button>
             </div>
           </li>
         ))}
       </ol>
 
       <div className="flex flex-wrap items-center gap-4">
-        <button
-          type="button"
-          onClick={add}
-          className="border-border text-foreground rounded-md border px-4 py-2 text-sm font-medium"
-        >
+        <Button type="button" variant="outline" onClick={add}>
           Add team member
-        </button>
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={pending}
-          className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50"
-        >
+        </Button>
+        <Button type="button" onClick={onSave} disabled={pending}>
           {pending ? "Saving…" : "Save team"}
-        </button>
+        </Button>
         {result && (
           <p className={result.ok ? "text-foreground text-sm" : "text-destructive text-sm"}>
             {result.ok ? result.message : result.error}

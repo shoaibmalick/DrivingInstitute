@@ -55,8 +55,15 @@ jobs:
 
       # Written before the build so every later step reads the same database,
       # and because `npm test` runs through `dotenv -e .env.test`.
+      # AUTH_SECRET is here because lib/secret-box.ts derives its encryption key
+      # from it, so the emailSettings tests cannot seal a credential without
+      # one. Any non-empty value works — nothing written in CI outlives the run.
       - name: Create .env.test
-        run: echo 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/website_starter_kit_test?schema=public"' > .env.test
+        run: |
+          {
+            echo 'DATABASE_URL="postgresql://postgres:postgres@localhost:5432/website_starter_kit_test?schema=public"'
+            echo 'AUTH_SECRET="ci-auth-secret-not-used-anywhere-real"'
+          } > .env.test
 
       # Migrations before the build, not after. The root layout reads the
       # client's chosen theme from SiteSettings, and `next build` renders pages

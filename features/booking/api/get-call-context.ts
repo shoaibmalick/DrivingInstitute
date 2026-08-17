@@ -1,15 +1,34 @@
 "use server";
 
 import { services } from "@/config/content/services";
+import { toSentMessage, type SentMessage } from "@/features/admin-email";
 import { requireAdmin } from "@/lib/auth-guards";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { bookingService } from "@/server/services/bookingService";
+import { mailMessageService } from "@/server/services/mailMessageService";
 import { bookingIdSchema } from "../schema/booking-filters.schema";
 import { PATIENT_STATUS_LABEL } from "./booking-status-labels";
 
 export type CallContext = {
   history: { id: string; whenLabel: string; serviceName: string; statusLabel: string }[];
-  notes: { id: string; outcome: string; body: string | null; whenLabel: string; author: string }[];
+  notes: {
+    id: string;
+    outcome: string;
+    body: string | null;
+    whenLabel: string;
+    /** ISO, so the panel can merge these with the sent emails in time order. */
+    at: string;
+    author: string;
+  }[];
+  /**
+   * What has already been emailed to this customer.
+   *
+   * Returned alongside the call notes rather than folded into them: a
+   * BookingNote's `outcome` is a *call* vocabulary that the follow-up view
+   * counts and sorts on, so writing email rows into it would silently inflate
+   * "we tried to reach this customer". The panel interleaves the two by time.
+   */
+  messages: SentMessage[];
   openSlots: { id: string; label: string }[];
 };
 
@@ -42,12 +61,13 @@ export async function getCallContextAction(input: unknown): Promise<CallContextR
 
   const service = services.find((candidate) => candidate.slug === booking.serviceSlug);
 
-  const [history, notes, slots] = await Promise.all([
+  const [history, notes, messages, slots] = await Promise.all([
     bookingService.listBookingsByEmail(booking.customerEmail, {
       excludeId: booking.id,
       limit: 20,
     }),
     bookingService.listBookingNotes(booking.id),
+    mailMessageService.listForBooking(booking.id),
     bookingService.listAvailableSlots(),
   ]);
 
@@ -67,8 +87,10 @@ export async function getCallContextAction(input: unknown): Promise<CallContextR
         outcome: note.outcome,
         body: note.body,
         whenLabel: formatDateTime(note.createdAt),
+        at: note.createdAt.toISOString(),
         author: note.authorName ?? note.authorEmail ?? "Someone",
       })),
+      messages: messages.map(toSentMessage),
       // Only times long enough for what this patient is booked in for — the
       // same duration rule the public calendar applies.
       openSlots: slots

@@ -99,6 +99,18 @@ async function listAllLeads(filters: LeadFilters = {}, limit: number = LEADS_PAG
   return { leads, matching, total };
 }
 
+/**
+ * One lead, or null.
+ *
+ * Exists so the email compose flow can read the recipient's address from the
+ * record rather than accepting one from the browser — see
+ * features/admin-email/schema/send-email.schema.ts for why there is no `to`
+ * field to accept it from.
+ */
+function getLeadById(id: string) {
+  return prisma.lead.findUnique({ where: { id } });
+}
+
 async function markHandled(id: string) {
   try {
     return await prisma.lead.update({ where: { id }, data: { status: "HANDLED" } });
@@ -110,6 +122,7 @@ async function markHandled(id: string) {
 
 export const leadService = {
   createLead,
+  getLeadById,
   listAllLeads,
   markHandled,
 };

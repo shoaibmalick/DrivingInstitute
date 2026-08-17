@@ -1,6 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { FIELD } from "@/components/ui/field";
 import { BookingStatus } from "@/generated/prisma/enums";
 import {
   VIEW_STATUSES,
@@ -8,8 +9,6 @@ import {
   type BookingView,
 } from "@/server/services/bookingService";
 import { STAFF_STATUS_LABEL } from "../api/booking-status-labels";
-
-const FIELD = "border-border rounded-md border px-3 py-2";
 
 /**
  * A server component — the URL holds the filter state, so there is nothing to

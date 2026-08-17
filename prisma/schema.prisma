@@ -126,6 +126,7 @@ model Booking {
   createdAt               DateTime         @default(now())
 
   notes                   BookingNote[]
+  messages                MailMessage[]
 
   // listAvailableSlots counts capacity-holding bookings per slot on every
   // public page load, so the composite beats the plain slotId index it
@@ -149,6 +150,8 @@ model Lead {
   message   String
   status    LeadStatus @default(NEW)
   createdAt DateTime   @default(now())
+
+  messages  MailMessage[]
 
   @@index([createdAt])
   // The dashboard filters by status and still orders by createdAt. With two
@@ -324,6 +327,128 @@ model TeamPhoto {
   data      Bytes
   byteSize  Int
   createdAt DateTime @default(now())
+}
+
+enum EmailProvider {
+  // Whatever the environment says — RESEND_API_KEY / RESEND_FROM_EMAIL, the
+  // only way to send before this table existed. The default, so an existing
+  // deployment behaves exactly as it did before this migration.
+  SERVER
+  RESEND
+  SMTP
+
+  // This enum is new, so its initial order is free. Anything added LATER must
+  // be declared last, for the reason BookingStatus.REQUESTED spells out:
+  // `ALTER TYPE … ADD VALUE` appends, and a mismatch with the database's
+  // enumsortorder makes a later `migrate dev` report phantom drift.
+}
+
+// How the business sends email, editable by the owner from /dashboard/settings.
+//
+// A row rather than config for the same reason PaymentSettings is one: which
+// mailbox the business sends from is an operational fact they own, and putting
+// it in config means every change is an agency redeploy. Separate from
+// SiteSettings deliberately — the root layout reads that row on every page
+// render, and no anonymous homepage view should be pulling SMTP ciphertext
+// into memory.
+//
+// Singleton row: always id 1, materialised by upsert on first read.
+model EmailSettings {
+  id       Int           @id @default(1)
+  provider EmailProvider @default(SERVER)
+
+  // Split rather than one "Name <addr>" string, unlike RESEND_FROM_EMAIL: this
+  // way the address can be validated with the same SINGLE_ADDRESS rule as any
+  // other, and the display name is separately stripped of the characters that
+  // could turn it into a second header.
+  fromName    String?
+  fromAddress String?
+  replyTo     String?
+
+  /// Ciphertext from lib/secret-box.ts. Never selected into anything that
+  /// reaches a browser — the settings page is sent a boolean, not this.
+  resendApiKey String?
+
+  smtpHost   String?
+  smtpPort   Int?
+  smtpSecure Boolean @default(true)
+  smtpUser   String?
+  /// Ciphertext from lib/secret-box.ts. Same rule as resendApiKey.
+  smtpPassword String?
+
+  updatedAt      DateTime @updatedAt
+  // Denormalised, no FK to AdminUser, for the same reason BookingNote records
+  // authorship this way: it must survive the person leaving the business.
+  updatedByEmail String?
+}
+
+enum MailStatus {
+  SENT
+  FAILED
+  // Nothing was sent because no transport is configured. Distinct from FAILED
+  // on purpose: FAILED means we tried and the provider said no, SKIPPED means
+  // we never opened a connection. Conflating them would have the dashboard
+  // report a delivery problem to a business whose real problem is that they
+  // have not filled in the email settings yet.
+  //
+  // Added LAST, and anything further must be too — see EmailProvider.
+  SKIPPED
+}
+
+/// One email the business sent a customer or an enquirer from the dashboard.
+///
+/// Records failures as well as successes, which is why it is not called
+/// SentEmail. A shared front desk needs to see "someone already emailed them
+/// yesterday", and needs it to be true even when the send did not work.
+///
+/// ## Two nullable subjects rather than a polymorphic key
+///
+/// bookingId and leadId are real foreign keys, exactly one of which is set. A
+/// `subjectType`/`subjectId` pair would be shorter and would go stale silently.
+/// More importantly `onDelete: Cascade` is load-bearing here, for the same
+/// reason BookingNote carries it — deleteSlot removes CANCELLED bookings along
+/// with the slot, and a row holding this key would block that delete at the
+/// database. A polymorphic column gives no cascade and would leave orphans
+/// holding a customer's email address and the full text of a message about
+/// their appointment, forever. The cost is one more nullable column per subject
+/// type, which is accepted.
+///
+/// The "exactly one" part is a CHECK constraint written by hand in the
+/// migration (`num_nonnulls("bookingId", "leadId") = 1`). Prisma cannot model
+/// it, so `migrate dev`'s diff neither knows about it nor removes it — but it
+/// also will not recreate it, so a rebuilt migration must carry it forward.
+model MailMessage {
+  id String @id @default(cuid())
+
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingId String?
+  lead      Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  leadId    String?
+
+  toEmail String
+  subject String
+  /// Plain text exactly as it was typed and sent — never the assembled HTML.
+  /// The markup is derivable from lib/email-shell.ts; this is what a human
+  /// reads back and what a subject-access request produces.
+  body        String
+  /// Which canned template it started from, if any. Recorded for reporting;
+  /// never re-applied on send.
+  templateKey String?
+
+  status   MailStatus
+  provider EmailProvider?
+  /// A short, mapped reason — never error.message and never a stack. Provider
+  /// errors echo API-key prefixes, SMTP usernames and full recipient
+  /// addresses, and this column is rendered in the dashboard.
+  error String?
+
+  senderEmail String?
+  senderName  String?
+  createdAt   DateTime @default(now())
+
+  @@index([bookingId, createdAt])
+  @@index([leadId, createdAt])
+  @@index([createdAt])
 }
 
 // End-customer accounts (optional "customerAccounts" feature) — a completely

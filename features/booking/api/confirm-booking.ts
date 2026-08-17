@@ -59,8 +59,9 @@ export async function confirmBookingAction(input: unknown): Promise<BookingActio
   // email failed — the receptionist is on the phone with the patient right now
   // and can say the time out loud.
   const service = services.find((candidate) => candidate.slug === booking.serviceSlug);
+  let delivered = false;
   try {
-    await sendEmail({
+    const outcome = await sendEmail({
       to: booking.customerEmail,
       ...bookingConfirmedEmail({
         customerName: booking.customerName,
@@ -68,7 +69,13 @@ export async function confirmBookingAction(input: unknown): Promise<BookingActio
         startsAt: booking.slot.startsAt,
       }),
     });
-    await bookingService.markConfirmationEmailSent(booking.id);
+    delivered = outcome.delivered;
+
+    // Only when something actually went out. sendEmail resolves without
+    // sending when no transport is configured, so marking on the mere absence
+    // of a throw recorded a confirmation email that never existed — and that
+    // flag is what stops the Stripe webhook's retry re-attempting the send.
+    if (delivered) await bookingService.markConfirmationEmailSent(booking.id);
   } catch (error) {
     console.error(`[booking] confirmation email failed for booking ${booking.id}`, error);
     return {
@@ -77,5 +84,14 @@ export async function confirmBookingAction(input: unknown): Promise<BookingActio
     };
   }
 
-  return { ok: true, message: `Confirmed. ${siteConfig.business.name} has emailed the patient.` };
+  if (!delivered) {
+    // Not a failure — the appointment is confirmed. But whoever is on the
+    // phone right now has to know the customer will hear nothing.
+    return {
+      ok: true,
+      message: `Confirmed — but email isn't set up, so nothing was sent to ${booking.customerEmail}. Tell them on the call.`,
+    };
+  }
+
+  return { ok: true, message: `Confirmed. ${siteConfig.business.name} has emailed the customer.` };
 }

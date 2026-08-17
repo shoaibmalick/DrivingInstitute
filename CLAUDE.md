@@ -51,7 +51,12 @@ two repos, and only behaviour is expected to stay identical.
 
 Next.js 16 (App Router, Turbopack) + TypeScript strict · Tailwind CSS v4 + shadcn/ui
 (`base-nova` style) · Zod · Prisma 7 + PostgreSQL · react-hook-form + `@hookform/resolvers`
-· Resend · Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Stripe · `@anthropic-ai/sdk`
+· Resend and `nodemailer` (two selectable mail transports — see the admin email note;
+`nodemailer` is pinned to `^9` via an `overrides` entry, because `^8` carries
+GHSA-p6gq-j5cr-w38f and `npm audit` is a CI gate, while `@auth/core` declares a
+`peerOptional` on `^7 || ^8` that would otherwise block a clean install. It needs
+`@types/nodemailer` because it ships none of its own)
+· Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Stripe · `@anthropic-ai/sdk`
 · `react-day-picker` v10 (booking calendar; wrapped in `components/ui/calendar.tsx`, whose
 stylesheet is deliberately **not** imported — it ships its own colours, and the wrapper
 maps everything onto theme tokens instead) · `lucide-react`
@@ -161,6 +166,52 @@ availability) must opt out of static prerendering with `export const dynamic =
 "force-dynamic"` — Next.js has no way to detect that a plain Prisma call inside a Server
 Component is "dynamic" the way it detects `cookies()`/`headers()`, so an unmarked page
 will silently get prerendered once at build time and serve stale data forever after.
+
+**Admin email note:** the business configures its own mail transport at
+`/dashboard/settings` — Resend, generic SMTP, or `SERVER` (the `RESEND_*` env vars,
+still the default, so an un-updated deployment behaves exactly as before). Staff compose
+and send from a Booking or Lead row, and every attempt is recorded in `MailMessage`.
+Five things a rewrite must keep:
+
+- **`sendEmail` returns `{delivered}`, not `void`.** It resolves without sending when no
+  transport is configured, and callers act on the difference — `confirmBookingAction` and
+  the Stripe webhook only set `confirmationEmailSentAt` when something actually left,
+  because that column is what lets a retry re-attempt. Marking it unconditionally is the
+  bug this type exists to prevent. Only "no transport at all" fails soft; a _configured_
+  transport that fails throws, so staff can be told.
+- **There is no `to` field in the send schema.** The recipient is re-derived server-side
+  from the booking or lead. Not validated — _absent_, so an admin session cannot be used
+  as an open relay against a domain carrying the business's SPF and DKIM.
+- **Stored credentials are encrypted** (`lib/secret-box.ts`, AES-256-GCM off
+  `AUTH_SECRET` via HKDF with its own `info` string — see `lib/captcha.ts` for why the
+  binding matters). Its `KEY_SALT` is deliberately client-neutral: a per-repo string
+  would make the template and each client derive different keys, and a merge would
+  quietly make every stored credential unreadable. Secrets never go back to the browser —
+  the settings view carries booleans. Blank means "keep", and an explicit `Clear`
+  checkbox is the only way to remove one.
+- **`lib/email-config.ts` is the one `lib/` → `server/services/` import in the repo.**
+  Deliberate, and in its own file so `lib/email.ts` stays a database-free unit test with
+  exactly one seam to mock. It never throws: every failure falls back to the environment.
+- **`lib/email-shell.ts` escapes before it adds markup**, and hardcodes colours and sizes
+  in inline `style` attributes. Both are load-bearing. Inverting the first turns a typed
+  `<a href>` into a working link in a message from the business's own domain; "fixing" the
+  second with theme tokens renders as unstyled text in half the world's mail clients.
+
+Canned templates live in `config/content/email-templates.ts`, not a table — the body is
+fully editable at send time, so the owner is never blocked on a redeploy, and a config
+file lets `superRefine` reject a placeholder the code cannot fill. If a client ever needs
+to edit them, the upgrade path is the one `TeamMember` took: a table seeded from this file
+on first read.
+
+**Touch targets note:** `components/ui/button.tsx` carries
+`pointer-coarse:min-h-11 pointer-coarse:min-w-11` (44px) on its base classes, and
+`components/ui/field.ts` exports the one `FIELD` constant every admin form control uses —
+`min-h-11` plus `pointer-coarse:text-base`, because **iOS Safari zooms the page whenever a
+focused input is under 16px**. Both are gated on the input device rather than applied
+unconditionally: the admin sizes are built for a cursor, and growing them everywhere would
+mean redesigning every dashboard row to fix a problem desktop does not have. Do not
+re-introduce a per-component `const FIELD`; there were five identical copies and none of
+them set a height.
 
 **Client-editable settings note:** `/dashboard/settings` is an ungated hub where the
 business owner changes things the agency would otherwise have to redeploy for — the
@@ -363,6 +414,13 @@ every client.
   `stripHoneypot()` before passing parsed input to a service — services spread their input
   into Prisma's `create`, which rejects unknown arguments, so forgetting this breaks the
   form outright. A client that restyles a form must keep the `<HoneypotInput>` in it.
+- **Escaping happens exactly once, in the shell.** `lib/email-shell.ts::plainTextToHtml`
+  escapes and _then_ inserts `<br />`; inverting that escapes the tag instead of the
+  content. Admin-composed text is stored as plain text and escaped at render, never at
+  storage — the same rule as above, and it is what makes double-escaping structurally
+  impossible.
+- **Secrets the owner stores go through `lib/secret-box.ts`**, never into a column raw,
+  and never back to the browser — send a boolean saying one exists.
 - **bcrypt cost comes from `lib/password.ts::BCRYPT_COST`**, never a literal.
 - **`auth.ts` must always reach `bcrypt.compare`**, even when the account doesn't exist —
   it compares against `DUMMY_HASH` on the miss path. Returning early is a timing oracle
@@ -484,7 +542,12 @@ drifted somewhere they should not have.
   features.config.ts              # feature flags, checked only via lib/features.ts
   content/
     services.ts  team.ts  testimonials.ts   # parsed via schema/content.schema.ts
-/lib                              # cn, features.ts, theme.ts, prisma.ts, email.ts, rate-limit.ts
+/lib                              # cn, features.ts, theme.ts, prisma.ts, rate-limit.ts
+  email.ts                        # transport only: sendEmailWith(config, msg) + sendEmail(msg)
+  email-config.ts                 # stored settings -> transport; the one lib -> server import
+  email-shell.ts                  # plainTextToHtml + the mail-client-safe envelope
+  email-errors.ts                 # provider failure -> a string safe to show and store
+  secret-box.ts                   # AES-256-GCM for credentials the owner stores
 /server
   services/                      # bookingService.ts, leadService.ts — business logic + Prisma,
                                  # called only from route handlers or feature api/ files
@@ -605,6 +668,11 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
   **blank** — they were the only pre-filled values in the file, so anyone who copied it
   and filled in the empty ones deployed a live admin account on `changeme123`. Leave them
   blank and the seed skips the admin user entirely.
+- Never add a recipient field to an admin send. The address is re-derived from the record
+  server-side; making it an input turns a dashboard login into an open relay on the
+  business's own sending domain. See "Admin email note" above.
+- Never treat `sendEmail` resolving as proof it sent — check `delivered`. It resolves and
+  sends nothing when no transport is configured.
 - Never interpolate a user-supplied value into email HTML without `escapeHtml`, and never
   add a public POST route that doesn't go through `guardPublicPost`. See "Security
   Conventions" above.

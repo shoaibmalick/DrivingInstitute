@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { imageCredits } from "@/config/content/image-credits";
 import { themePresetSummaries } from "@/config/theme.presets";
 import { getPaymentSettings, setPaymentTimingAction } from "@/features/booking";
+import { EmailSettingsForm, getEmailSettings } from "@/features/email-settings";
 import { getActiveThemePreset, ThemePicker } from "@/features/site-settings";
 import { listTeam, TeamEditor } from "@/features/team";
 import { isFeatureEnabled } from "@/lib/features";
@@ -26,9 +27,10 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const paymentsEnabled = isFeatureEnabled("payments");
 
-  const [themePreset, team, paymentSettings] = await Promise.all([
+  const [themePreset, team, emailSettings, paymentSettings] = await Promise.all([
     getActiveThemePreset(),
     listTeam(),
+    getEmailSettings(),
     paymentsEnabled ? getPaymentSettings() : Promise.resolve(null),
   ]);
 
@@ -60,6 +62,8 @@ export default async function SettingsPage() {
           .filter((credit) => credit.attributionRequired)
           .map((credit) => credit.src)}
       />
+
+      <EmailSettingsForm settings={emailSettings} />
 
       {paymentSettings && (
         <section className="border-border flex flex-col gap-5 rounded-lg border p-5">

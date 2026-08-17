@@ -43,11 +43,21 @@ export function Calendar({
         button_next: navButton,
         month_grid: "w-full border-collapse",
         weekdays: "flex",
-        weekday: "text-muted-foreground w-10 text-center text-xs font-medium uppercase",
+        weekday: "text-muted-foreground w-9 sm:w-10 text-center text-xs font-medium uppercase",
         week: "mt-1 flex w-full",
         day: "p-0 text-center",
+        // 36px on a phone, 40px from `sm`. Seven columns of 40px is 280px, and
+        // a 360px screen has 264px inside the booking card's padding — so the
+        // full-size grid pushed the whole page into horizontal scroll on any
+        // viewport under 376px. Seven 36px columns is 252px, which fits with
+        // room to spare.
+        //
+        // 36px is below the 44px touch-target guideline and deliberately so:
+        // 44px × 7 needs 308px of grid before any card padding, which a 360px
+        // screen does not have. It clears the WCAG 2.2 AA minimum (24px)
+        // comfortably. A calendar that scrolls sideways is the worse failure.
         day_button: cn(
-          "text-foreground size-10 rounded-lg text-sm transition-colors",
+          "text-foreground size-9 sm:size-10 rounded-lg text-sm transition-colors",
           "hover:bg-secondary focus-visible:ring-ring/50 focus-visible:ring-2 focus-visible:outline-none",
           // A day with no openings is not merely dimmed — it is not a target.
           "disabled:pointer-events-none disabled:opacity-30",
