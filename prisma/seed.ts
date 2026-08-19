@@ -4,40 +4,49 @@ import { services } from "../config/content/services";
 import { PrismaClient } from "../generated/prisma/client";
 import { BCRYPT_COST } from "../lib/password";
 import { resolveSeedAdmin } from "../lib/seed-admin";
+import { assessSeed, expectedConfirmation } from "../lib/seed-guard";
 
 /**
- * This script is destructive and must never run against a live practice.
+ * Whether this run is allowed to proceed. The decision lives in
+ * lib/seed-guard.ts so it can be tested; this function is only the plumbing —
+ * printing, and reading the confirmation when a person is present.
  *
- * It opens by deleting every booking and every availability slot, and it
- * overwrites the admin user's password hash with whatever the local
- * environment happens to hold. Run by accident against a production
- * `DATABASE_URL` — a stale shell, a copied `.env`, a CI job with the wrong
- * secret — it destroys the appointment book and locks the practice out of
- * their own dashboard in the same breath.
- *
- * CLAUDE.md said "never do this". Prose does not stop a mistyped command, so
- * it is a check now. `ALLOW_DESTRUCTIVE_SEED=1` is the deliberate override for
- * the one legitimate case: seeding a brand-new client's database during
- * onboarding, before it has any real data to lose.
+ * The question it asks is "which database am I pointed at", not "which
+ * environment do I claim to be in". NODE_ENV is routinely unset when someone
+ * runs a one-off script against a production connection string, which is
+ * exactly the case the previous guard missed.
  */
-function assertSafeToSeed(): void {
-  if (process.env.NODE_ENV !== "production") return;
-  if (process.env.ALLOW_DESTRUCTIVE_SEED === "1") {
-    console.warn(
-      "ALLOW_DESTRUCTIVE_SEED=1 in a production environment — deleting all bookings and slots.",
-    );
+async function assertSafeToSeed(): Promise<void> {
+  const decision = assessSeed({
+    nodeEnv: process.env.NODE_ENV,
+    databaseUrl: process.env.DATABASE_URL,
+    allowDestructive: process.env.ALLOW_DESTRUCTIVE_SEED,
+    isTty: Boolean(process.stdin.isTTY),
+  });
+
+  if (decision.verdict === "refuse") {
+    throw new Error(decision.message);
+  }
+
+  if (decision.verdict === "confirm") {
+    const readline = await import("node:readline/promises");
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      const typed = await rl.question(decision.message);
+      const expected = expectedConfirmation(process.env.DATABASE_URL);
+      if (typed.trim() !== expected) {
+        throw new Error(`Refusing to seed: expected "${expected}", got "${typed.trim()}".`);
+      }
+    } finally {
+      rl.close();
+    }
+    console.warn(`Confirmed. Seeding ${expectedConfirmation(process.env.DATABASE_URL)}.`);
     return;
   }
 
-  throw new Error(
-    [
-      "Refusing to seed: NODE_ENV=production.",
-      "",
-      "This script deletes every booking and availability slot, and resets the",
-      "admin password. If this really is a new client database with nothing to",
-      "lose, re-run with ALLOW_DESTRUCTIVE_SEED=1.",
-    ].join("\n"),
-  );
+  // Loudly either way, so the log records which database was seeded even on
+  // the ordinary local path.
+  console.warn(decision.message);
 }
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
@@ -64,7 +73,7 @@ function nextWeekdays(count: number): Date[] {
 }
 
 async function main() {
-  assertSafeToSeed();
+  await assertSafeToSeed();
 
   await prisma.booking.deleteMany();
   await prisma.availabilitySlot.deleteMany();

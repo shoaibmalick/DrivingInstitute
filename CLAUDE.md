@@ -689,5 +689,9 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
 - Never point `.env.test`'s `DATABASE_URL` at the dev database — integration tests
   call `deleteMany()` between runs and will destroy real dev data. `prisma/seed.ts` is
   the same hazard from the other direction: it opens by deleting every booking and slot
-  and resets the admin password, so it now refuses to run when `NODE_ENV=production`
-  unless `ALLOW_DESTRUCTIVE_SEED=1` is set explicitly.
+  and resets the admin password, so it now refuses unless `DATABASE_URL` points at a
+  recognised local host (`lib/seed-guard.ts::assessSeed`). The question it asks is which
+  database you are pointed at, not which `NODE_ENV` you claim to be in — `NODE_ENV` is
+  routinely unset for exactly the one-off script that does the damage.
+  `ALLOW_DESTRUCTIVE_SEED=1` overrides it, and at a terminal you must additionally type
+  the host name, so an exported shell variable is not enough on its own.
