@@ -69,7 +69,20 @@ async function listTeam() {
   if (rows.length > 0) return rows;
 
   const settings = await siteSettingsService.getSettings();
-  if (settings.teamSeededAt) return rows;
+  if (settings.teamSeededAt) {
+    // Re-read rather than returning the empty `rows` captured above.
+    //
+    // Those two queries are not atomic. On a cold start the layout, the
+    // homepage and the chatbot all reach this together; every one of them sees
+    // no rows, one wins and seeds, and a loser then arrives here with the
+    // marker *now* set and returns its own stale empty array — reporting "this
+    // business has no team" while the roster sits committed in the table. On a
+    // fresh deployment that is a homepage rendered with no team section.
+    //
+    // The deliberately-emptied case still works: the re-read returns nothing,
+    // which is the honest answer there.
+    return prisma.teamMember.findMany({ orderBy: ORDER });
+  }
 
   return seedFromConfig();
 }
