@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { services } from "../config/content/services";
 import { PrismaClient } from "../generated/prisma/client";
 import { BCRYPT_COST } from "../lib/password";
+import { resolveSeedAdmin } from "../lib/seed-admin";
 
 /**
  * This script is destructive and must never run against a live practice.
@@ -92,16 +93,20 @@ async function main() {
   const slotCount = await prisma.availabilitySlot.count();
   console.log(`Seeded ${slotCount} availability slots.`);
 
-  const adminEmail = process.env.SEED_ADMIN_EMAIL;
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-  if (adminEmail && adminPassword) {
-    const passwordHash = await bcrypt.hash(adminPassword, BCRYPT_COST);
+  const admin = resolveSeedAdmin({
+    email: process.env.SEED_ADMIN_EMAIL,
+    password: process.env.SEED_ADMIN_PASSWORD,
+  });
+  if (admin) {
+    const passwordHash = await bcrypt.hash(admin.password, BCRYPT_COST);
     await prisma.adminUser.upsert({
-      where: { email: adminEmail },
+      where: { email: admin.email },
       update: { passwordHash },
-      create: { email: adminEmail, passwordHash, name: "Admin" },
+      create: { email: admin.email, passwordHash, name: "Admin" },
     });
-    console.log(`Seeded admin user ${adminEmail} — dev-only credentials, never use in production.`);
+    console.log(
+      `Seeded admin user ${admin.email} — dev-only credentials, never use in production.`,
+    );
   } else {
     console.warn("SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD not set — skipped admin user seed.");
   }
