@@ -4,12 +4,11 @@ import { stripeCurrency } from "@/lib/money";
 import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/env";
 import { isFeatureEnabled } from "@/lib/features";
-import { formatDateTimeLong } from "@/lib/format";
-import { escapeHtml } from "@/lib/html";
 import { requireStripe } from "@/lib/stripe";
 import { bookingService, BookingSlotNotFoundError } from "@/server/services/bookingService";
 import { settingsService } from "@/server/services/settingsService";
 import type { CreateBookingInput } from "../schema/booking.schema";
+import { bookingRequestNotificationEmail, bookingRequestReceivedEmail } from "./booking-emails";
 
 export class UnknownServiceError extends Error {
   constructor(serviceSlug: string) {
@@ -96,40 +95,67 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
     return { checkoutUrl: checkoutSession.url };
   }
 
+  // No status passed, so this is a REQUESTED booking — the business rings the
+  // customer and confirms it. See CreateBookingInput in bookingService.
   const booking = await bookingService.createBooking(input);
 
-  // The booking is the commitment; the email is a courtesy on top of it.
+  // The booking is the commitment; the emails are a courtesy on top of it.
   //
   // Letting a send failure propagate meant the customer saw "something went
   // wrong" for a booking that had in fact been made — so they book again, or
-  // ring to ask, and the practice ends up with a duplicate and a confused
-  // patient. Resend being down, or RESEND_FROM_EMAIL unset while the API key is
+  // ring to ask, and the business ends up with a duplicate and a confused
+  // customer. Resend being down, or RESEND_FROM_EMAIL unset while the API key is
   // present, is enough to trigger it.
   //
   // Unlike the Stripe webhook there is no retry mechanism here, so this is
-  // best-effort by necessity: record it when it works, log loudly when it does
-  // not, and never fail the booking over it.
+  // best-effort by necessity: log loudly when it fails, never fail the booking.
+  //
+  // Two separate try/catch blocks rather than one, and deliberately not
+  // Promise.all: a failure to notify the business must not suppress the
+  // customer's email, and vice versa. They fail for different reasons and the
+  // log lines need to say which.
+  //
+  // Note there is NO markConfirmationEmailSent here any more. That column means
+  // "the confirmation has gone out" and is the Stripe webhook's retry guard;
+  // setting it for a *request* email would make it lie and could suppress the
+  // real confirmation later.
   try {
     await sendEmail({
       to: input.customerEmail,
-      subject: `Your booking with ${siteConfig.business.name} is confirmed`,
-      // customerName is free text from a public form, and this email goes out
-      // from the business's own domain — so unescaped it is a phishing
-      // primitive aimed at whoever reads it, not a theoretical XSS. See
-      // lib/html.ts.
-      html: `
-        <p>Hi ${escapeHtml(input.customerName)},</p>
-        <p>Your appointment is confirmed for ${formatDateTimeLong(booking.slot.startsAt)}.</p>
-        <p>${escapeHtml(siteConfig.business.name)}<br />${escapeHtml(siteConfig.business.phone)}</p>
-      `,
+      ...bookingRequestReceivedEmail({
+        customerName: input.customerName,
+        serviceName: service.name,
+        startsAt: booking.slot.startsAt,
+      }),
     });
-    await bookingService.markConfirmationEmailSent(booking.id);
   } catch (error) {
     // The booking id, not the address. Server logs are a lower-trust store
     // than the database and are read by more people; the id is enough to find
     // the row, and the row has the address.
     console.error(
-      `[booking] confirmation email failed for booking ${booking.id} — the booking is confirmed and the customer has not been told`,
+      `[booking] request email failed for booking ${booking.id} — the request is recorded and the customer has not been told we will call`,
+      error,
+    );
+  }
+
+  // Nobody was told about a new booking before this. Under a call-them-back
+  // model that is the difference between a request being actioned and one
+  // sitting unseen until the customer turns up.
+  try {
+    await sendEmail({
+      to: siteConfig.business.email,
+      ...bookingRequestNotificationEmail({
+        customerName: input.customerName,
+        customerEmail: input.customerEmail,
+        customerPhone: input.customerPhone,
+        serviceName: service.name,
+        startsAt: booking.slot.startsAt,
+        dashboardUrl: `${siteUrl}/dashboard/bookings`,
+      }),
+    });
+  } catch (error) {
+    console.error(
+      `[booking] business notification failed for booking ${booking.id} — nobody has been told to ring the customer`,
       error,
     );
   }

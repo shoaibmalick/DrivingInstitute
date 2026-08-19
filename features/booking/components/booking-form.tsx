@@ -89,7 +89,10 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
   // Every terminal state replaces a tall form with one line, collapsing the
   // page under the visitor's scroll position. See the hook for the full story.
   const isFinished =
-    state.status === "success" || state.status === "enquiry-sent" || state.status === "redirecting";
+    state.status === "requested" ||
+    state.status === "success" ||
+    state.status === "enquiry-sent" ||
+    state.status === "redirecting";
   const resultRef = useScrollIntoViewWhen<HTMLDivElement>(isFinished);
 
   /**
@@ -167,11 +170,31 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
     });
   }
 
-  if (state.status === "success") {
+  if (state.status === "requested" || state.status === "success") {
+    // Two outcomes, and the difference matters enough to say out loud. A
+    // website booking is a REQUEST the business rings about; only the deposit
+    // path produces something already confirmed. Telling someone their
+    // appointment is booked when it is not is how people arrive to a slot that
+    // was given away.
+    //
+    // Before this branch existed the hook could land on "requested" and no
+    // terminal state matched it, so the commonest outcome on the site — a
+    // successful booking with no deposit — re-rendered the form and said
+    // nothing at all.
+    const requested = state.status === "requested";
     return (
       <div ref={resultRef} className="flex flex-col gap-2">
         <p className="text-foreground text-sm">
-          Thanks — your appointment is confirmed. We&apos;ve sent a confirmation to your email.
+          {requested ? (
+            <>
+              Thanks — we&apos;ve got your request. <strong>Nothing is booked yet.</strong> Someone
+              will call you shortly to confirm the time, or to find another if that one has gone.
+            </>
+          ) : (
+            <>
+              Thanks — your appointment is confirmed. We&apos;ve sent a confirmation to your email.
+            </>
+          )}
         </p>
         {isFeatureEnabled("customerAccounts") && (
           <p className="text-muted-foreground text-sm">
