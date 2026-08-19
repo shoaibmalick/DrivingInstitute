@@ -6,7 +6,7 @@ import { ReviewStatus } from "@/generated/prisma/enums";
 // folded nativeEnum into z.enum, so an enum-like object is accepted directly.
 export const reviewStatusSchema = z.enum(ReviewStatus);
 
-export const reviewIdSchema = z.object({ reviewId: z.string().min(1) });
+export const reviewIdSchema = z.object({ reviewId: z.string().min(1) }).strict();
 
 /** The moderation view, which is a status or the unfiltered "everything". */
 export type ReviewStatusView = ReviewStatus | "ALL";

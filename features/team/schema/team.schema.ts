@@ -11,7 +11,7 @@ const IMAGE_EXTENSION = /\.(jpe?g|png|webp|avif|gif|svg)$/i;
  * prevents is not a broken image. next.config.ts sets no `images` key, so
  * next/image accepts local paths only — a pasted `https://…` URL throws at
  * render time, and since TeamGrid renders on the homepage that takes the whole
- * page down. A receptionist copying an image address out of a browser is a
+ * page down. A staff member copying an image address out of a browser is a
  * completely reasonable thing to do, so it has to fail here, legibly, instead.
  */
 const photoPath = z
@@ -37,29 +37,33 @@ const photoPath = z
     message: "That doesn't look like an image file (.jpg, .png, .webp, .avif, .gif or .svg).",
   });
 
-const teamMemberInputSchema = z.object({
-  // Absent for someone being added. Never trusted as proof the row exists —
-  // teamService treats an unknown id as a new member.
-  id: z.string().min(1).optional(),
-  name: z.string().trim().min(1, "Every team member needs a name.").max(120),
-  role: z.string().trim().min(1, "Every team member needs a role.").max(120),
-  bio: z.string().trim().min(1, "Every team member needs a short bio.").max(600),
-  // The form always submits this field, so an untouched one arrives as "".
-  // Normalising it to undefined here means the component doesn't have to care,
-  // and TeamGrid's existing `member.photo &&` check keeps working.
-  photo: z
-    .string()
-    .optional()
-    .transform((value) => (value === undefined || value.trim() === "" ? undefined : value.trim()))
-    .pipe(photoPath.optional()),
-});
+const teamMemberInputSchema = z
+  .object({
+    // Absent for someone being added. Never trusted as proof the row exists —
+    // teamService treats an unknown id as a new member.
+    id: z.string().min(1).optional(),
+    name: z.string().trim().min(1, "Every team member needs a name.").max(120),
+    role: z.string().trim().min(1, "Every team member needs a role.").max(120),
+    bio: z.string().trim().min(1, "Every team member needs a short bio.").max(600),
+    // The form always submits this field, so an untouched one arrives as "".
+    // Normalising it to undefined here means the component doesn't have to care,
+    // and TeamGrid's existing `member.photo &&` check keeps working.
+    photo: z
+      .string()
+      .optional()
+      .transform((value) => (value === undefined || value.trim() === "" ? undefined : value.trim()))
+      .pipe(photoPath.optional()),
+  })
+  .strict();
 
-export const saveTeamSchema = z.object({
-  // Capped because saveTeam rewrites the whole roster in one transaction. A
-  // practice with more than fifty people on its About page has a different
-  // problem, and the cap keeps a paste accident from becoming a long lock.
-  members: z.array(teamMemberInputSchema).max(50, "That's more people than this page supports."),
-});
+export const saveTeamSchema = z
+  .object({
+    // Capped because saveTeam rewrites the whole roster in one transaction. A
+    // business with more than fifty people on its About page has a different
+    // problem, and the cap keeps a paste accident from becoming a long lock.
+    members: z.array(teamMemberInputSchema).max(50, "That's more people than this page supports."),
+  })
+  .strict();
 
 export type SaveTeamInput = z.infer<typeof saveTeamSchema>;
 export type TeamMemberInput = z.infer<typeof teamMemberInputSchema>;

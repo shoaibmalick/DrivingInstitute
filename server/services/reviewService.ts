@@ -33,8 +33,28 @@ function isRecordNotFound(error: unknown): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === "P2025";
 }
 
+/**
+ * Columns named one by one, never `data: input` — the same mass-assignment
+ * rule leadService.createReview states, and the reason is sharper here.
+ *
+ * `status` is the column that matters. Every public read filters
+ * `status = APPROVED`, so a review arriving already approved would skip
+ * moderation and appear on the site. It is omitted below, which leaves Prisma
+ * to apply the schema default of PENDING.
+ *
+ * Zod already strips unknown keys, so `data: input` is not an open door today.
+ * What it is, is a dependency on the schema staying exactly as it is forever:
+ * the day someone adds a field for an admin path, the spread carries it
+ * straight through. Naming the columns removes that coupling entirely.
+ */
 function createReview(input: CreateReviewInput) {
-  return prisma.review.create({ data: input });
+  return prisma.review.create({
+    data: {
+      authorName: input.authorName,
+      rating: input.rating,
+      comment: input.comment,
+    },
+  });
 }
 
 /**

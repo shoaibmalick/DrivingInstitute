@@ -8,8 +8,10 @@ import { THEME_PRESET_KEYS } from "@/config/theme.presets";
  */
 export const themePresetSchema = z.enum(THEME_PRESET_KEYS);
 
-export const setThemeSchema = z.object({
-  preset: themePresetSchema,
-});
+export const setThemeSchema = z
+  .object({
+    preset: themePresetSchema,
+  })
+  .strict();
 
 export type SetThemeInput = z.infer<typeof setThemeSchema>;

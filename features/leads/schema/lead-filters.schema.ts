@@ -4,7 +4,7 @@ import type { LeadFilters } from "@/server/services/leadService";
 
 export const leadStatusSchema = z.enum(LeadStatus);
 
-export const leadIdSchema = z.object({ leadId: z.string().min(1) });
+export const leadIdSchema = z.object({ leadId: z.string().min(1) }).strict();
 
 /**
  * Long enough for any real name or email address, short enough that a giant
