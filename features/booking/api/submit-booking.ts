@@ -1,11 +1,12 @@
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
+import { stripeCurrency } from "@/lib/money";
 import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/env";
 import { isFeatureEnabled } from "@/lib/features";
 import { formatDateTimeLong } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
-import { stripe, StripeNotConfiguredError } from "@/lib/stripe";
+import { requireStripe } from "@/lib/stripe";
 import { bookingService, BookingSlotNotFoundError } from "@/server/services/bookingService";
 import { settingsService } from "@/server/services/settingsService";
 import type { CreateBookingInput } from "../schema/booking.schema";
@@ -59,9 +60,10 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
     paymentSettings.timing === "UPFRONT";
 
   if (requiresUpfrontDeposit) {
-    if (!stripe) {
-      throw new StripeNotConfiguredError();
-    }
+    // Resolved before the booking row is written, so an unconfigured till
+    // fails the request outright rather than leaving a PENDING_PAYMENT
+    // booking holding a slot that no checkout will ever arrive for.
+    const stripe = await requireStripe();
 
     const booking = await bookingService.createBooking({ ...input, status: "PENDING_PAYMENT" });
     const checkoutSession = await stripe.checkout.sessions.create({
@@ -69,7 +71,10 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
       line_items: [
         {
           price_data: {
-            currency: "usd",
+            // Server-side config, never the request — see lib/money.ts and the
+            // note on siteConfig.business.currency. The old literal "usd"
+            // charged US dollars from every deployment, Ontario included.
+            currency: stripeCurrency(),
             product_data: { name: `${service.name} deposit — ${siteConfig.business.name}` },
             unit_amount: service.depositAmount!,
           },

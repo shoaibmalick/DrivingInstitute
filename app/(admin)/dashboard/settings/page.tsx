@@ -1,7 +1,12 @@
 import { Button } from "@/components/ui/button";
 import { imageCredits } from "@/config/content/image-credits";
 import { themePresetSummaries } from "@/config/theme.presets";
-import { getPaymentSettings, setPaymentTimingAction } from "@/features/booking";
+import {
+  diagnoseStripeConfig,
+  getPaymentSettings,
+  StripeSettingsForm,
+  setPaymentTimingAction,
+} from "@/features/booking";
 import { EmailSettingsForm, getEmailSettings } from "@/features/email-settings";
 import { getActiveThemePreset, ThemePicker } from "@/features/site-settings";
 import { listTeam, TeamEditor } from "@/features/team";
@@ -36,11 +41,15 @@ export default async function SettingsPage() {
 
   const paymentsEnabled = isFeatureEnabled("payments");
 
-  const [themePreset, team, emailSettings, paymentSettings] = await Promise.all([
+  const [themePreset, team, emailSettings, paymentSettings, stripeConfig] = await Promise.all([
     getActiveThemePreset(),
     listTeam(),
     getEmailSettings(),
     paymentsEnabled ? getPaymentSettings() : Promise.resolve(null),
+    // Same gate as the row above: a payments-off client never reads the
+    // settings table, and the JSX below can then branch on the data instead of
+    // asking the flag a second time.
+    paymentsEnabled ? diagnoseStripeConfig() : Promise.resolve(null),
   ]);
 
   async function saveTiming(formData: FormData) {
@@ -75,7 +84,7 @@ export default async function SettingsPage() {
       <EmailSettingsForm settings={emailSettings} />
 
       {paymentSettings && (
-        <section className="border-border flex flex-col gap-5 rounded-lg border p-5">
+        <section className="border-border flex flex-col gap-8 rounded-lg border p-5">
           <div>
             <h2 className="text-foreground text-lg font-medium">Payments</h2>
             <p className="text-muted-foreground mt-1 max-w-md text-sm">
@@ -84,6 +93,15 @@ export default async function SettingsPage() {
               set.
             </p>
           </div>
+          {stripeConfig && <StripeSettingsForm config={stripeConfig} />}
+
+          <div className="border-border border-t pt-6">
+            <h3 className="text-foreground font-medium">When customers pay</h3>
+            <p className="text-muted-foreground mt-1 max-w-md text-sm">
+              Applies to services with a deposit amount set.
+            </p>
+          </div>
+
           <form action={saveTiming} className="flex max-w-md flex-col gap-4">
             <label className="border-border flex items-start gap-3 rounded-lg border p-4 text-sm">
               <input

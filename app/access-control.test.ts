@@ -60,6 +60,7 @@ import {
   markBookingPaidAction,
   rescheduleBookingAction,
   setFollowUpWindowAction,
+  saveStripeCredentialsAction,
   setPaymentTimingAction,
 } from "@/features/booking";
 import { getComposeContextAction, sendAdminEmailAction } from "@/features/admin-email";
@@ -154,6 +155,7 @@ describe("admin-only Server Actions", () => {
     ["deleteReviewAction", async () => deleteReviewAction({})],
     ["saveTeamAction", async () => saveTeamAction({})],
     ["setThemePresetAction", async () => setThemePresetAction({})],
+    ["saveStripeCredentialsAction", async () => saveStripeCredentialsAction({ bogus: true })],
     ["saveEmailSettingsAction", async () => saveEmailSettingsAction({})],
     ["sendTestEmailAction", async () => sendTestEmailAction()],
     ["getComposeContextAction", async () => getComposeContextAction({})],

@@ -4,15 +4,21 @@ import { siteConfig } from "@/config/site.config";
 import { sendEmail } from "@/lib/email";
 import { formatDateTimeLong } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
-import { stripe } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
+import { resolveStripeWebhookSecret } from "@/lib/stripe-config";
 import { bookingService } from "@/server/services/bookingService";
 
 export async function POST(request: Request) {
+  const stripe = await getStripe();
   if (!stripe) {
     return NextResponse.json({ error: "Stripe is not configured." }, { status: 503 });
   }
 
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  // From the stored settings, falling back to the environment. Read here
+  // rather than passed in: this route runs before any session and must verify
+  // the signature before it trusts a single byte of the body, so it cannot
+  // look anything up using the payload.
+  const webhookSecret = await resolveStripeWebhookSecret();
   if (!webhookSecret) {
     return NextResponse.json(
       { error: "Stripe webhook secret is not configured." },

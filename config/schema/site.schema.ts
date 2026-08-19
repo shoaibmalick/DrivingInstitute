@@ -69,6 +69,26 @@ export const siteConfigSchema = z.object({
     // Vercel's region thinks it is. Defaulted so existing client configs keep
     // parsing when this is merged in from upstream.
     timezone: z.string().min(1).default("UTC"),
+    /**
+     * ISO 4217 currency this business charges in.
+     *
+     * A closed set rather than a free string: a typo here does not fail
+     * visibly, it just makes Stripe reject the charge at the till, and it
+     * makes every price on the site render in the wrong denomination.
+     *
+     * Defaults to CAD, which is a deliberate choice rather than a neutral
+     * one. Stripe's currency was previously the literal "usd" in
+     * submit-booking.ts, so every deployment charged US dollars — including
+     * two Ontario clients. Defaulting to CAD fixes both on merge instead of
+     * leaving them wrong until someone remembers. A business anywhere else
+     * sets this explicitly, and the onboarding checklist says so.
+     *
+     * This is read on the server and never from a request. The security
+     * review recorded the old literal as what stopped a client-supplied
+     * value reaching a PaymentIntent; making it configurable must not
+     * weaken that.
+     */
+    currency: z.enum(["CAD", "USD", "GBP", "EUR", "AUD", "NZD"]).default("CAD"),
   }),
   nav: z.array(navLinkSchema).min(1),
   seo: z.object({

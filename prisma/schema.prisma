@@ -229,6 +229,33 @@ enum PaymentTiming {
 model PaymentSettings {
   id     Int           @id @default(1)
   timing PaymentTiming @default(UPFRONT)
+
+  // Stripe credentials the business connects itself, rather than environment
+  // variables only the agency can set. Two reasons: a client may change Stripe
+  // accounts, and this kit is sold to other businesses who connect their own.
+  // Neither should need a redeploy.
+  //
+  // Every column here is nullable and the environment stays the fallback, so a
+  // deployment that has never opened the settings page behaves exactly as it
+  // did before this migration.
+
+  /// Ciphertext from lib/secret-box.ts. Never selected into anything that
+  /// reaches a browser — the settings page is sent a boolean saying a key
+  /// exists, not the key and not a masked prefix of it.
+  stripeSecretKey String?
+
+  /// Ciphertext, same rule. Read by the webhook route, which runs before any
+  /// session and must verify a signature before trusting the body.
+  stripeWebhookSecret String?
+
+  /// Not a secret — it is published to browsers by design — so it is stored in
+  /// the clear and may be shown back on the settings page.
+  stripePublishableKey String?
+
+  updatedAt DateTime @updatedAt @default(now())
+  // Denormalised, no FK to AdminUser, for the same reason BookingNote records
+  // authorship this way: it must survive the person leaving the business.
+  updatedByEmail String?
 }
 
 enum ThemePreset {

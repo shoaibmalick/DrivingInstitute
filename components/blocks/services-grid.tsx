@@ -1,3 +1,4 @@
+import { formatMajorUnits } from "@/lib/money";
 import Image from "next/image";
 
 import type { Service } from "@/config/schema/content.schema";
@@ -32,7 +33,11 @@ export function ServicesGrid({ services }: ServicesGridProps) {
               <div className="text-muted-foreground mt-4 flex items-center justify-between text-sm">
                 <span>{service.durationMinutes} min</span>
                 {service.priceFrom !== undefined && (
-                  <span>{service.priceFrom === 0 ? "Free" : `From $${service.priceFrom}`}</span>
+                  <span>
+                    {service.priceFrom === 0
+                      ? "Free"
+                      : `From ${formatMajorUnits(service.priceFrom)}`}
+                  </span>
                 )}
               </div>
             </div>

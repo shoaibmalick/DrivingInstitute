@@ -82,8 +82,13 @@ change and this shouldn't). `UPFRONT` creates the booking as `PENDING_PAYMENT`, 
 Stripe Checkout Session, and confirms via `app/api/webhooks/stripe/route.ts` on
 `checkout.session.completed` (idempotent — re-delivered events are safely a no-op).
 `AFTER_SERVICE` confirms the booking immediately with no Stripe involvement at booking
-time; staff mark it paid in person from `/dashboard/bookings`. `lib/stripe.ts::stripe` is
-`null` when `STRIPE_SECRET_KEY` is unset — unlike `lib/email.ts`, callers must treat that
+time; staff mark it paid in person from `/dashboard/bookings`. Stripe credentials are configured by the business at
+`/dashboard/settings` — encrypted on `PaymentSettings` via `lib/secret-box.ts`, resolved by
+`lib/stripe-config.ts` (the **second** sanctioned `lib/` → `server/services/` import), and
+falling back to the env vars so an un-updated deployment behaves as before. `lib/stripe.ts`
+exports `getStripe()`/`requireStripe()` rather than a module-level constant, because the key
+now comes from the database and cannot be read at import time. It resolves to
+`null` when no key is configured anywhere — unlike `lib/email.ts`, callers must treat that
 as a hard error (503) when a deposit is actually required, never silently skip payment
 collection. A `PENDING_PAYMENT` booking does NOT hold the slot's capacity (only
 `CONFIRMED` bookings count, see `bookingService.listAvailableSlots`) — a deliberate
@@ -633,7 +638,9 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
    `git remote set-url --push upstream DISABLED_use_the_template_repo_directly`
    (the second line stops a client's content being pushed into the template by accident).
    Set `config/site.config.ts`'s `business.timezone` — it defaults to UTC, which silently
-   shows every visitor the wrong appointment times.
+   shows every visitor the wrong appointment times. Set `business.currency` in the same
+   breath: it defaults to `CAD` because both existing clients are Ontario, so a business
+   anywhere else charges the wrong denomination until it is set.
 2. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
 3. Set that client's design tokens in `config/theme.config.ts`.
 4. Provision: Vercel project, Supabase project, Stripe account (client's own), Resend
