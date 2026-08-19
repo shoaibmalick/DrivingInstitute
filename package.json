@@ -65,6 +65,7 @@
     "vitest": "^4.1.10"
   },
   "overrides": {
-    "nodemailer": "^9.0.5"
+    "nodemailer": "^9.0.5",
+    "deepmerge-ts": "^8.0.1"
   }
 }

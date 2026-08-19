@@ -47,6 +47,15 @@ jobs:
 
       - run: npm ci
 
+      # A control, not a snapshot. `npm audit` returning 0 was true on the day
+      # of the security review; this is what keeps it true. --audit-level=high
+      # so that a Low advisory in a dev-only transitive dependency does not
+      # block a booking fix at 5pm, while anything genuinely dangerous does.
+      #
+      # This step failing is a signal to triage, not to add --force anywhere.
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
       - run: npm run format:check
 
       - run: npm run lint
