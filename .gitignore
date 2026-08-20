@@ -48,3 +48,6 @@ next-env.d.ts
 # claude code local state (worktrees are full checkouts — never commit them)
 .claude/settings.local.json
 .claude/worktrees/
+
+# Session handoff prompts — local working notes, never committed
+prompts/
