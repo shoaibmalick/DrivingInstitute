@@ -105,3 +105,49 @@ describe("serialiseJsonLd", () => {
     expect(JSON.parse(serialiseJsonLd(value))).toEqual(value);
   });
 });
+
+/**
+ * G12 — the rest of the script-context escape surface.
+ *
+ * The `<` case above is the control that actually matters: nothing else can
+ * terminate the element early, and a terminated element is where injected
+ * markup would begin. These cover the characters a `<script>` context cares
+ * about beyond that one.
+ *
+ * Built with fromCharCode rather than written literally, because U+2028 and
+ * U+2029 are invisible in an editor and a test nobody can read is a test
+ * nobody will maintain.
+ */
+const LS = String.fromCharCode(0x2028); // LINE SEPARATOR
+const PS = String.fromCharCode(0x2029); // PARAGRAPH SEPARATOR
+
+describe("serialiseJsonLd — full script-context escaping", () => {
+  /**
+   * Both are legal unescaped inside a JSON string but are JavaScript line
+   * terminators. They cannot break `application/ld+json`, which no browser
+   * executes as script, so this is hardening rather than a live hole. It costs
+   * nothing, and it stops the output silently becoming unsafe if this JSON is
+   * ever moved into a script that *is* executed.
+   */
+  it("escapes the JavaScript line terminators U+2028 and U+2029", () => {
+    const output = serialiseJsonLd({ name: `line${LS}break${PS}here` });
+
+    expect(output).not.toContain(LS);
+    expect(output).not.toContain(PS);
+    expect(output).toContain("\\u2028");
+    expect(output).toContain("\\u2029");
+  });
+
+  it("escapes > and & so no tag or entity survives intact", () => {
+    const output = serialiseJsonLd({ a: "a > b & c" });
+
+    expect(output).not.toContain(">");
+    expect(output).not.toContain("&");
+  });
+
+  it("survives a round trip with every escaped character present", () => {
+    const value = { "@type": "LocalBusiness", name: "A & B <Dental>", note: `x${LS}y${PS}z` };
+
+    expect(JSON.parse(serialiseJsonLd(value))).toEqual(value);
+  });
+});

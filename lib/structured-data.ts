@@ -63,13 +63,42 @@ export function buildLocalBusinessSchema(config: SiteConfig, siteUrl: string) {
 }
 
 /**
- * Serialise for embedding in a <script type="application/ld+json"> tag.
+ * The characters that cannot travel literally inside a script element.
  *
- * The escaping is not optional. JSON inside a script element ends at the first
+ * "<" is the one that matters: JSON inside a script element ends at the first
  * literal "</script>", so a config value containing one would close the tag
- * early and the remainder would be parsed as HTML. Escaping "<" removes the
- * possibility entirely rather than relying on nobody ever writing one.
+ * early and the remainder would be parsed as HTML. ">" and "&" are escaped
+ * alongside it because they cost nothing and remove the need to reason about
+ * what a lenient HTML parser does with a stray one.
+ *
+ * U+2028 and U+2029 earn their place for a different reason. They are valid
+ * inside a JSON string but *are* JavaScript line terminators, so a config
+ * value containing one yields a document JSON.parse accepts and a browser
+ * refuses to parse as script — the tag breaks rather than the page being
+ * attacked, but it breaks silently and only for the one visitor whose name
+ * happens to contain it.
+ *
+ * The two separators are built from char codes rather than written literally,
+ * because a literal one here would terminate whatever literal it sits inside —
+ * the exact hazard this neutralises, met one level up in our own source.
+ * Prettier also rewrites a unicode escape back into the raw character, so the
+ * escape has to live somewhere the formatter cannot reach it.
  */
+const LINE_SEPARATOR = String.fromCharCode(0x2028);
+const PARAGRAPH_SEPARATOR = String.fromCharCode(0x2029);
+
+const SCRIPT_UNSAFE: Record<string, string> = {
+  "<": "\\u003c",
+  ">": "\\u003e",
+  "&": "\\u0026",
+  [LINE_SEPARATOR]: "\\u2028",
+  [PARAGRAPH_SEPARATOR]: "\\u2029",
+};
+
+/** Built from a string, so the separators appear only as escape sequences. */
+const SCRIPT_UNSAFE_PATTERN = new RegExp("[<>&\\u2028\\u2029]", "g");
+
+/** Serialise for embedding in a <script type="application/ld+json"> tag. */
 export function serialiseJsonLd(data: unknown): string {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
+  return JSON.stringify(data).replace(SCRIPT_UNSAFE_PATTERN, (char) => SCRIPT_UNSAFE[char] ?? char);
 }
