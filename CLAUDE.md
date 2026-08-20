@@ -526,6 +526,16 @@ drifted somewhere they should not have.
 repo, and pass `-- --fetch` unless you know the remote-tracking ref is current; a stale
 `upstream/master` silently answers a question about last week.
 
+**CI runs it on every push**, as the `drift` job in `ci.yml` — so the local command is now
+a way to see a failure early rather than the only thing standing between a stranded fix
+and the next client. The job lives in the template's workflow and merges down, keeping
+`ci.yml` byte-identical across every repo, and self-skips on the template, which has
+nothing upstream of it. It authenticates with a read-only deploy key on the template
+(`TEMPLATE_DEPLOY_KEY`, one per client) because `GITHUB_TOKEN` only ever reaches the
+repository running the workflow; step 2 of the onboarding checklist creates it. When that
+secret is missing the job fails rather than skips — a check that quietly passes when it
+could not run is worse than none, which is the same reasoning as everything else here.
+
 **Why it compares content rather than history.** The intuitive check is "has this client
 merged upstream" — and it does not work. When this was written both clients reported zero
 unmerged upstream commits while `lib/structured-data.ts` carried a hardening fix in one of
@@ -677,15 +687,32 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
    shows every visitor the wrong appointment times. Set `business.currency` in the same
    breath: it defaults to `CAD` because both existing clients are Ontario, so a business
    anywhere else charges the wrong denomination until it is set.
-2. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
-3. Set that client's design tokens in `config/theme.config.ts`.
-4. Provision: Vercel project, Supabase project, Stripe account (client's own), Resend
+2. Give the new repo a read-only deploy key on the template, or its first CI run fails.
+   The `drift` job in `ci.yml` reads `upstream/master`, and `GITHUB_TOKEN` cannot: it is
+   scoped to the repository running the workflow. Generate a keypair, register the public
+   half on the template, and store the private half as the client's secret:
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "drift-check: <client> (read-only)" -f /tmp/<client>
+   gh repo deploy-key add /tmp/<client>.pub --repo shoaibmalick/website-starter-kit \
+     --title "drift-check: <client> (read-only)"
+   gh secret set TEMPLATE_DEPLOY_KEY --repo shoaibmalick/<client> < /tmp/<client>
+   rm /tmp/<client> /tmp/<client>.pub
+   ```
+
+   One key per client, so any single client's access can be revoked without touching the
+   others. The job fails rather than skips when the secret is absent — deliberately, since
+   a drift check that quietly passes when it could not run is worse than none.
+
+3. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
+4. Set that client's design tokens in `config/theme.config.ts`.
+5. Provision: Vercel project, Supabase project, Stripe account (client's own), Resend
    domain, UploadThing app. Populate env vars, including a freshly generated
    `AUTH_SECRET` (never reuse one across clients) and a real admin email/password (set
    directly in the database for that client — don't rely on the dev-only seed defaults).
-5. `npx prisma migrate deploy && npx prisma db seed`.
-6. Deploy, verify Lighthouse a11y ≥ 95 and mobile responsiveness on the live site.
-7. Confirm `/dashboard` is unreachable without logging in, and that the real admin
+6. `npx prisma migrate deploy && npx prisma db seed`.
+7. Deploy, verify Lighthouse a11y ≥ 95 and mobile responsiveness on the live site.
+8. Confirm `/dashboard` is unreachable without logging in, and that the real admin
    credentials (not the dev seed defaults) work.
 
 ## Never Do
