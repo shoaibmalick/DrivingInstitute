@@ -200,6 +200,11 @@ function git(repoRoot: string, args: string[]): string {
     cwd: repoRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
+    // Capture stderr rather than inheriting it. The ref-resolution failure is
+    // an expected path — running this where there is no `upstream` — and git's
+    // own "ambiguous argument" spew buries the message that tells you what to
+    // do about it.
+    stdio: ["ignore", "pipe", "pipe"],
   });
 }
 
