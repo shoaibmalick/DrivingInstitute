@@ -518,6 +518,40 @@ Resolve those toward the client (`git checkout --ours <file>`), and resolve anyt
 behavioural toward upstream. If a behavioural conflict appears, stop — the two repos have
 drifted somewhere they should not have.
 
+### Detecting drift that no merge will show you
+
+`npm run check:drift` compares a client's behavioural surface — `lib/`,
+`server/services/`, `auth.ts`, `proxy.ts` and `.github/workflows/ci.yml` — against
+`upstream/master`, and exits non-zero on anything unexplained. Run it from the client
+repo, and pass `-- --fetch` unless you know the remote-tracking ref is current; a stale
+`upstream/master` silently answers a question about last week.
+
+**Why it compares content rather than history.** The intuitive check is "has this client
+merged upstream" — and it does not work. When this was written both clients reported zero
+unmerged upstream commits while `lib/structured-data.ts` carried a hardening fix in one of
+them and nowhere else. Ancestry only ever detects a client running _behind_ the template.
+The failure that has actually happened four times is the opposite: a fix written in a
+client, never brought up, invisible to every merge because the client is ahead.
+
+**Why it normalizes before comparing.** A raw byte-diff of the dental client against the
+template flags 18 files, 17 of which differ only in client vocabulary inside comments and
+test fixtures — "business" became "practice", "customer" became "patient". A report that
+is 94% false positives is one nobody reads by the second week. Stripping comments and
+collapsing string literals leaves 4. The trade is explicit and stated in the script: a
+change to _only_ a comment or _only_ a string is invisible to this check. Prose is
+expected to diverge between these repos; behaviour is not.
+
+Findings come in three kinds. `DIVERGED` and `MISSING` fail. `EXTRA` — a file the client
+has and the template lacks — never does, because that is the normal case: Golden Fork has
+`menuService.ts` because restaurants have menus.
+
+Genuine, permanent divergence goes in a per-client `drift-allow.json` (a JSON array of
+`{path, reason}`); **the reason is mandatory and is the entire point of the entry**, since
+nothing else distinguishes a considered exemption from one added to turn the build green.
+Its granularity is the file, which is its main limitation: when one file holds both a
+legitimate client difference and a stranded fix, an entry hides the second along with the
+first. Prefer backfilling the template over adding an entry.
+
 ## Folder Structure
 
 ```
@@ -612,6 +646,8 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
 - `npm run format` / `npm run format:check`
 - `npm run db:migrate` / `npm run db:seed` / `npm run db:studio`
 - `npm test` / `npm run test:watch` / `npm run test:db:setup` — see Testing below
+- `npm run check:drift` — behavioural drift vs the template; run from a client repo
+  (add `-- --fetch` to refresh `upstream/master` first — a stale ref reports the wrong answer)
 
 ## Feature-Addition Checklist
 
