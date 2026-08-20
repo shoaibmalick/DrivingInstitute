@@ -12,6 +12,56 @@ on:
     branches: [main, master]
 
 jobs:
+  # Behavioural drift between this repo and the template it was cloned from.
+  #
+  # Its own job rather than a step in `verify`, for two reasons. It needs no
+  # database, no `npm ci` and no build — check-drift.ts imports only node
+  # builtins — so it answers in seconds instead of waiting behind the suite.
+  # And when it fails it should read as its own thing, not as "the tests broke".
+  #
+  # Lives in the template and merges down, so ci.yml stays byte-identical across
+  # every repo. A gate that exists in one clone and not another is the exact
+  # failure this whole check was written for: it silently lowers the standard for
+  # every client cloned afterwards, and each repo still looks green on its own.
+  drift:
+    runs-on: ubuntu-latest
+    # The template is the thing being compared against; there is nothing
+    # upstream of it. Skipped rather than deleted so the job stays shared.
+    if: github.repository != 'shoaibmalick/website-starter-kit'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # A read-only deploy key on the template, one per client so either can be
+      # revoked alone. GITHUB_TOKEN cannot be used here: it is scoped to the
+      # repository running the workflow, and the whole point is to read another.
+      - name: Fetch the template
+        env:
+          TEMPLATE_DEPLOY_KEY: ${{ secrets.TEMPLATE_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TEMPLATE_DEPLOY_KEY:-}" ]; then
+            echo "::error::TEMPLATE_DEPLOY_KEY is not set. Add a read-only deploy key for" \
+                 "shoaibmalick/website-starter-kit and store its private half as this" \
+                 "repo's TEMPLATE_DEPLOY_KEY secret. This step fails rather than skips:" \
+                 "a drift check that quietly passes when it cannot run is worse than none."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$TEMPLATE_DEPLOY_KEY" > ~/.ssh/template_key
+          chmod 600 ~/.ssh/template_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git remote add upstream git@github.com:shoaibmalick/website-starter-kit.git
+          # Explicit refspec: `git fetch <remote> <branch>` only updates
+          # FETCH_HEAD reliably, and check-drift.ts resolves `upstream/master`.
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/template_key -o IdentitiesOnly=yes" \
+            git fetch --depth=1 upstream +refs/heads/master:refs/remotes/upstream/master
+
+      - run: npm run check:drift
+
   verify:
     runs-on: ubuntu-latest
     # lib/env.ts validates at import time and `next build` evaluates it, so the
