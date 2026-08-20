@@ -1,3 +1,4 @@
+import { assertNoPlaceholders } from "./placeholder-guard";
 import type { SiteConfig } from "@/config/schema/site.schema";
 
 /**
@@ -38,6 +39,26 @@ export function buildLocalBusinessSchema(config: SiteConfig, siteUrl: string) {
       opens: entry.opens,
       closes: entry.closes,
     }));
+
+  /**
+   * The surface that motivated spec 11.
+   *
+   * A placeholder rendered on a page is embarrassing; a placeholder inside this
+   * object is a fake business published to search engines, which outlives the
+   * fix and is not something an apology undoes. Checked here rather than only
+   * at build time so it holds for values that arrive from the environment.
+   */
+  assertNoPlaceholders(
+    {
+      "business.name": business.name,
+      "business.phone": business.phone,
+      "business.email": business.email,
+      "business.address.street": business.address.street,
+      "business.address.city": business.address.city,
+      "business.address.zip": business.address.zip,
+    },
+    "config/site.config.ts",
+  );
 
   return {
     "@context": "https://schema.org",

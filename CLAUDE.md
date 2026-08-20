@@ -705,6 +705,14 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
    a drift check that quietly passes when it could not run is worse than none.
 
 3. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
+   Use the `REPLACE_WITH_*` sentinels from `lib/placeholder-guard.ts` for any business fact
+   you do not have yet — phone, address, hours — rather than inventing a plausible one or
+   typing `(000)-000-0000`. Both of those read as placeholders to a person and as ordinary
+   content to a machine, which is how a sibling repo kept a fake address in its
+   `LocalBusiness` JSON-LD for weeks. Then call `assertNoPlaceholders` at the bottom of that
+   client's `site.config.ts` — the guard ships with the kit but each repo arms it, because
+   which facts are required is a per-client decision. A build pointed at a real hostname then
+   refuses to compile until they are filled in.
 4. Set that client's design tokens in `config/theme.config.ts`.
 5. Provision: Vercel project, Supabase project, Stripe account (client's own), Resend
    domain, UploadThing app. Populate env vars, including a freshly generated
