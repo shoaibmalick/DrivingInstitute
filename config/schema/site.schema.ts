@@ -22,6 +22,16 @@ export type BusinessHours = z.infer<typeof businessHoursSchema>;
 export const siteConfigSchema = z.object({
   business: z.object({
     name: z.string().min(1),
+    /**
+     * The registered company name, where it differs from the trading name.
+     *
+     * Optional, because most clients have only one and repeating it would be
+     * noise. Where they differ, the trading name is what appears on the page
+     * and this one goes in the JSON-LD's `legalName` — the field a search
+     * engine reconciles against a business registry, which is why guessing it
+     * from the trading name would be worse than omitting it.
+     */
+    legalName: z.string().min(1).optional(),
     tagline: z.string().min(1),
     description: z.string().min(1),
     phone: z.string().min(1),

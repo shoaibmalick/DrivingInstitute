@@ -64,6 +64,11 @@ export function buildLocalBusinessSchema(config: SiteConfig, siteUrl: string) {
     "@context": "https://schema.org",
     "@type": business.schemaType,
     name: business.name,
+    // Omitted entirely when a client has not set one, rather than defaulted to
+    // `name`. schema.org's legalName means the registered entity, and filling
+    // it with a trading name states something we do not know to be true to the
+    // one consumer that checks it against a register.
+    ...(business.legalName ? { legalName: business.legalName } : {}),
     description: business.description,
     url: siteUrl,
     telephone: business.phone,
