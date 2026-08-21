@@ -62,14 +62,32 @@ export class PlaceholderInProductionError extends Error {
  * for the sentinel half — but a required field that is blank is just as unfit
  * to publish as one that still says REPLACE_WITH, and blank is the shape an
  * unset environment variable takes.
+ *
+ * `provisional` covers the case a sentinel structurally cannot. A sentinel is
+ * only present where somebody was disciplined enough to leave one, and the
+ * moment real content starts arriving that stops being true: an intake sheet
+ * comes back with a street, a city and a postal code that are all invented,
+ * none of which say REPLACE_WITH, because a person filling in a form writes
+ * something that looks like an answer. Those values are indistinguishable from
+ * real ones by inspection, so the caller — which knows which of its own values
+ * are still unverified — names them instead.
+ *
+ * Still exact, still whole-value, and deliberately not a substring match: a
+ * restaurant genuinely called Dream City Bistro must not be undeployable
+ * because a placeholder city was once called Dream City.
  */
-export function isPlaceholder(value: unknown): boolean {
+export function isPlaceholder(value: unknown, provisional: Iterable<string> = []): boolean {
   if (value === null || value === undefined) return true;
   if (typeof value !== "string") return false;
 
   const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.includes(PLACEHOLDER_PREFIX)) return true;
 
-  return trimmed.length === 0 || trimmed.includes(PLACEHOLDER_PREFIX);
+  for (const candidate of provisional) {
+    if (candidate.trim() === trimmed) return true;
+  }
+
+  return false;
 }
 
 /**
@@ -117,12 +135,26 @@ function isPublicDeploy(): boolean {
  * placeholder arriving from an environment variable in production is caught
  * exactly like a committed one. Nothing in this signature lets a caller hand it
  * the source file instead of what the app will actually render.
+ *
+ * `provisional` is optional, and omitting it behaves exactly as this function
+ * always has — a client repo that has not adopted it is not silently given new
+ * behaviour by a template merge. See `isPlaceholder` for what it is for; the
+ * values themselves belong in the client's own config, never here, because they
+ * are that one business's facts.
  */
-export function assertNoPlaceholders(fields: Record<string, unknown>, source: string): void {
+export function assertNoPlaceholders(
+  fields: Record<string, unknown>,
+  source: string,
+  provisional: Iterable<string> = [],
+): void {
   if (!isPublicDeploy()) return;
 
+  // Materialised once: `provisional` may be any iterable, and a generator would
+  // be exhausted by the first field and silently pass every field after it.
+  const unverified = [...provisional];
+
   const offending = Object.entries(fields)
-    .filter(([, value]) => isPlaceholder(value))
+    .filter(([, value]) => isPlaceholder(value, unverified))
     .map(([field]) => field);
 
   if (offending.length > 0) throw new PlaceholderInProductionError(offending, source);

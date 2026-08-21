@@ -189,3 +189,88 @@ describe("which builds are enforced", () => {
     );
   });
 });
+
+/**
+ * The second half of the problem, and the one that actually reached a repo.
+ *
+ * A sentinel is only found where somebody was disciplined enough to leave one.
+ * Golden Fork's intake sheet came back with a street address, a city, a
+ * province code and a postal code that are all fictional — and none of them say
+ * REPLACE_WITH, because a person filling in a form writes something that looks
+ * like an answer. The sentinel check passes them and the site publishes a
+ * fictional business to search engines, which is the exact failure spec 11
+ * exists to prevent.
+ *
+ * So a caller may additionally name values it knows are provisional. Exact
+ * strings, still no heuristic — the caller knows which of its own values are
+ * unverified, and asking it is reliable in a way that guessing is not.
+ */
+describe("provisional values", () => {
+  const PROVISIONAL = ["742 Evergreen Terrace", "Dream City"];
+
+  it("counts a named provisional value as a placeholder", () => {
+    expect(isPlaceholder("742 Evergreen Terrace", PROVISIONAL)).toBe(true);
+    expect(isPlaceholder("Dream City", PROVISIONAL)).toBe(true);
+  });
+
+  it("leaves everything else alone", () => {
+    expect(isPlaceholder("14 Duncan Street", PROVISIONAL)).toBe(false);
+    expect(isPlaceholder("Toronto", PROVISIONAL)).toBe(false);
+  });
+
+  /**
+   * Trimmed on both sides, like the sentinel check — a trailing space in a
+   * config file must not be what decides whether a fake address ships.
+   */
+  it("ignores surrounding whitespace", () => {
+    expect(isPlaceholder("  Dream City  ", PROVISIONAL)).toBe(true);
+  });
+
+  /**
+   * Case-sensitive and whole-value. "Dream City Bistro" is a plausible real
+   * business name, and a substring match would refuse to deploy it forever.
+   */
+  it("matches the whole value, not a substring of it", () => {
+    expect(isPlaceholder("Dream City Bistro", PROVISIONAL)).toBe(false);
+  });
+
+  it("still lets a build reach localhost, so the site stays reviewable", () => {
+    setNodeEnv("production");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+
+    expect(() =>
+      assertNoPlaceholders(
+        { "business.address.street": "742 Evergreen Terrace" },
+        "config/site.config.ts",
+        PROVISIONAL,
+      ),
+    ).not.toThrow();
+  });
+
+  it("refuses a public deploy carrying one, and names the field", () => {
+    setPublicDeploy();
+
+    expect(() =>
+      assertNoPlaceholders(
+        { "business.address.street": "742 Evergreen Terrace" },
+        "config/site.config.ts",
+        PROVISIONAL,
+      ),
+    ).toThrow(/business\.address\.street/);
+  });
+
+  /**
+   * Omitting the argument must behave exactly as before, or merging this into a
+   * client repo that has not adopted it changes that repo's behaviour silently.
+   */
+  it("changes nothing when no provisional values are given", () => {
+    setPublicDeploy();
+
+    expect(() =>
+      assertNoPlaceholders(
+        { "business.address.street": "742 Evergreen Terrace" },
+        "config/site.config.ts",
+      ),
+    ).not.toThrow();
+  });
+});
