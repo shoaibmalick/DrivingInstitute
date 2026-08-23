@@ -55,6 +55,35 @@ export function formatDate(date: Date, timeZone: string = siteConfig.business.ti
 }
 
 /**
+ * A calendar date that is a date, not an instant.
+ *
+ * `formatDate` pins to the business timezone, which is right for anything that
+ * happened at a moment — a lead arrived, a review was left. It is wrong for a
+ * date somebody picked out of a date input, and wrong in a way that is easy to
+ * ship and hard to spot.
+ *
+ * A `<input type="date">` submits "2026-12-18" with no zone. Stored as UTC
+ * midnight and then read back in Toronto, that is 7pm on the 17th, so it
+ * formats as **December 17** — the customer picks a date and the business
+ * reads the day before it. Found on a catering enquiry, where the consequence
+ * is a kitchen cooking for a hundred and twenty people on the wrong day.
+ *
+ * So: format in UTC, matching how it was stored. Nothing is being converted,
+ * because there was never a time to convert.
+ *
+ * Use this whenever the column holds a day rather than a moment. Use
+ * `formatDate` for the rest.
+ */
+export function formatDateOnly(date: Date): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+/**
  * Longer form for emails, where there is room and no ambiguity is welcome.
  * Includes the zone name so a customer reading it elsewhere can tell which
  * clock the time refers to.
