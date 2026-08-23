@@ -714,10 +714,43 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
    which facts are required is a per-client decision. A build pointed at a real hostname then
    refuses to compile until they are filled in.
 4. Set that client's design tokens in `config/theme.config.ts`.
-5. Provision: Vercel project, Supabase project, Stripe account (client's own), Resend
-   domain, UploadThing app. Populate env vars, including a freshly generated
+5. Provision: Vercel project, a Postgres host (Supabase or Neon), Stripe account (the
+   client's own), UploadThing app. Populate env vars, including a freshly generated
    `AUTH_SECRET` (never reuse one across clients) and a real admin email/password (set
    directly in the database for that client — don't rely on the dev-only seed defaults).
+
+   **A `NEXT_PUBLIC_*` variable cannot be Sensitive**, and this is worth reading before the
+   first deploy rather than after it. Vercel refuses secret visibility on any name carrying
+   a framework public prefix — those are inlined into the client bundle, so a "secret" one
+   would be a lie — while `vercel env add` defaults to sensitive and fails with
+   `invalid_visibility`. Pass `--no-sensitive`. The trap is bulk-importing a `.env`, which
+   marks every row sensitive at once: the variables then plainly _exist_ in the dashboard
+   while the build insists they are missing, and `lib/env.ts` throws `DATABASE_URL is
+required` about a value you are looking at. Two production builds were lost to this on
+   Golden Fork before anyone thought to read the visibility column, because the error names
+   the variable and says nothing about why it could not be read.
+
+   Set `NEXT_PUBLIC_SITE_URL` to the alias Vercel **actually assigns**, never the one you
+   expect. A taken project name silently gets a random suffix: `golden-fork.vercel.app`
+   already belonged to an unrelated restaurant, so the alias came back as
+   `golden-fork-dun.vercel.app`. That value drives canonical URLs, the sitemap and the
+   `Restaurant`/`LocalBusiness` JSON-LD, so guessing it publishes wrong canonicals to search
+   engines. Deploy once, read the alias off the output, set the variable, redeploy.
+
+   **Mail: only reach for Resend if the client owns a domain.** Resend will not deliver to
+   arbitrary recipients until a sending domain is verified, so for a client living on a
+   `.vercel.app` address it is not the slower option, it is an impossible one — which is why
+   this step no longer lists a Resend domain as something to provision. The `SMTP` provider
+   at `/dashboard/settings` is the answer: the business's own Gmail plus a Google App
+   Password (which requires 2-Step Verification to be switched on first) sends real mail
+   today, over `smtp.gmail.com:465` secure, with no domain and no redeploy. Two behaviours
+   will otherwise be reported as bugs. Gmail **rewrites the From header** to the
+   authenticated account, so a From on a domain the client does not own is replaced
+   silently and the fix is to set From to the Gmail address itself with the business name as
+   the display name. And the cap is roughly 500 messages a day — far above a small
+   restaurant, well below a mailing list. Moving to Resend once a domain exists is a
+   dropdown on that same form, not a code change.
+
 6. `npx prisma migrate deploy && npx prisma db seed`.
 7. Deploy, verify Lighthouse a11y ≥ 95 and mobile responsiveness on the live site.
 8. Confirm `/dashboard` is unreachable without logging in, and that the real admin
