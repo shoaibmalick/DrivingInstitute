@@ -85,6 +85,26 @@ export function isFormattedPhone(value: string): boolean {
  * the form always submits the field, so the emptiness has to be dealt with
  * before the shape is checked.
  */
+/**
+ * The same format, required.
+ *
+ * A separate export rather than a flag on `optionalPhoneSchema`, because the
+ * two genuinely differ in what an empty box means: there it normalises to
+ * `undefined`, here it is the error. A flag would make one schema answer two
+ * questions and force every caller to read which.
+ *
+ * Most forms should keep the optional one — a phone number is a barrier, and
+ * asking for one to send a message costs more submissions than it gains. Reach
+ * for this only where the business genuinely cannot act without it: the case
+ * that prompted it was a restaurant taking catering enquiries for hundreds of
+ * guests, which nobody confirms by email.
+ */
+export const requiredPhoneSchema = z
+  .string({ error: "We need a number to call you on" })
+  .trim()
+  .min(1, "We need a number to call you on")
+  .regex(PHONE_PATTERN, `Use the format ${PHONE_FORMAT}`);
+
 export const optionalPhoneSchema = z
   .string()
   .optional()

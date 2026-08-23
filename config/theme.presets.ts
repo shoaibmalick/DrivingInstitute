@@ -23,8 +23,16 @@ import { themeConfig } from "./theme.config";
 export const THEME_PRESET_KEYS = ["BRAND", "MIDNIGHT", "HARBOUR"] as const;
 export type ThemePresetKey = (typeof THEME_PRESET_KEYS)[number];
 
-function palette(name: string, colors: ThemeConfig["colors"]): ThemeConfig {
-  return themeConfigSchema.parse({ ...themeConfig, name, colors });
+function palette(
+  name: string,
+  colors: ThemeConfig["colors"],
+  colorScheme: ThemeConfig["colorScheme"] = "dark",
+): ThemeConfig {
+  // colorScheme travels with the palette rather than with the brand, because
+  // it describes the palette. Midnight is dark and Harbour is light, and a
+  // client switching between them must not be left with a date picker that
+  // renders white on white.
+  return themeConfigSchema.parse({ ...themeConfig, name, colors, colorScheme });
 }
 
 /*
@@ -119,7 +127,7 @@ const HARBOUR: ThemeConfig["colors"] = {
 export const themePresets: Record<ThemePresetKey, ThemeConfig> = {
   BRAND: themeConfig,
   MIDNIGHT: palette("Midnight", MIDNIGHT),
-  HARBOUR: palette("Harbour", HARBOUR),
+  HARBOUR: palette("Harbour", HARBOUR, "light"),
 };
 
 /** One preset, reduced to what the picker needs to render a labelled row. */

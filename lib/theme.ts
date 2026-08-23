@@ -44,5 +44,9 @@ export function themeConfigToCssVars(theme: ThemeConfig): CSSProperties {
     "--ink-muted": colors.inkMuted,
 
     "--radius": theme.radius,
+    // Not a custom property — `color-scheme` is a real CSS property, and
+    // setting it on <html> is what makes the browser paint its own widgets
+    // (date pickers, selects, scrollbars) to match. See the schema comment.
+    colorScheme: theme.colorScheme,
   } as CSSProperties;
 }

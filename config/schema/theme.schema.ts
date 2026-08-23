@@ -53,6 +53,20 @@ export const themeConfigSchema = z.object({
     inkMuted: z.string().min(1).default("oklch(0.708 0 0)"),
   }),
   radius: z.string().min(1),
+  /**
+   * Which way the browser should render the controls it draws itself.
+   *
+   * Not decoration. Native widgets — a date input's calendar button and its
+   * popup, select dropdowns, scrollbars — are painted by the browser from
+   * `color-scheme`, and no stylesheet reaches inside them. A dark palette left
+   * at the default gets a dark calendar icon on a dark field, invisible, and a
+   * blazing white calendar when it opens.
+   *
+   * A token rather than a value inferred from the background, because a client
+   * can switch preset at /dashboard/settings: it has to travel with the
+   * palette, not with the brand.
+   */
+  colorScheme: z.enum(["light", "dark"]).default("light"),
   // next/font/google requires a static import per font (see app/layout.tsx),
   // so this is a closed enum of the fonts actually imported there, not an
   // arbitrary Google Font name.
