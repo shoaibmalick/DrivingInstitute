@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LessonPackages } from "@/components/blocks/lesson-packages";
-import { LicencePath } from "@/components/blocks/licence-path";
 import { Reveal } from "@/components/motion/reveal";
 import { CARD_SURFACE } from "@/components/ui/card-surface";
 import { Section, SectionHeading } from "@/components/blocks/section";
@@ -142,10 +141,6 @@ export default function CoursesPage() {
         <Link href="/book" className={`${buttonVariants()} mt-6`}>
           Get in touch
         </Link>
-      </Section>
-
-      <Section tone="plain">
-        <LicencePath />
       </Section>
     </main>
   );
