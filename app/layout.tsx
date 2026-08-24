@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Chatbot } from "@/components/blocks/chatbot";
+import { MobileActionBar } from "@/components/blocks/mobile-action-bar";
 import { SiteFooter } from "@/components/blocks/site-footer";
 import { SiteHeader } from "@/components/blocks/site-header";
 import { siteConfig } from "@/config/site.config";
@@ -87,7 +88,15 @@ export default async function RootLayout({
         } as CSSProperties
       }
     >
-      <body className="flex min-h-full flex-col">
+      {/*
+        `pb-14 sm:pb-0` pays for MobileActionBar, which is `fixed` and therefore
+        out of flow. Without it the bar sits on top of the last rows of the
+        footer on a phone — which is exactly what the Golden Fork build does,
+        and is the reason this line exists rather than being an oversight
+        corrected later. Keyed to the same `sm` breakpoint that hides the bar,
+        and to its `min-h-14` rows.
+      */}
+      <body className="flex min-h-full flex-col pb-14 sm:pb-0">
         {/* Tells search engines this is a real business at a real address with
             real hours, rather than leaving them to infer it from prose. Built
             from the same config the page renders, so the two cannot disagree. */}
@@ -111,6 +120,7 @@ export default async function RootLayout({
         <SiteHeader business={siteConfig.business} nav={siteConfig.nav} />
         {children}
         <SiteFooter business={siteConfig.business} />
+        <MobileActionBar />
         <Chatbot />
       </body>
     </html>

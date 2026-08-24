@@ -51,3 +51,23 @@ next-env.d.ts
 
 # Session handoff prompts — local working notes, never committed
 prompts/
+
+# Raw image uploads, staged for review rather than committed.
+#
+# public/_raw_uploads/ holds what the client sent, at original names and sizes. Four
+# of the five are unusable and are documented in config/site.config.ts: UK
+# licence plates, a right-hand-drive car in Hong Kong, a third-party trademark
+# implying affiliation, and a baked-in "Est. 2005" that contradicts the
+# thirty-years claim. Committing ~2.9 MB of assets that must not ship would put
+# them in the history permanently.
+#
+# The one usable photograph has been optimised and moved to
+# public/images/hero/, which IS tracked. Delete this directory once the
+# replacements arrive.
+#
+# Note the name: it is deliberately NOT "public/Images/". Windows is
+# case-insensitive, so an "Images" directory and an "images" directory are the
+# same directory locally — but Vercel's filesystem is case-sensitive, so a
+# config pointing at /images/ while the folder is /Images/ builds clean here and
+# 404s in production. That happened once already.
+public/_raw_uploads/

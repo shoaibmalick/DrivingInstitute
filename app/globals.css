@@ -127,3 +127,33 @@
     @apply font-sans;
   }
 }
+
+/**
+ * Reduced motion: the scroll reveals must never hide content.
+ *
+ * `Reveal` already branches on `useReducedMotion()`, and that branch alone is
+ * not enough. The hook reports `false` on the first client render, so on a
+ * reduced-motion machine the animated branch mounts first and motion writes
+ * `opacity: 0; transform: translateY(16px)` straight onto the node —
+ * imperatively, not through React's style prop. Whatever React does afterwards,
+ * those inline styles are the ones in effect, and a visitor who has asked for
+ * less animation is left looking at a page whose content never appears.
+ *
+ * That is the worst possible failure for this feature: it hides content from
+ * exactly the people who opted out of movement, and it is invisible in every
+ * ordinary check because the page looks perfect with motion enabled.
+ *
+ * `!important` because inline styles outrank everything else. It is the correct
+ * tool here rather than a smell: the whole point is to overrule what the
+ * animation library wrote.
+ *
+ * `transition: none` as well, so nothing eases into place — reduced motion
+ * means the finished state immediately, not a faster animation.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

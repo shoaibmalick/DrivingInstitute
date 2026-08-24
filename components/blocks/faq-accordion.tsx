@@ -1,3 +1,4 @@
+import { Reveal } from "@/components/motion/reveal";
 import { answeredFaqItems, type FaqItem } from "@/config/content/faq";
 
 /**
@@ -39,31 +40,43 @@ export function FaqAccordion() {
 
   return (
     <div className="flex flex-col gap-12">
-      {grouped.map((group) => (
-        <div key={group.category}>
-          <h2 className="text-foreground text-2xl font-semibold tracking-tight">
-            {GROUP_LABEL[group.category]}
-          </h2>
-          <div className="mt-5 flex flex-col gap-3">
-            {group.items.map((item) => (
-              <details
-                key={item.question}
-                className="border-border bg-card group rounded-xl border px-5 py-4"
-              >
-                <summary className="text-foreground flex cursor-pointer items-center justify-between gap-4 text-base font-medium marker:content-none">
-                  {item.question}
-                  <span
-                    aria-hidden
-                    className="text-muted-foreground shrink-0 transition-transform group-open:rotate-45"
-                  >
-                    +
-                  </span>
-                </summary>
-                <p className="text-muted-foreground mt-3 text-sm leading-relaxed">{item.answer}</p>
-              </details>
-            ))}
+      {grouped.map((group, groupIndex) => (
+        <Reveal key={group.category} delay={groupIndex * 0.06}>
+          <div>
+            <h2 className="text-foreground text-2xl font-semibold tracking-tight">
+              {GROUP_LABEL[group.category]}
+            </h2>
+            <div className="mt-5 flex flex-col gap-3">
+              {group.items.map((item) => (
+                <details
+                  key={item.question}
+                  /*
+                    `open:` styling marks the expanded row rather than relying on
+                    the little + rotating — on a list of eight questions the
+                    icon alone is easy to lose track of. `has-[summary:focus-visible]`
+                    puts the focus ring on the whole row, because the summary is
+                    the full-width hit area and a ring around the text alone
+                    reads as a different, smaller target than the one that works.
+                  */
+                  className="border-border bg-card group hover:border-primary/45 open:border-primary/40 open:bg-secondary/40 has-[summary:focus-visible]:ring-ring/50 rounded-xl border px-5 py-4 transition-colors duration-200 has-[summary:focus-visible]:ring-3"
+                >
+                  <summary className="text-foreground flex cursor-pointer items-center justify-between gap-4 text-base font-medium marker:content-none focus-visible:outline-none">
+                    {item.question}
+                    <span
+                      aria-hidden
+                      className="text-muted-foreground group-hover:text-primary shrink-0 transition-transform duration-200 group-open:rotate-45"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+                    {item.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
           </div>
-        </div>
+        </Reveal>
       ))}
     </div>
   );

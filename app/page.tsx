@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { HeroDriving } from "@/components/blocks/hero-driving";
+import { Reveal } from "@/components/motion/reveal";
+import { CARD_SURFACE } from "@/components/ui/card-surface";
 import { LicencePath } from "@/components/blocks/licence-path";
 import { PackagesTable } from "@/components/blocks/packages-table";
 import { Section, SectionHeading } from "@/components/blocks/section";
@@ -61,11 +63,13 @@ export default function Home() {
           title="Three things a BDE course gets you"
         />
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {CLAIMS.map((claim) => (
-            <li key={claim.title} className="border-border bg-card rounded-xl border p-6">
-              <h3 className="text-foreground text-lg font-semibold">{claim.title}</h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{claim.body}</p>
-            </li>
+          {CLAIMS.map((claim, index) => (
+            <Reveal key={claim.title} delay={index * 0.08} className="h-full">
+              <li className={`${CARD_SURFACE} h-full p-6`}>
+                <h3 className="text-foreground text-lg font-semibold">{claim.title}</h3>
+                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{claim.body}</p>
+              </li>
+            </Reveal>
           ))}
         </ul>
       </Section>
@@ -85,18 +89,28 @@ export default function Home() {
           lead="Not everyone needs the full course. If you are working towards a road test, or just want time behind the wheel with someone patient, these are booked individually."
         />
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {services.map((service) => (
-            <li key={service.slug} className="border-border bg-card rounded-xl border p-6">
-              <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                {service.description}
-              </p>
-            </li>
+          {services.map((service, index) => (
+            <Reveal key={service.slug} delay={index * 0.08} className="h-full">
+              <li className={`${CARD_SURFACE} h-full p-6`}>
+                <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
+                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                  {service.description}
+                </p>
+              </li>
+            </Reveal>
           ))}
         </ul>
-        <Link href="/courses" className={`${buttonVariants({ variant: "outline" })} mt-8`}>
-          See all courses and lessons
-        </Link>
+        <Reveal delay={0.24}>
+          <Link
+            href="/courses"
+            className={cn(
+              buttonVariants({ variant: "outline" }),
+              "mt-8 transition-transform duration-200 hover:-translate-y-0.5",
+            )}
+          >
+            See all courses and lessons
+          </Link>
+        </Reveal>
       </Section>
 
       {/*

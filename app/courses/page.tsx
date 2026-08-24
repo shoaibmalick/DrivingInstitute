@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LicencePath } from "@/components/blocks/licence-path";
+import { Reveal } from "@/components/motion/reveal";
+import { CARD_SURFACE } from "@/components/ui/card-surface";
 import { Section, SectionHeading } from "@/components/blocks/section";
 import { buttonVariants } from "@/components/ui/button";
 import { BDE_CORE } from "@/config/content/packages";
@@ -53,16 +55,18 @@ export default function CoursesPage() {
         />
 
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {COURSE_BREAKDOWN.map((part) => (
-            <li key={part.title} className="border-border bg-card rounded-xl border p-6">
-              <p className="text-primary text-3xl font-semibold">{part.hours} hrs</p>
-              <h3 className="text-foreground mt-2 text-lg font-semibold">{part.title}</h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{part.body}</p>
-            </li>
+          {COURSE_BREAKDOWN.map((part, index) => (
+            <Reveal key={part.title} delay={index * 0.08} className="h-full">
+              <li className={`${CARD_SURFACE} h-full p-6`}>
+                <p className="text-primary text-3xl font-semibold">{part.hours} hrs</p>
+                <h3 className="text-foreground mt-2 text-lg font-semibold">{part.title}</h3>
+                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{part.body}</p>
+              </li>
+            </Reveal>
           ))}
         </ul>
 
-        <div className="border-border bg-card mt-8 rounded-xl border p-6">
+        <div className={`${CARD_SURFACE} mt-8 p-6`}>
           <h3 className="text-foreground text-lg font-semibold">When you finish</h3>
           <ul className="text-muted-foreground mt-3 flex flex-col gap-2 text-sm leading-relaxed">
             <li>We file your completion with the Ministry of Transportation on your behalf.</li>
@@ -92,19 +96,21 @@ export default function CoursesPage() {
           lead="Booked individually, for drivers who do not need the full course — or who want extra time before a test."
         />
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {services.map((service) => (
-            <li key={service.slug} className="border-border bg-card rounded-xl border p-6">
-              <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                {service.description}
-              </p>
-              <Link
-                href={`/book?lesson=${service.slug}`}
-                className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-4`}
-              >
-                Enquire
-              </Link>
-            </li>
+          {services.map((service, index) => (
+            <Reveal key={service.slug} delay={index * 0.08} className="h-full">
+              <li className={`${CARD_SURFACE} group h-full p-6`}>
+                <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
+                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                  {service.description}
+                </p>
+                <Link
+                  href={`/book?lesson=${service.slug}`}
+                  className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-4 transition-transform duration-200 group-hover:-translate-y-0.5`}
+                >
+                  Enquire
+                </Link>
+              </li>
+            </Reveal>
           ))}
         </ul>
       </Section>

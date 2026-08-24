@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
+import { CARD_SURFACE } from "@/components/ui/card-surface";
 import { BDE_CORE, extraInCarHours, hasPrice, packageTiers } from "@/config/content/packages";
 import { cn } from "@/lib/utils";
 
@@ -30,17 +32,19 @@ export function PackagesTable({ showHeading = true }: { showHeading?: boolean })
   return (
     <div>
       {showHeading && (
-        <div className="max-w-2xl">
-          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            BDE course packages
-          </h2>
-          <p className="text-muted-foreground mt-4 text-base leading-relaxed">
-            Every package is the full MTO-approved Beginner Driver Education course — the same{" "}
-            {BDE_CORE.totalHours} hours the Ministry requires, taught the same way. What changes
-            between them is how much extra time you get behind the wheel and how much support you
-            want on road-test day.
-          </p>
-        </div>
+        <Reveal>
+          <div className="max-w-2xl">
+            <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+              BDE course packages
+            </h2>
+            <p className="text-muted-foreground mt-4 text-base leading-relaxed">
+              Every package is the full MTO-approved Beginner Driver Education course — the same{" "}
+              {BDE_CORE.totalHours} hours the Ministry requires, taught the same way. What changes
+              between them is how much extra time you get behind the wheel and how much support you
+              want on road-test day.
+            </p>
+          </div>
+        </Reveal>
       )}
 
       {/* The shared core, stated once. */}
@@ -73,67 +77,77 @@ export function PackagesTable({ showHeading = true }: { showHeading?: boolean })
           const featured = index === 1;
 
           return (
-            <li
-              key={pack.tier}
-              className={cn(
-                "border-border bg-card flex flex-col rounded-xl border p-6",
-                featured && "border-primary ring-primary/20 ring-2",
-              )}
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-foreground text-xl font-semibold">{pack.name}</h3>
-                {featured && (
-                  <span className="bg-primary text-primary-foreground rounded-full px-2.5 py-1 text-xs font-medium">
-                    Most popular
-                  </span>
-                )}
-              </div>
-
-              <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-                {pack.description}
-              </p>
-
-              <p className="text-foreground mt-5 text-2xl font-semibold">
-                {hasPrice(pack) ? (
-                  pack.price
-                ) : (
-                  <span className="text-muted-foreground text-lg font-medium">
-                    Price on enquiry
-                  </span>
-                )}
-              </p>
-
-              <ul className="text-muted-foreground mt-5 flex flex-1 flex-col gap-2 text-sm">
-                <li>The full {BDE_CORE.totalHours}-hour MTO-approved course</li>
-                <li>Pickup and drop-off included</li>
-                {extra !== null && extra > 0 && (
-                  <li className="text-foreground font-medium">
-                    {extra} extra {extra === 1 ? "hour" : "hours"} of in-car instruction
-                  </li>
-                )}
-                {pack.roadTestVehicle === true && (
-                  <li className="text-foreground font-medium">Use of our car for your road test</li>
-                )}
-              </ul>
-
-              <Link
-                href={`/book?package=${pack.tier}`}
+            <Reveal key={pack.tier} delay={index * 0.08} className="h-full">
+              <li
                 className={cn(
-                  buttonVariants({ variant: featured ? "default" : "outline" }),
-                  "mt-6 w-full",
+                  CARD_SURFACE,
+                  "flex h-full flex-col p-6",
+                  // The featured tier keeps its ring at rest. Without this the
+                  // hover border colour would overwrite it and the emphasised
+                  // card would look *less* emphasised under the pointer than
+                  // beside it.
+                  featured && "border-primary ring-primary/20 hover:border-primary ring-2",
                 )}
               >
-                Enquire about {pack.name}
-              </Link>
-            </li>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="text-foreground text-xl font-semibold">{pack.name}</h3>
+                  {featured && (
+                    <span className="bg-primary text-primary-foreground rounded-full px-2.5 py-1 text-xs font-medium">
+                      Most popular
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+                  {pack.description}
+                </p>
+
+                <p className="text-foreground mt-5 text-2xl font-semibold">
+                  {hasPrice(pack) ? (
+                    pack.price
+                  ) : (
+                    <span className="text-muted-foreground text-lg font-medium">
+                      Price on enquiry
+                    </span>
+                  )}
+                </p>
+
+                <ul className="text-muted-foreground mt-5 flex flex-1 flex-col gap-2 text-sm">
+                  <li>The full {BDE_CORE.totalHours}-hour MTO-approved course</li>
+                  <li>Pickup and drop-off included</li>
+                  {extra !== null && extra > 0 && (
+                    <li className="text-foreground font-medium">
+                      {extra} extra {extra === 1 ? "hour" : "hours"} of in-car instruction
+                    </li>
+                  )}
+                  {pack.roadTestVehicle === true && (
+                    <li className="text-foreground font-medium">
+                      Use of our car for your road test
+                    </li>
+                  )}
+                </ul>
+
+                <Link
+                  href={`/book?package=${pack.tier}`}
+                  className={cn(
+                    buttonVariants({ variant: featured ? "default" : "outline" }),
+                    "mt-6 w-full transition-transform duration-200 hover:-translate-y-0.5",
+                  )}
+                >
+                  Enquire about {pack.name}
+                </Link>
+              </li>
+            </Reveal>
           );
         })}
       </ul>
 
-      <p className="text-muted-foreground mt-6 text-sm">
-        Not sure which is right for you? Send an enquiry and we&apos;ll talk it through — or call us
-        and we&apos;ll walk you through the differences.
-      </p>
+      <Reveal delay={0.24}>
+        <p className="text-muted-foreground mt-6 text-sm">
+          Not sure which is right for you? Send an enquiry and we&apos;ll talk it through — or call
+          us and we&apos;ll walk you through the differences.
+        </p>
+      </Reveal>
     </div>
   );
 }

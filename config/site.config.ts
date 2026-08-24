@@ -92,10 +92,31 @@ export const siteConfig = siteConfigSchema.parse({
       closes: "19:00",
     })),
 
-    // Empty until the client supplies photography to the specs in
-    // specification.md §9.1. Empty is a supported state: the hero renders as a
-    // text band rather than breaking.
-    heroImages: [],
+    /**
+     * Hero photography, crossfaded at five-second intervals.
+     *
+     * ONE image, and it is one on purpose. The client supplied five; four were
+     * unusable and are recorded here so they are not re-added by someone who
+     * finds them in public/Images and assumes they were forgotten:
+     *
+     *   Hatchback_cars_parked_in_lot — UK licence plates (FL66 EFC) and a
+     *     skyline that is not Toronto.
+     *   image.png — a right-hand-drive car in Hong Kong: Chinese signage, HK
+     *     taxis, "LEARNER DRIVER" rather than Ontario's "Student Driver".
+     *   Student_holding_driver's_license — the DriveTest trademark on the
+     *     building AND as a decal on MegaCity's own car, which asserts an
+     *     official affiliation that does not exist.
+     *   Instructor_and_student_standing — the car reads "Est. 2005", which is
+     *     21 years and contradicts both the tagline and the /about copy.
+     *
+     * The slideshow does not rotate on one image (see HeroSlideshow), so this
+     * is a still today and becomes a crossfade the moment a second usable
+     * photograph lands. Nothing else needs changing.
+     *
+     * Re-encoded to 126 KB from 660 KB at quality 82. It is the LCP element on
+     * the busiest page and the source was well over the 400 KB budget.
+     */
+    heroImages: ["/images/hero/lesson-downtown.jpg"],
   },
 
   nav: [

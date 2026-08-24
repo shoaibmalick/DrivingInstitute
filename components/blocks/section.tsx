@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
 
 /**
@@ -70,10 +71,13 @@ export function SectionHeading({
   lead?: string;
   align?: "left" | "center";
 }) {
+  // The Reveal lives here rather than at each call site: every heading on the
+  // site should behave identically, and wrapping them one page at a time is how
+  // the eighth one ends up static.
   return (
-    <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center")}>
+    <Reveal className={cn("max-w-2xl", align === "center" && "mx-auto text-center")}>
       {eyebrow && (
-        <p className="text-accent-foreground/70 text-xs font-semibold tracking-[0.14em] uppercase">
+        <p className="text-primary/80 text-xs font-semibold tracking-[0.14em] uppercase">
           {eyebrow}
         </p>
       )}
@@ -81,6 +85,6 @@ export function SectionHeading({
         {title}
       </h2>
       {lead && <p className="mt-4 text-base leading-relaxed opacity-80">{lead}</p>}
-    </div>
+    </Reveal>
   );
 }

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Section, SectionHeading } from "@/components/blocks/section";
+import { Reveal } from "@/components/motion/reveal";
+import { CARD_SURFACE } from "@/components/ui/card-surface";
 import { buttonVariants } from "@/components/ui/button";
 import { BUTTON_ON_DARK } from "@/components/ui/button-on-dark";
 import { siteConfig } from "@/config/site.config";
@@ -74,11 +76,13 @@ export default function AboutPage() {
       <Section tone="muted">
         <SectionHeading eyebrow="Our history" title="Where we came from" />
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {HISTORY.map((item) => (
-            <li key={item.title} className="border-border bg-card rounded-xl border p-6">
-              <h3 className="text-foreground text-lg font-semibold">{item.title}</h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{item.body}</p>
-            </li>
+          {HISTORY.map((item, index) => (
+            <Reveal key={item.title} delay={index * 0.08} className="h-full">
+              <li className={`${CARD_SURFACE} h-full p-6`}>
+                <h3 className="text-foreground text-lg font-semibold">{item.title}</h3>
+                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{item.body}</p>
+              </li>
+            </Reveal>
           ))}
         </ul>
       </Section>
@@ -86,11 +90,13 @@ export default function AboutPage() {
       <Section tone="plain">
         <SectionHeading eyebrow="Why choose us" title="What you get with MegaCity" />
         <ul className="mt-10 grid gap-6 sm:grid-cols-2">
-          {WHY_US.map((item) => (
-            <li key={item.title} className="border-border bg-card rounded-xl border p-6">
-              <h3 className="text-foreground text-lg font-semibold">{item.title}</h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{item.body}</p>
-            </li>
+          {WHY_US.map((item, index) => (
+            <Reveal key={item.title} delay={index * 0.08} className="h-full">
+              <li className={`${CARD_SURFACE} h-full p-6`}>
+                <h3 className="text-foreground text-lg font-semibold">{item.title}</h3>
+                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{item.body}</p>
+              </li>
+            </Reveal>
           ))}
         </ul>
       </Section>
