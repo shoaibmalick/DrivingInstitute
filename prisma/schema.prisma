@@ -491,3 +491,102 @@ model Customer {
   name         String
   createdAt    DateTime @default(now())
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MegaCity Driving School — enrolment enquiries
+//
+// Client-owned. Nothing above this line is MegaCity's; nothing below it belongs
+// upstream.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Which BDE package a student is asking about. Mirrors config/content/packages.ts.
+enum PackageTier {
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+/// Where an enquiry has got to. A pipeline, not a handled flag — see the model.
+enum EnrolmentStatus {
+  NEW
+  CONTACTED
+  ENROLLED
+  CLOSED
+}
+
+/// A request to start driving lessons.
+///
+/// ## Why this exists instead of Booking
+///
+/// The kit's Booking requires a slotId: it is a non-nullable FK to
+/// AvailabilitySlot, so a booking without a published appointment time cannot
+/// be created at all. MegaCity does not publish appointment times. A student
+/// picks a package, optionally says roughly when they would like to start, and
+/// the school arranges the actual lessons by phone.
+///
+/// Bending Booking to allow that would mean changing shared scheduling
+/// behaviour from inside a client repo, which strands the change here and
+/// leaves the next client on the old logic. So this is a separate model and the
+/// booking feature is switched off. See specification.md §8.1.
+///
+/// ## Why not a Lead
+///
+/// A Lead is a message with a reply — name, email, one free-text body, and a
+/// handled flag. This is a qualified sales lead with a lifecycle: which package,
+/// when they want to start, where we collect them from, and a status that moves
+/// NEW → CONTACTED → ENROLLED. Folding it into Lead would lose all of that and
+/// leave staff reading package choices out of prose.
+model EnrolmentEnquiry {
+  id String @id @default(cuid())
+
+  name String
+  /// Stored lower-cased, normalised at the Zod boundary, so a returning
+  /// student's history matches across "Jane@x.com" and "jane@x.com" using the
+  /// index below rather than an ILIKE equality no index can serve.
+  email String
+  /// Required, unlike Lead.phone. Nothing here is settled by email: the whole
+  /// flow assumes the school rings back to arrange lessons, and an enquiry it
+  /// cannot phone is an enquiry it cannot act on.
+  phone String
+
+  /// Null when the student is asking about hourly lessons rather than a BDE
+  /// package — the two are genuinely different products, not one with a
+  /// missing field.
+  packageTier PackageTier?
+  /// Matches a slug in config/content/services.ts. A plain string rather than a
+  /// relation, because services are agency-authored config, not table rows —
+  /// the same rule Booking.serviceSlug follows.
+  serviceSlug String?
+
+  /// OPTIONAL, and this is the central product decision of the whole feature.
+  ///
+  /// The client was explicit that a start date is nice to have and often
+  /// settled on the phone. A required date would force every undecided student
+  /// to invent one, which produces a diary full of dates nobody means.
+  ///
+  /// A DateTime holding UTC midnight of the chosen day. It is a date, not an
+  /// instant: read it with formatDateOnly, never the timezone-shifting
+  /// formatters, or it renders a day early for anyone west of UTC.
+  preferredStartDate DateTime?
+
+  /// Where we would collect them from. Free text, optional.
+  ///
+  /// Pickup is included in every package but priced by location, so this turns
+  /// the first follow-up call from "where are you?" into a quote. Deliberately
+  /// not a structured address: a postal code or a neighbourhood name is enough
+  /// to price a pickup, and asking for a full address before anyone has agreed
+  /// to anything collects personal information with no purpose yet.
+  pickupLocation String?
+
+  /// Anything else, in their own words.
+  notes String?
+
+  status    EnrolmentStatus @default(NEW)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  /// The dashboard filters by status and orders by createdAt; the composite
+  /// serves the whole query as an index scan and covers [status] as a prefix.
+  @@index([status, createdAt])
+  @@index([email])
+}
