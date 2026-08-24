@@ -40,11 +40,20 @@ export const themeConfig = themeConfigSchema.parse({
     secondary: "oklch(0.96 0.015 250)",
     secondaryForeground: "oklch(0.32 0.06 250)",
 
-    // Warm amber. Used for emphasis and the enquiry call to action, never for
-    // body text — at this lightness it cannot carry small type accessibly,
-    // which is exactly why accentForeground is near-black rather than white.
-    accent: "oklch(0.76 0.14 68)",
-    accentForeground: "oklch(0.22 0.02 68)",
+    /**
+     * The yellow from the logo's road, sampled from the mark itself (#f0c000).
+     *
+     * This was a warm amber chosen before the logo existed, and it was visibly
+     * a different colour from the brand — more orange, less golden. Now that
+     * there is a real mark, the accent is taken from it rather than guessed
+     * alongside it.
+     *
+     * Used for emphasis only, never for body text: at this lightness it cannot
+     * carry small type accessibly, which is why accentForeground is near-black
+     * rather than white.
+     */
+    accent: "oklch(0.82 0.165 88)",
+    accentForeground: "oklch(0.22 0.02 88)",
 
     muted: "oklch(0.97 0.005 250)",
     mutedForeground: "oklch(0.52 0.02 250)",

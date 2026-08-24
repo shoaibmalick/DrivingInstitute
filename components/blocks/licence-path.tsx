@@ -71,10 +71,38 @@ export function LicencePath() {
           (badges are size-11, so 1.375rem down), and behind their horizontal
           centre on mobile. Inset by half a column each side so it starts and
           ends at the first and last badge rather than running off the edge.
+
+          It is the accent yellow because that is the colour of the road in the
+          logo mark. The rail was already the one structural device on the site
+          that encodes something real — a legally ordered progression — and
+          drawing it in the brand's own road colour makes it the same road. That
+          is the whole of the design idea; everything around it stays quiet.
+
+          Dashed rather than solid: a dashed line is lane marking, which is what
+          the logo's road has down its middle.
+
+          The dash period is 16px against a 24px card gap, deliberately. The
+          cards are opaque and sit over the rail, so the only part a reader ever
+          sees is the short run between them — at the 26px period this started
+          with, exactly one dash landed in each gap and read as a stray tick
+          rather than a road continuing behind the card. Three dashes per gap
+          reads as what it is.
         */}
         <div
           aria-hidden
-          className="via-primary/30 absolute top-0 bottom-0 left-[1.375rem] w-px bg-gradient-to-b from-transparent to-transparent md:top-[1.375rem] md:right-[16.6%] md:bottom-auto md:left-[16.6%] md:h-px md:w-auto md:bg-gradient-to-r"
+          className="absolute top-0 bottom-0 left-[1.3125rem] hidden w-[3px] md:top-[1.3125rem] md:right-[16.6%] md:bottom-auto md:left-[16.6%] md:block md:h-[3px] md:w-auto"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(to right, var(--accent) 0 9px, transparent 9px 16px)",
+          }}
+        />
+        <div
+          aria-hidden
+          className="absolute top-0 bottom-0 left-[1.3125rem] w-[3px] md:hidden"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(to bottom, var(--accent) 0 9px, transparent 9px 16px)",
+          }}
         />
 
         <ol className="relative grid gap-6 md:grid-cols-3">

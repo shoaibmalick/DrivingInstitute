@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { imageCredits } from "@/config/content/image-credits";
 import type { SiteConfig } from "@/config/schema/site.schema";
@@ -18,10 +19,33 @@ type SiteFooterProps = {
 export function SiteFooter({ business }: SiteFooterProps) {
   return (
     <footer className="border-border mt-auto border-t">
-      <div className="mx-auto flex max-w-5xl flex-col gap-3 px-6 py-10 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-muted-foreground text-sm">
-          © {new Date().getFullYear()} {business.name}. All rights reserved.
-        </p>
+      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          {/*
+            The full lockup here rather than the bare mark: the footer is the
+            one place with room for the stacked wordmark, and it is where a
+            visitor who has scrolled the whole page confirms who they have been
+            reading about. `alt=""` again — the name is spelled out beside it.
+          */}
+          <Image
+            src="/images/brand/logo-full.png"
+            alt=""
+            width={349}
+            height={332}
+            className="h-16 w-auto shrink-0"
+          />
+          <div>
+            <p className="text-foreground text-base font-semibold tracking-tight">
+              {business.name}
+            </p>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {business.tagline} · {business.address.city}, {business.address.state}
+            </p>
+            <p className="text-muted-foreground mt-2 text-sm">
+              © {new Date().getFullYear()} {business.name}. All rights reserved.
+            </p>
+          </div>
+        </div>
 
         {/* Hidden while there is nothing to credit — /credits 404s in that
             case, and a link to a 404 is worse than no link. */}

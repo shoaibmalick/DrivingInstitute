@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -31,17 +32,44 @@ export function SiteHeader({
   return (
     <header className="border-border bg-background/95 sticky top-0 z-50 border-b backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
-        <Link href="/" className="flex flex-col leading-tight" onClick={() => setOpen(false)}>
-          <span className="text-foreground text-base font-semibold tracking-tight">
-            {business.name}
-          </span>
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 focus-visible:outline-none"
+          onClick={() => setOpen(false)}
+        >
           {/*
-            The tagline doubles as the strapline here. It is "Over 30 years in
-            service", which is the single most persuasive thing this business
-            can say, and it costs nothing to say it in the one element on every
-            page.
+            `alt=""` on purpose. The business name sits right beside it as real
+            text, so a described logo would make a screen reader announce the
+            name twice. The mark is decoration; the text is the content.
+
+            Rendered at 40px, sourced at 160px — the file is 4x so it stays
+            crisp on a retina display without shipping the 1024px original.
           */}
-          <span className="text-muted-foreground text-xs">{business.tagline}</span>
+          <Image
+            src="/images/brand/logo-mark.png"
+            alt=""
+            width={160}
+            height={160}
+            priority
+            className="size-9 shrink-0 sm:size-11"
+          />
+          <span className="flex flex-col leading-tight">
+            <span className="text-foreground text-lg leading-none font-bold tracking-tight sm:text-xl">
+              {business.name}
+            </span>
+            {/*
+              The tagline doubles as the strapline. "Over 30 years in service"
+              is the single most persuasive thing this business can say, and it
+              costs nothing to say it in the one element on every page.
+
+              Hidden on the narrowest phones: at 390px the name, the logo and
+              the menu button already fill the row, and the name is what the
+              client asked to be prominent.
+            */}
+            <span className="text-muted-foreground mt-0.5 hidden text-xs sm:inline">
+              {business.tagline}
+            </span>
+          </span>
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
@@ -73,7 +101,23 @@ export function SiteHeader({
           >
             {business.phone}
           </a>
-          <Link href="/book" className={buttonVariants({ size: "sm" })}>
+          {/*
+            Hidden on phones, where MobileActionBar already carries a Book
+            button pinned to the bottom of every screen. Two of the same action
+            in one viewport is clutter, and dropping this one is what buys the
+            room for the larger business name beside the logo.
+          */}
+          {/*
+            `cn`, not a template string. buttonVariants' base classes already
+            contain `inline-flex`, so interpolating "hidden" beside it leaves
+            two display utilities in one class list and CSS source order decides
+            — which it did, in favour of inline-flex, so the button kept showing
+            on phones. tailwind-merge drops the loser.
+          */}
+          <Link
+            href="/book"
+            className={cn(buttonVariants({ size: "sm" }), "hidden sm:inline-flex")}
+          >
             Book a lesson
           </Link>
           <button
