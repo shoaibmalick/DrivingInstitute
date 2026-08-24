@@ -39,8 +39,8 @@ export function LicencePath() {
           How getting your licence works
         </h2>
         <p className="text-muted-foreground mt-4 text-base leading-relaxed">
-          Ontario licences new drivers in stages. Here is the whole path, so you can see where
-          you are and what comes next.
+          Ontario licences new drivers in stages. Here is the whole path, so you can see where you
+          are and what comes next.
         </p>
       </div>
 

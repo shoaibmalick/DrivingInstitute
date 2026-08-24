@@ -5,7 +5,7 @@ This file has two parts, and they must not be confused with each other:
 - **Part A — MegaCity's website copy.** Original wording, written for MegaCity. This is
   what goes on the site.
 - **Part B — Competitor market research.** What a competitor (SAFA Driving Academy)
-  publishes. Reference material for deciding *structure and pricing strategy*. **Never
+  publishes. Reference material for deciding _structure and pricing strategy_. **Never
   site copy, and never MegaCity's prices.**
 
 > **Standing rule.** A competitor's prices are not MegaCity's prices. Every price in Part B
@@ -112,15 +112,15 @@ we treat every student like family.
 
 ## A8. Practical facts
 
-| | |
-|---|---|
-| Service area | Greater Toronto Area and Durham Region |
-| Languages | English, Urdu and Hindi |
-| Transmission | Automatic only |
-| Hours | 9:00 AM – 7:00 PM *(days still to be confirmed)* |
-| Phone | 416-249-3555 |
-| Email | info-megacitydriving@gmail.com |
-| Address | 1593 Wilson Ave, Suite 205, Jane & Wilson York Plaza, North York, ON, M3L 1A5 |
+|              |                                                                               |
+| ------------ | ----------------------------------------------------------------------------- |
+| Service area | Greater Toronto Area and Durham Region                                        |
+| Languages    | English, Urdu and Hindi                                                       |
+| Transmission | Automatic only                                                                |
+| Hours        | 9:00 AM – 7:00 PM _(days still to be confirmed)_                              |
+| Phone        | 416-249-3555                                                                  |
+| Email        | info-megacitydriving@gmail.com                                                |
+| Address      | 1593 Wilson Ave, Suite 205, Jane & Wilson York Plaza, North York, ON, M3L 1A5 |
 
 ## A9. Copy still needed from the client
 
@@ -141,7 +141,7 @@ we treat every student like family.
 **Collected:** 2026-08-23
 
 **This is a competitor's published pricing. It is not MegaCity's, and none of it may be
-copied onto MegaCity's site.** It is here to inform how the tiers are *structured*.
+copied onto MegaCity's site.** It is here to inform how the tiers are _structured_.
 
 ### ⚠️ Two traps in this material
 
@@ -155,21 +155,21 @@ copied onto MegaCity's site.** It is here to inform how the tiers are *structure
 
 ## B1. BDE packages
 
-Section blurb: *"MTO-approved BDE course — 20 hours online, 10 hours asynchronous homework,
+Section blurb: _"MTO-approved BDE course — 20 hours online, 10 hours asynchronous homework,
 10 hours private in-car lessons. Three package tiers depending on how much extra in-car time
-and road-test support you want."*
+and road-test support you want."_
 
-| | Silver | Gold *(badged "Recommended")* | Platinum |
-|---|---|---|---|
-| Price | ~~$575~~ **$550** + GST = $621.50 | **$700** + GST = $791.00 | ~~$810~~ **$760** + GST = $858.80 |
-| Badge | "Limited Time Only" | "Recommended" | "Limited Time Only" |
-| 20h online instruction | ✓ | ✓ | ✓ |
-| 10h online homework | ✓ | ✓ | ✓ |
-| 10h in-car lessons | ✓ | ✓ | ✓ |
-| Possible insurance discount | ✓ | ✓ | ✓ |
-| Pickup/drop-off | ✓ | ✓ | ✓ |
-| Road-test car rental (Oshawa) | ✗ | ✓ | ✓ |
-| Extra in-car lessons | ✗ | ✗ | ✓ **2 hours** |
+|                               | Silver                            | Gold _(badged "Recommended")_ | Platinum                          |
+| ----------------------------- | --------------------------------- | ----------------------------- | --------------------------------- |
+| Price                         | ~~$575~~ **$550** + GST = $621.50 | **$700** + GST = $791.00      | ~~$810~~ **$760** + GST = $858.80 |
+| Badge                         | "Limited Time Only"               | "Recommended"                 | "Limited Time Only"               |
+| 20h online instruction        | ✓                                 | ✓                             | ✓                                 |
+| 10h online homework           | ✓                                 | ✓                             | ✓                                 |
+| 10h in-car lessons            | ✓                                 | ✓                             | ✓                                 |
+| Possible insurance discount   | ✓                                 | ✓                             | ✓                                 |
+| Pickup/drop-off               | ✓                                 | ✓                             | ✓                                 |
+| Road-test car rental (Oshawa) | ✗                                 | ✓                             | ✓                                 |
+| Extra in-car lessons          | ✗                                 | ✗                             | ✓ **2 hours**                     |
 
 **The key structural finding.** All three tiers carry the identical MTO-mandated core. The
 ladder is built from exactly two upgrades:
@@ -178,55 +178,55 @@ ladder is built from exactly two upgrades:
 - **Gold → Platinum: +$60** buys 2 extra in-car hours.
 
 This is a much tighter ladder than the market averages quoted elsewhere (10/11/15 hours at
-roughly $650/$840/$1,030 across various GTA schools). It is worth noticing *why* it works:
+roughly $650/$840/$1,030 across various GTA schools). It is worth noticing _why_ it works:
 the expensive-sounding tier difference is a service the school already owns — its own car
 for an hour — rather than a large block of instructor time.
 
-**Also notable:** no BDE tier names a road-test *prep lesson* as an inclusion, even though
+**Also notable:** no BDE tier names a road-test _prep lesson_ as an inclusion, even though
 the section blurb mentions "road-test support". Prep appears only in the G2/G packages.
 
 ## B2. G2 lessons and road-test packages
 
 All prices tax-**included**.
 
-| Package | Price |
-|---|---|
-| 1 hour lesson (no road test) | $55 |
-| 1 hour + road test | $205 |
-| 2 hour + road test | $250 |
-| 3 hour + road test *("Most Popular")* | $295 |
-| 4 hour + road test | $340 |
-| 5 hour + road test | $385 |
-| 10 hour + road test | $610 |
+| Package                               | Price |
+| ------------------------------------- | ----- |
+| 1 hour lesson (no road test)          | $55   |
+| 1 hour + road test                    | $205  |
+| 2 hour + road test                    | $250  |
+| 3 hour + road test _("Most Popular")_ | $295  |
+| 4 hour + road test                    | $340  |
+| 5 hour + road test                    | $385  |
+| 10 hour + road test                   | $610  |
 
-Blurb: *"Private G2 lessons by the hour, or full road test packages that include a pre-test
-lesson plus use of a SAFA vehicle for the road test."*
+Blurb: _"Private G2 lessons by the hour, or full road test packages that include a pre-test
+lesson plus use of a SAFA vehicle for the road test."_
 
 ## B3. G lessons and road-test packages
 
 All prices tax-**included**.
 
-| Package | Price |
-|---|---|
-| 1 hour lesson (no road test) | $60 |
-| 1 hour + road test | $215 |
-| 2 hour + road test | $265 |
-| 3 hour + road test *("Most Popular")* | $315 |
-| 4 hour + road test | $365 |
-| 5 hour + road test | $415 |
-| 10 hour + road test | $655 |
+| Package                               | Price |
+| ------------------------------------- | ----- |
+| 1 hour lesson (no road test)          | $60   |
+| 1 hour + road test                    | $215  |
+| 2 hour + road test                    | $265  |
+| 3 hour + road test _("Most Popular")_ | $315  |
+| 4 hour + road test                    | $365  |
+| 5 hour + road test                    | $415  |
+| 10 hour + road test                   | $655  |
 
 **Ladder shape:** G2 rises in $45 steps for hours 1→5; G in $50 steps. The 10-hour tier
 breaks the pattern in both — it is cheaper than base-plus-ten-steps, i.e. a bulk discount.
 
 ## B4. Road-test car rental (standalone)
 
-| Item | Price |
-|---|---|
-| Road test in Oshawa | $155 |
-| Road test in Lindsay / Peterborough | $255 |
+| Item                                | Price |
+| ----------------------------------- | ----- |
+| Road test in Oshawa                 | $155  |
+| Road test in Lindsay / Peterborough | $255  |
 
-Vehicle only, no lesson. *"We drop you off at the test centre."*
+Vehicle only, no lesson. _"We drop you off at the test centre."_
 
 ## B5. G1 knowledge-test preparation
 
@@ -253,8 +253,8 @@ apply.
 requirement, so it applies to MegaCity too). In-car lessons may only start once the online
 portion is complete; a valid licence and full payment are required before scheduling.
 
-**Hours** — Monday to Sunday, 9:00 AM – 7:00 PM. *(Worth noting: MegaCity gave the same
-9–7 window but has not said which days. Seven days a week is the competitive norm here.)*
+**Hours** — Monday to Sunday, 9:00 AM – 7:00 PM. _(Worth noting: MegaCity gave the same
+9–7 window but has not said which days. Seven days a week is the competitive norm here.)_
 
 **Lesson length** — standard lessons are 1 or 2 hours.
 
@@ -277,5 +277,5 @@ The researcher flagged these as genuinely absent rather than missed:
    section blurb, in sharp contrast to the heavily bulleted BDE cards.
 6. No corporate/fleet offering, no gift certificates, no named refresher product.
 
-**Items 5 and 6 are MegaCity's opening.** The client has confirmed it *does* serve corporate
+**Items 5 and 6 are MegaCity's opening.** The client has confirmed it _does_ serve corporate
 and fleet clients, which this competitor does not address at all.

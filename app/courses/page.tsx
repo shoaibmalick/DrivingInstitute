@@ -76,8 +76,8 @@ export default function CoursesPage() {
             </li>
           </ul>
           <p className="text-muted-foreground mt-4 text-sm">
-            The Ministry requires the course to be completed within {BDE_CORE.completionWindowMonths}{" "}
-            months of registering.
+            The Ministry requires the course to be completed within{" "}
+            {BDE_CORE.completionWindowMonths} months of registering.
           </p>
           <Link href="/packages" className={`${buttonVariants()} mt-6`}>
             See the three packages

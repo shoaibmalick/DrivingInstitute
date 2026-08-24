@@ -4,7 +4,12 @@ import { Section } from "@/components/blocks/section";
 import { packageTiers } from "@/config/content/packages";
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
-import { EnrolmentForm, LESSON_PREFIX, PACKAGE_PREFIX, type InterestOption } from "@/features/enrolment";
+import {
+  EnrolmentForm,
+  LESSON_PREFIX,
+  PACKAGE_PREFIX,
+  type InterestOption,
+} from "@/features/enrolment";
 
 export const metadata: Metadata = {
   title: `Book a lesson — ${siteConfig.business.name}`,
@@ -31,7 +36,8 @@ export default async function BookPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const single = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+  const single = (value: string | string[] | undefined) =>
+    Array.isArray(value) ? value[0] : value;
 
   /**
    * Two entry points, one field. `?package=GOLD` comes from the packages

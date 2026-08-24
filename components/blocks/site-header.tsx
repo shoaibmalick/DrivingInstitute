@@ -18,7 +18,13 @@ import { cn } from "@/lib/utils";
  * A client component because of the mobile disclosure. The nav itself is
  * config, so the only state here is open/closed.
  */
-export function SiteHeader({ business, nav }: { business: SiteConfig["business"]; nav: SiteConfig["nav"] }) {
+export function SiteHeader({
+  business,
+  nav,
+}: {
+  business: SiteConfig["business"];
+  nav: SiteConfig["nav"];
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 

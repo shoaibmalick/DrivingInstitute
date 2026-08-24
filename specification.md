@@ -10,11 +10,11 @@
 
 ## 0. How to read this document
 
-| Marker | Meaning | What we need from you |
-|---|---|---|
-| **FACT** | A real business detail, supplied and confirmed by the client. | Confirm it is still correct. |
-| **NEEDED** | A business fact we do not have. Ships as a `REPLACE_WITH_*` sentinel that **blocks a production build** until filled. | Supply the value. |
-| **PROPOSED** | An agency design decision — structure, wording, layout, flow. | Approve, or tell us to change it. |
+| Marker       | Meaning                                                                                                               | What we need from you             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **FACT**     | A real business detail, supplied and confirmed by the client.                                                         | Confirm it is still correct.      |
+| **NEEDED**   | A business fact we do not have. Ships as a `REPLACE_WITH_*` sentinel that **blocks a production build** until filled. | Supply the value.                 |
+| **PROPOSED** | An agency design decision — structure, wording, layout, flow.                                                         | Approve, or tell us to change it. |
 
 Nothing here is an invented business fact. Where we don't know something it says NEEDED
 rather than showing something plausible. §11.2 explains the incident behind that rule.
@@ -65,23 +65,23 @@ inherits the bug. CI enforces this automatically.
 
 ### 2.1 What ships
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature                 | Status                     | Notes                                                                                      |
+| ----------------------- | -------------------------- | ------------------------------------------------------------------------------------------ |
 | **Enrolment enquiries** | **ON** — new, client-owned | Package selection, optional preferred start date, contact details, admin pipeline. See §8. |
-| **Leads** | **ON** (always) | General contact enquiries. Part of the kit's core, not an optional flag. |
+| **Leads**               | **ON** (always)            | General contact enquiries. Part of the kit's core, not an optional flag.                   |
 
 ### 2.2 What does not ship
 
 All six remain built and tested in the platform. They are switched off, not removed.
 
-| Feature | Why off | To enable later |
-|---|---|---|
+| Feature                               | Why off                                                                                                               | To enable later                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | **Booking** (kit's slot-based engine) | MegaCity has no time slots. The engine is slot-based at the schema level — see §8.1. Replaced by enrolment enquiries. | Would require real scheduled availability. |
-| **Payments** (Stripe) | Client confirmed: no payment on the site at all. | MegaCity's own Stripe account. |
-| **Quote calculator** | Pricing is a fixed three-tier table, not a computed estimate. | Per-service pricing factors in config. |
-| **Reviews** (customer-submitted) | No existing Google reviews to seed from; needs staff moderation from day one. | A decision to moderate. |
-| **Customer accounts** | Client confirmed: students will not create accounts. | Nothing technical. |
-| **AI chatbot** | The FAQ page covers the same ground with no per-message cost. | An Anthropic API key. |
+| **Payments** (Stripe)                 | Client confirmed: no payment on the site at all.                                                                      | MegaCity's own Stripe account.             |
+| **Quote calculator**                  | Pricing is a fixed three-tier table, not a computed estimate.                                                         | Per-service pricing factors in config.     |
+| **Reviews** (customer-submitted)      | No existing Google reviews to seed from; needs staff moderation from day one.                                         | A decision to moderate.                    |
+| **Customer accounts**                 | Client confirmed: students will not create accounts.                                                                  | Nothing technical.                         |
+| **AI chatbot**                        | The FAQ page covers the same ground with no per-message cost.                                                         | An Anthropic API key.                      |
 
 ### 2.3 Out of scope this round
 
@@ -93,29 +93,29 @@ and is fully verifiable locally.
 
 ## 3. Business identity
 
-| Field | Value | Status |
-|---|---|---|
-| Trading name | MegaCity Driving School | **FACT** |
-| Legal name | MegaCity Driving School | **FACT** — same as trading name, so omitted from JSON-LD |
-| Tagline | Over 30 years in service | **FACT** |
-| Phone | 416-249-3555 | **FACT** |
-| Email | info-megacitydriving@gmail.com | **FACT** |
-| Street | 1593 Wilson Ave, Suite 205, Jane & Wilson York Plaza | **FACT** |
-| City / Province / Postal | North York, ON, M3L 1A5 | **FACT** |
-| Country | Canada | **FACT** |
-| Timezone | `America/Toronto` | **FACT** |
-| Currency | CAD | **FACT** |
-| Hours | 9:00 AM – 7:00 PM | **PARTIAL** — **which days?** See §3.1 |
-| MTO licence number | Not displayed | **FACT** — client's decision |
-| Service area | Greater Toronto Area and Durham Region | **FACT** — no individual towns named |
-| Languages | English, Urdu, Hindi | **FACT** |
-| Transmission | Automatic only | **FACT** |
-| Fleet detail | Not displayed | **FACT** |
-| Pickup / drop-off | All packages. Priced by location, arranged after enquiry. | **FACT** |
-| G1 test prep | Offered | **FACT** |
-| Corporate / fleet | Offered | **FACT** |
-| Gift certificates | Not offered | **FACT** |
-| Existing website / reviews | None | **FACT** |
+| Field                      | Value                                                     | Status                                                   |
+| -------------------------- | --------------------------------------------------------- | -------------------------------------------------------- |
+| Trading name               | MegaCity Driving School                                   | **FACT**                                                 |
+| Legal name                 | MegaCity Driving School                                   | **FACT** — same as trading name, so omitted from JSON-LD |
+| Tagline                    | Over 30 years in service                                  | **FACT**                                                 |
+| Phone                      | 416-249-3555                                              | **FACT**                                                 |
+| Email                      | info-megacitydriving@gmail.com                            | **FACT**                                                 |
+| Street                     | 1593 Wilson Ave, Suite 205, Jane & Wilson York Plaza      | **FACT**                                                 |
+| City / Province / Postal   | North York, ON, M3L 1A5                                   | **FACT**                                                 |
+| Country                    | Canada                                                    | **FACT**                                                 |
+| Timezone                   | `America/Toronto`                                         | **FACT**                                                 |
+| Currency                   | CAD                                                       | **FACT**                                                 |
+| Hours                      | 9:00 AM – 7:00 PM                                         | **PARTIAL** — **which days?** See §3.1                   |
+| MTO licence number         | Not displayed                                             | **FACT** — client's decision                             |
+| Service area               | Greater Toronto Area and Durham Region                    | **FACT** — no individual towns named                     |
+| Languages                  | English, Urdu, Hindi                                      | **FACT**                                                 |
+| Transmission               | Automatic only                                            | **FACT**                                                 |
+| Fleet detail               | Not displayed                                             | **FACT**                                                 |
+| Pickup / drop-off          | All packages. Priced by location, arranged after enquiry. | **FACT**                                                 |
+| G1 test prep               | Offered                                                   | **FACT**                                                 |
+| Corporate / fleet          | Offered                                                   | **FACT**                                                 |
+| Gift certificates          | Not offered                                               | **FACT**                                                 |
+| Existing website / reviews | None                                                      | **FACT**                                                 |
 
 ### 3.1 The one gap left in this table
 
@@ -124,7 +124,7 @@ per weekday, and it drives both the site and the `LocalBusiness` structured data
 a week is the competitive norm — the nearest competitor publishes Monday to Sunday, 9–7 —
 but we will not assume MegaCity's.
 
-*On EST vs EDT:* the client wrote "9 AM EST to 7 PM EST". Setting the timezone to
+_On EST vs EDT:_ the client wrote "9 AM EST to 7 PM EST". Setting the timezone to
 `America/Toronto` handles this correctly year-round, shifting between EST and EDT on its
 own. Writing a fixed offset would make the hours wrong for eight months of the year.
 
@@ -137,7 +137,7 @@ render as the wrong day — and it will look correct to anyone testing from Onta
 ### 3.3 Structured data type
 
 schema.org has **no `DrivingSchool` type**. (`DrivingSchoolVehicleUsage` exists but describes
-a *vehicle*, not a business.) `AutomotiveBusiness` is real but its subtypes are all dealers,
+a _vehicle_, not a business.) `AutomotiveBusiness` is real but its subtypes are all dealers,
 repair shops and rentals, and it is not in our platform's allowed list.
 `EducationalOrganization` is not a `LocalBusiness` subtype, so it would forfeit the
 local-search treatment that matters most here.
@@ -169,7 +169,7 @@ component.
 
 - **Earlier G2 eligibility.** BDE graduates may attempt the G2 road test after 8 months
   instead of 12. This is a regulatory fact and is stated plainly.
-- **Insurance discount.** Stated as *conditional*: graduates may be eligible, and should
+- **Insurance discount.** Stated as _conditional_: graduates may be eligible, and should
   confirm with their own insurer. **No percentage is published.** The client used this same
   conditional framing in their own content, which settles it.
 
@@ -182,13 +182,13 @@ within one year of registering.**
 
 Replaces the speculative list in v1. From the client's own content:
 
-| Offering | Detail | Pricing |
-|---|---|---|
-| **MTO-approved BDE course** | The full 40 hours, in three package tiers. See §6. | NEEDED |
-| **Private G2 lessons** | Lane control, intersections, parking, lane changes, decision-making in traffic. Hourly or as a road-test package. | NEEDED |
-| **Private G lessons** | Highway driving, merging, lane discipline, confidence at speed. Hourly or as a road-test package including use of a school vehicle. | NEEDED |
-| **G1 knowledge-test prep** | Confirmed as offered. | NEEDED |
-| **Corporate / fleet training** | Confirmed as offered. | NEEDED |
+| Offering                       | Detail                                                                                                                              | Pricing |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| **MTO-approved BDE course**    | The full 40 hours, in three package tiers. See §6.                                                                                  | NEEDED  |
+| **Private G2 lessons**         | Lane control, intersections, parking, lane changes, decision-making in traffic. Hourly or as a road-test package.                   | NEEDED  |
+| **Private G lessons**          | Highway driving, merging, lane discipline, confidence at speed. Hourly or as a road-test package including use of a school vehicle. | NEEDED  |
+| **G1 knowledge-test prep**     | Confirmed as offered.                                                                                                               | NEEDED  |
+| **Corporate / fleet training** | Confirmed as offered.                                                                                                               | NEEDED  |
 
 **Note.** The competitor researched in `Content.md` offers **no** corporate or fleet training
 and sells **no** named refresher product. Both are openings for MegaCity — corporate is
@@ -221,13 +221,13 @@ large block of instructor time. It is a good margin structure.
 
 **PROPOSED shape for MegaCity, pending the client's numbers:**
 
-| | Silver | Gold | Platinum |
-|---|---|---|---|
+|                                                           | Silver   | Gold     | Platinum |
+| --------------------------------------------------------- | -------- | -------- | -------- |
 | MTO-approved BDE (20h online + 10h homework + 10h in-car) | Included | Included | Included |
-| Pickup and drop-off | Included | Included | Included |
-| Road-test vehicle | NEEDED | NEEDED | NEEDED |
-| Extra in-car hours | NEEDED | NEEDED | NEEDED |
-| Price | NEEDED | NEEDED | NEEDED |
+| Pickup and drop-off                                       | Included | Included | Included |
+| Road-test vehicle                                         | NEEDED   | NEEDED   | NEEDED   |
+| Extra in-car hours                                        | NEEDED   | NEEDED   | NEEDED   |
+| Price                                                     | NEEDED   | NEEDED   | NEEDED   |
 
 ### 6.3 Two decisions the client must make
 
@@ -242,8 +242,8 @@ simply wrong, and is not a mistake to inherit.
 
 ### 6.4 Technical treatment
 
-Package tiers live in **configuration, not the database**. The test is *who owns the
-decision*: how many hours a tier includes is a product decision made once, not something the
+Package tiers live in **configuration, not the database**. The test is _who owns the
+decision_: how many hours a tier includes is a product decision made once, not something the
 front desk edits daily. Prices are stored as **display strings** rather than numbers, because
 "from $650" and "$650" say different things and neither is arithmetic — nothing on this page
 is added up.
@@ -252,16 +252,16 @@ is added up.
 
 ## 7. Sitemap
 
-| Page | Contents |
-|---|---|
-| `/` | Hero · the three claims (MTO-approved, conditional insurance discount, 8-month G2) · package summary · licence path · testimonials · service area · enquiry call to action |
-| `/courses` | BDE explained with its 40-hour breakdown; G2 lessons; G lessons; G1 prep; corporate/fleet |
-| `/packages` | The §6 comparison, with the fixed core stated once above it |
-| `/about` | History, why choose us, mission — from the client's copy |
-| `/faq` | **Content NEEDED** — structure proposed in §7.1 |
-| `/book` | The enrolment enquiry form (§8) |
-| `/contact` | Phone, email, address, map, hours, enquiry form |
-| `/dashboard` | Private admin. Enrolment enquiries, leads, settings. Unreachable without login. |
+| Page         | Contents                                                                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`          | Hero · the three claims (MTO-approved, conditional insurance discount, 8-month G2) · package summary · licence path · testimonials · service area · enquiry call to action |
+| `/courses`   | BDE explained with its 40-hour breakdown; G2 lessons; G lessons; G1 prep; corporate/fleet                                                                                  |
+| `/packages`  | The §6 comparison, with the fixed core stated once above it                                                                                                                |
+| `/about`     | History, why choose us, mission — from the client's copy                                                                                                                   |
+| `/faq`       | **Content NEEDED** — structure proposed in §7.1                                                                                                                            |
+| `/book`      | The enrolment enquiry form (§8)                                                                                                                                            |
+| `/contact`   | Phone, email, address, map, hours, enquiry form                                                                                                                            |
+| `/dashboard` | Private admin. Enrolment enquiries, leads, settings. Unreachable without login.                                                                                            |
 
 **Dropped:** `/instructors` — client confirmed not needed.
 **No availability or slot-management screens anywhere.**
@@ -285,7 +285,7 @@ optionally give a preferred start date, leave contact details.
 **The kit cannot express that.** In its schema `Booking.slotId` is a **required,
 non-nullable foreign key** to `AvailabilitySlot`. A booking without a slot cannot exist. The
 whole engine — capacity counting, the public calendar, the availability dashboard — is built
-on slots. This is not a flag we can turn off; it is what a booking *is* in the kit.
+on slots. This is not a flag we can turn off; it is what a booking _is_ in the kit.
 
 Bending it inside MegaCity's repo would mean privately forking shared scheduling logic —
 precisely what the platform forbids, because the fix strands here and the next client
@@ -296,8 +296,8 @@ inherits the old behaviour.
 A **client-owned enrolment-enquiry feature**, modelled on Golden Fork's catering-enquiry
 slice, which solved this identical problem: a package-tier enquiry with no slot, its own
 status pipeline, and its own dashboard page. Its own design notes argue why such a thing is
-not folded into `Lead` — *"a qualified sales lead with a pipeline, not a message with a
-reply."* That is exactly an enrolment enquiry.
+not folded into `Lead` — _"a qualified sales lead with a pipeline, not a message with a
+reply."_ That is exactly an enrolment enquiry.
 
 Because this **adds** files rather than modifying shared ones, MegaCity should need no
 behavioural-divergence exceptions at all — unlike Golden Fork, which needed three.
@@ -346,16 +346,16 @@ professional instruction provider with thirty years behind it, not a discount se
 The hero is full-bleed at `100vw`, minimum height `78svh`, with a dark bottom-weighted
 gradient carrying the headline.
 
-| Requirement | Specification |
-|---|---|
-| Dimensions | 2400 × 1600 px minimum, landscape |
-| Format | JPEG or WebP |
-| **File size** | **≤ 400 KB each** |
-| Count | 3–4 for the crossfade |
-| Composition | Subject in the **upper two-thirds** — the bottom third sits under the gradient |
-| Avoid | Text or logos baked into the image |
-| Subject | Real cars and lessons. **Automatic vehicles only** — that is what MegaCity teaches |
-| Privacy | No readable licence plates; no identifiable faces without written consent |
+| Requirement   | Specification                                                                      |
+| ------------- | ---------------------------------------------------------------------------------- |
+| Dimensions    | 2400 × 1600 px minimum, landscape                                                  |
+| Format        | JPEG or WebP                                                                       |
+| **File size** | **≤ 400 KB each**                                                                  |
+| Count         | 3–4 for the crossfade                                                              |
+| Composition   | Subject in the **upper two-thirds** — the bottom third sits under the gradient     |
+| Avoid         | Text or logos baked into the image                                                 |
+| Subject       | Real cars and lessons. **Automatic vehicles only** — that is what MegaCity teaches |
+| Privacy       | No readable licence plates; no identifiable faces without written consent          |
 
 **Why the file-size cap is strict:** the Golden Fork build ships 1.5–2.5 MB PNGs in this
 slot. That is a real drag on Largest Contentful Paint and would fight the Lighthouse target
@@ -389,10 +389,12 @@ Packages, services and FAQ content are **configuration files**, not tables (§6.
 ## 11. Technical notes
 
 ### 11.1 Feature flags default to off
+
 A feature added to the platform later defaults to off here, so an upstream merge can never
 silently switch something on in a live client site.
 
 ### 11.2 Placeholder safety — why this document says NEEDED so often
+
 Missing business facts ship as `REPLACE_WITH_*` sentinels that **fail the production build**.
 A sibling client repo carried an invented address, phone number and opening hours inside its
 `LocalBusiness` structured data for weeks, code-complete in that state. A plausible invented
@@ -407,15 +409,18 @@ prices. Those are sentinel-guarded here too: adopting them requires the client's
 written decision, not a default.
 
 ### 11.3 Clone into a non-empty directory
+
 This spec and `Content.md` already live in the project folder, and `git clone` refuses a
 non-empty target. Handled at setup: the documents move aside and are restored after cloning.
 
 ### 11.4 Local development
+
 MegaCity gets its own database in the shared local Postgres container and its own dev port —
 Smile Studio and Golden Fork already occupy ports on this machine. Its `AUTH_SECRET` is
 generated fresh; secrets are never shared between clients.
 
 ### 11.5 Admin credentials
+
 Real admin credentials are set directly in MegaCity's database. The development seed defaults
 ship blank on purpose, so a live admin account cannot leak out of a copied environment file.
 
@@ -439,44 +444,36 @@ ship blank on purpose, so a live admin account cannot leak out of a copied envir
 ## 13. Outstanding items
 
 **Blocking the packages page:**
+
 1. Silver / Gold / Platinum — what each includes and what it costs (§6.2).
 2. Which DriveTest centre MegaCity uses (§6.3).
 3. Tax display: included, or plus HST (§6.3).
 
-**Blocking a production build:**
-4. Which days the 9am–7pm hours cover (§3.1).
-5. Cancellation and rescheduling policy (§8.4).
-6. Hero images and logo, to §9.1.
+**Blocking a production build:** 4. Which days the 9am–7pm hours cover (§3.1). 5. Cancellation and rescheduling policy (§8.4). 6. Hero images and logo, to §9.1.
 
-**Content:**
-7. FAQ answers (§7.1).
-8. Prices for G2 and G lessons and road-test packages (§5).
-9. Copy for corporate/fleet training (§5).
-10. Whether refresher lessons are offered (§5).
+**Content:** 7. FAQ answers (§7.1). 8. Prices for G2 and G lessons and road-test packages (§5). 9. Copy for corporate/fleet training (§5). 10. Whether refresher lessons are offered (§5).
 
-**Decisions:**
-11. Should the enquiry form capture a pickup postal code? Recommended (§8.4).
-12. Confirm the six deferred features (§2.2).
+**Decisions:** 11. Should the enquiry form capture a pickup postal code? Recommended (§8.4). 12. Confirm the six deferred features (§2.2).
 
 ---
 
 ## 14. Answered — for the record
 
-| Question | Answer |
-|---|---|
-| Pickup and drop-off? | Yes, all packages. Priced by location, arranged after enquiry. |
-| Classroom or online for the 20 hours? | Both available. |
-| Manual transmission? | Automatic only. |
-| G1 knowledge-test prep? | Yes. |
-| Corporate or fleet clients? | Yes. |
-| Gift certificates? | Not currently. |
-| Existing website to migrate? | None. |
-| Existing Google reviews? | None. |
-| Instructors page? | Not needed. |
-| Payment on the site? | None. |
-| Booking horizon? | 1 year, and recommend calling the school too. |
-| Service area? | GTA and Durham Region, no individual towns named. |
+| Question                              | Answer                                                         |
+| ------------------------------------- | -------------------------------------------------------------- |
+| Pickup and drop-off?                  | Yes, all packages. Priced by location, arranged after enquiry. |
+| Classroom or online for the 20 hours? | Both available.                                                |
+| Manual transmission?                  | Automatic only.                                                |
+| G1 knowledge-test prep?               | Yes.                                                           |
+| Corporate or fleet clients?           | Yes.                                                           |
+| Gift certificates?                    | Not currently.                                                 |
+| Existing website to migrate?          | None.                                                          |
+| Existing Google reviews?              | None.                                                          |
+| Instructors page?                     | Not needed.                                                    |
+| Payment on the site?                  | None.                                                          |
+| Booking horizon?                      | 1 year, and recommend calling the school too.                  |
+| Service area?                         | GTA and Durham Region, no individual towns named.              |
 
 ---
 
-*End of DRAFT v2.*
+_End of DRAFT v2._

@@ -140,7 +140,10 @@ export function EnrolmentForm({
   }
 
   return (
-    <form onSubmit={handleSubmit((values) => submit(toEnquiry(values)))} className="flex flex-col gap-5">
+    <form
+      onSubmit={handleSubmit((values) => submit(toEnquiry(values)))}
+      className="flex flex-col gap-5"
+    >
       <HoneypotInput registration={register(HONEYPOT_FIELD)} />
 
       <div className="flex flex-col gap-1.5">
@@ -219,8 +222,7 @@ export function EnrolmentForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="preferredStartDate" className="text-foreground text-sm font-medium">
-          Preferred start date{" "}
-          <span className="text-muted-foreground font-normal">(optional)</span>
+          Preferred start date <span className="text-muted-foreground font-normal">(optional)</span>
         </label>
         <input
           id="preferredStartDate"

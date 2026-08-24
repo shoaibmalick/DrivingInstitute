@@ -8,9 +8,7 @@ import {
   enrolmentEnquiryService,
 } from "./enrolmentEnquiryService";
 
-const enquiry = (
-  over: Partial<Parameters<typeof enrolmentEnquiryService.create>[0]> = {},
-) =>
+const enquiry = (over: Partial<Parameters<typeof enrolmentEnquiryService.create>[0]> = {}) =>
   enrolmentEnquiryService.create({
     name: "Jane Doe",
     email: "jane@example.com",

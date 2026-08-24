@@ -45,7 +45,9 @@ function summariseHours(hours: typeof siteConfig.business.hours) {
     const last = DAY_LABEL[group.days[group.days.length - 1]];
     const label = group.days.length === 1 ? first : `${first} – ${last}`;
     const time =
-      group.opens && group.closes ? `${formatTime(group.opens)} – ${formatTime(group.closes)}` : "Closed";
+      group.opens && group.closes
+        ? `${formatTime(group.opens)} – ${formatTime(group.closes)}`
+        : "Closed";
     return { label, time };
   });
 }
