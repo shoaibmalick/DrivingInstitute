@@ -45,14 +45,33 @@ export function SiteHeader({
             Rendered at 40px, sourced at 160px — the file is 4x so it stays
             crisp on a retina display without shipping the 1024px original.
           */}
-          <Image
-            src="/images/brand/logo-mark.png"
-            alt=""
-            width={160}
-            height={160}
-            priority
-            className="size-9 shrink-0 sm:size-11"
-          />
+          {/*
+            The white tile is not decoration. The mark is navy line-art with a
+            yellow road, so on any dark palette the navy disappears into the
+            ground and all that survives is a floating yellow sliver — which is
+            what the Midnight preset showed before this existed.
+
+            A light backing is the standard fix and it needs no theme awareness:
+            on the light palette it is white on white and imperceptible, and on
+            a dark one it becomes a neat badge holding the mark at full
+            contrast. `bg-white` deliberately rather than `bg-background`, since
+            the whole point is that it does NOT follow the palette.
+
+            The alternative — shipping a reversed mark and switching on the
+            active preset — means threading the theme into this component for
+            one image. Worth doing if the client ever wants the mark to sit
+            bare on dark; not worth it to solve a contrast problem.
+          */}
+          <span className="flex shrink-0 items-center justify-center rounded-lg bg-white p-1 sm:p-1.5">
+            <Image
+              src="/images/brand/logo-mark.png"
+              alt=""
+              width={160}
+              height={160}
+              priority
+              className="size-8 sm:size-9"
+            />
+          </span>
           <span className="flex flex-col leading-tight">
             <span className="text-foreground text-lg leading-none font-bold tracking-tight sm:text-xl">
               {business.name}

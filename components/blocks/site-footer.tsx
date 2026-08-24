@@ -27,13 +27,17 @@ export function SiteFooter({ business }: SiteFooterProps) {
             visitor who has scrolled the whole page confirms who they have been
             reading about. `alt=""` again — the name is spelled out beside it.
           */}
-          <Image
-            src="/images/brand/logo-full.png"
-            alt=""
-            width={349}
-            height={332}
-            className="h-16 w-auto shrink-0"
-          />
+          {/* Same white tile as the header, for the same reason — the lockup's
+              navy wordmark vanishes on a dark palette. See site-header.tsx. */}
+          <span className="flex shrink-0 items-center justify-center rounded-lg bg-white p-2">
+            <Image
+              src="/images/brand/logo-full.png"
+              alt=""
+              width={349}
+              height={332}
+              className="h-14 w-auto"
+            />
+          </span>
           <div>
             <p className="text-foreground text-base font-semibold tracking-tight">
               {business.name}

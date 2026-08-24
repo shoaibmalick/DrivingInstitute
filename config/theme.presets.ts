@@ -36,49 +36,56 @@ function palette(
 }
 
 /*
- * Midnight — the practice after dark, not a generic grey dark mode.
+ * Midnight — MegaCity after dark: the logo's own navy and yellow.
  *
- * The paper/linen/ink field system inverts here, and that is the whole design
- * problem. On a light palette linen is *darker* than paper (L* 93.0 vs 97.4);
- * below a dark base field the only direction left is deeper, and ink needs
- * that room, so linen goes *lighter* instead (17.3 vs 11.0). The step is
- * actually wider than the light theme's — 6.4 L* against 4.4 — so the
- * alternation reads more clearly, not less.
+ * REPLACES the kit's spruce-and-apricot Midnight, which was written for a
+ * restaurant. That palette works, but its mint-green primary sat beside a navy
+ * and yellow wordmark in the header and read as two different companies.
  *
- * What genuinely weakens: paper->ink is 1.18:1 here against 12.48:1 on
- * Evergreen. The ink bands become a deep well rather than a dramatic
- * inversion. Apricot eyebrows (9.76:1 on ink) and the lifted ink-foreground
- * carry the distinction instead.
+ * The two colours here are the two colours in the mark: a navy field deepened
+ * far enough to be a night ground (#0C1626 against the logo's #001848), and the
+ * road's yellow lifted slightly to #F5C518 to carry small text.
  *
- * Measured (WCAG 2.1 sRGB) — every pair Section actually renders:
- *   body on paper 14.37 · linen 12.20 · ink 17.55
- *   deck on paper  8.22 · linen  6.98 · ink  8.71
- *   eyebrow paper  7.75 · linen  6.58 · ink (accent) 9.76
- *   button label 7.79 · error on paper 7.32 · focus ring 7.75
+ * `primary` is the yellow rather than a lifted blue, and that is the whole
+ * decision. On a dark navy field a blue primary is nearly invisible against its
+ * own background; the yellow is what the eye goes to, which is exactly what a
+ * call to action wants. It doubles as the section eyebrow at 11.12:1.
+ *
+ * KNOWN GAP: the logo mark is navy line-art and disappears on this ground. A
+ * dark palette needs a reversed mark before it ships. See the note in
+ * components/blocks/site-header.tsx.
+ *
+ * Measured (WCAG 2.1 sRGB) — every pair the pages actually render:
+ *   body on background 15.56 · card 14.18 · secondary 13.66 · ink 17.32
+ *   muted text on background 9.19 · on card 8.37
+ *   eyebrow (primary) on background 11.12 · on card 10.13
+ *   button label on primary 10.57 · badge label on accent 12.28
+ *   ink muted on ink 8.24
+ * Lowest pair is 8.24:1, comfortably clear of AA at 4.5.
  */
 const MIDNIGHT: ThemeConfig["colors"] = {
-  background: "#12201E", // spruce night — the base field
-  foreground: "#E8EFEB",
-  primary: "#6FBFA8", // rosemary lifted for a dark ground
-  primaryForeground: "#08211C",
-  secondary: "#1C2E2A", // linen: *lighter* than paper here, see above
-  secondaryForeground: "#E8EFEB",
-  accent: "#E9A971", // apricot, warmed slightly
-  accentForeground: "#241206",
+  background: "#0C1626", // navy night — the logo's navy, deepened to a ground
+  foreground: "#E9EEF6",
+  primary: "#F5C518", // the road's yellow; CTAs and eyebrows
+  primaryForeground: "#101B2E",
+  secondary: "#14223A", // the banded sections, one step up from the ground
+  secondaryForeground: "#E9EEF6",
+  accent: "#FFD65A", // a half-step warmer, for the rail and the value badge
+  accentForeground: "#141E10",
 
-  muted: "#243430",
-  mutedForeground: "#A6BAB2",
-  card: "#1A2827",
-  cardForeground: "#E8EFEB",
-  border: "#2E403B",
-  input: "#2E403B",
-  ring: "#6FBFA8",
+  muted: "#1A2942",
+  mutedForeground: "#A9BAD2",
+  card: "#131F33",
+  cardForeground: "#E9EEF6",
+  border: "#26364F",
+  input: "#26364F",
+  ring: "#F5C518",
   destructive: "#F09285",
   destructiveForeground: "#2A0906",
 
-  ink: "#050C0B", // the deepest step, still the anchor
-  inkForeground: "#EDF3EF",
-  inkMuted: "#9CB1A8",
+  ink: "#060D18", // the deepest step, still the anchor
+  inkForeground: "#EDF2FA",
+  inkMuted: "#98AAC4",
 };
 
 /*
