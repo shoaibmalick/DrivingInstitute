@@ -310,3 +310,39 @@ Price = $760.00 + GST
 -Pick-up/Drop-off For Car Lessons
 -Car Rental For Road Test In Oshawa
 -2 Hours of Extra In-Car Lessons
+
+#Private lessons
+
+##G2 lessons
+We need flashcards under this section for each point below
+-1 hour lesson Lessons only — no road test
+Price = $55 tax incl.
+-1 hour lesson + Road Test
+Price = $205 tax incl.
+-2 hour lesson + Road Test
+Price = $250 tax incl.
+-3 hour lesson + Road Test
+Price = $295 tax incl.
+-4 hour lesson + Road Test
+Price = $340 tax incl.
+-5 hour lesson + Road Test
+Price = $385 tax incl
+-10 hour lesson + Road Test
+Price = $610 tax incl.
+
+##G lessons
+We need flashcards under this section for each point below
+-1 hour lesson Lessons only — no road test
+Price = $60 tax incl.
+-1 hour lesson + Road Test
+Price = $215 tax incl.
+-2 hour lesson + Road Test
+Price = $265 tax incl.
+-3 hour lesson + Road Test
+Price = $315 tax incl.
+-4 hour lesson + Road Test
+Price = $365 tax incl.
+-5 hour lesson + Road Test
+Price = $415 tax incl
+-10 hour lesson + Road Test
+Price = $655 tax incl.

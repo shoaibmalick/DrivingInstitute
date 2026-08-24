@@ -183,13 +183,13 @@ within one year of registering.**
 
 Replaces the speculative list in v1. From the client's own content:
 
-| Offering                       | Detail                                                                                                                              | Pricing |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| **MTO-approved BDE course**    | The full 40 hours, in three package tiers. See §6.                                                                                  | NEEDED  |
-| **Private G2 lessons**         | Lane control, intersections, parking, lane changes, decision-making in traffic. Hourly or as a road-test package.                   | NEEDED  |
-| **Private G lessons**          | Highway driving, merging, lane discipline, confidence at speed. Hourly or as a road-test package including use of a school vehicle. | NEEDED  |
-| **G1 knowledge-test prep**     | Confirmed as offered.                                                                                                               | NEEDED  |
-| **Corporate / fleet training** | Confirmed as offered.                                                                                                               | NEEDED  |
+| Offering                       | Detail                                                                                                                              | Pricing                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **MTO-approved BDE course**    | The full 40 hours, in three package tiers. See §6.                                                                                  | NEEDED                                              |
+| **Private G2 lessons**         | Lane control, intersections, parking, lane changes, decision-making in traffic. Hourly or as a road-test package.                   | **$55/hr; road-test packages $205–$610, tax incl.** |
+| **Private G lessons**          | Highway driving, merging, lane discipline, confidence at speed. Hourly or as a road-test package including use of a school vehicle. | **$60/hr; road-test packages $215–$655, tax incl.** |
+| **G1 knowledge-test prep**     | Confirmed as offered.                                                                                                               | NEEDED                                              |
+| **Corporate / fleet training** | Confirmed as offered.                                                                                                               | NEEDED                                              |
 
 **Note.** The competitor researched in `Content.md` offers **no** corporate or fleet training
 and sells **no** named refresher product. Both are openings for MegaCity — corporate is
@@ -259,6 +259,17 @@ Also note the inclusion wording: the brief said "20 Hours Asynchronous Online In
 which is the competitor's delivery model. MegaCity confirmed in §4.2 that **both online and
 in-class** are available, so the site says "20 hours of instruction, online or in class".
 Copying the narrower phrasing would have quietly withdrawn an option the client offers.
+
+### 6.3.1 Two tax conventions on one site — NEEDS A DECISION
+
+The BDE packages are quoted **plus HST** ($550.00 + HST). The private lessons are quoted
+**tax included** ($55, $205 …). Both come straight from the client's brief and both are
+reproduced faithfully.
+
+They are still two different conventions on one site, and a visitor pricing a course
+against a handful of lessons is being asked to convert between them. Whichever is chosen,
+it should be used throughout — `TAX_NOTE` in `config/content/packages.ts` and
+`LESSON_TAX_NOTE` in `config/content/lesson-packages.ts` are the only two places to change.
 
 ### 6.4 Technical treatment
 
@@ -471,7 +482,7 @@ ship blank on purpose, so a live admin account cannot leak out of a copied envir
 
 **Blocking a production build:** 4. Which days the 9am–7pm hours cover (§3.1). 5. Cancellation and rescheduling policy (§8.4). 6. Hero images and logo, to §9.1.
 
-**Content:** 7. FAQ answers (§7.1). 8. Prices for G2 and G lessons and road-test packages (§5). 9. Copy for corporate/fleet training (§5). 10. Whether refresher lessons are offered (§5).
+**Content:** 7. FAQ answers (§7.1). 8. ~~Prices for G2 and G lessons and road-test packages~~ — supplied and live (§5). 9. Copy for corporate/fleet training (§5). 10. Whether refresher lessons are offered (§5).
 
 **Decisions:** 11. Should the enquiry form capture a pickup postal code? Recommended (§8.4). 12. Confirm the six deferred features (§2.2).
 

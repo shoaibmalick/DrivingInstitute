@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { LessonPackages } from "@/components/blocks/lesson-packages";
 import { LicencePath } from "@/components/blocks/licence-path";
 import { Reveal } from "@/components/motion/reveal";
 import { CARD_SURFACE } from "@/components/ui/card-surface";
@@ -95,24 +96,41 @@ export default function CoursesPage() {
           title="Private lessons"
           lead="Booked individually, for drivers who do not need the full course — or who want extra time before a test."
         />
+
+        {/*
+          Ordered by licence stage: G1 prep, then G2, then G. That is the order
+          a visitor moves through in real life, and it is the order the licence
+          path on the homepage teaches, so the two agree.
+
+          Anything with published pricing is rendered by LessonPackages below.
+          Only the offerings without a price live in this grid — currently just
+          G1 knowledge-test preparation. Listing G2 and G here as well would
+          repeat their descriptions immediately above their own priced sections.
+        */}
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {services.map((service, index) => (
-            <Reveal key={service.slug} delay={index * 0.08} className="h-full">
-              <li className={`${CARD_SURFACE} group h-full p-6`}>
-                <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
-                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                  {service.description}
-                </p>
-                <Link
-                  href={`/book?lesson=${service.slug}`}
-                  className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-4 transition-transform duration-200 group-hover:-translate-y-0.5`}
-                >
-                  Enquire
-                </Link>
-              </li>
-            </Reveal>
-          ))}
+          {services
+            .filter((service) => service.slug === "g1-test-prep")
+            .map((service, index) => (
+              <Reveal key={service.slug} delay={index * 0.08} className="h-full">
+                <li className={`${CARD_SURFACE} group h-full p-6`}>
+                  <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
+                  <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                    {service.description}
+                  </p>
+                  <Link
+                    href={`/book?lesson=${service.slug}`}
+                    className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-4 transition-transform duration-200 group-hover:-translate-y-0.5`}
+                  >
+                    Enquire
+                  </Link>
+                </li>
+              </Reveal>
+            ))}
         </ul>
+
+        <div className="mt-14">
+          <LessonPackages />
+        </div>
       </Section>
 
       <Section tone="muted">
