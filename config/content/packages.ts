@@ -14,22 +14,31 @@ import { isPlaceholder, PLACEHOLDER_PREFIX } from "@/lib/placeholder-guard";
  * the one TeamMember took in the kit — a table seeded from this file on first
  * read. Do not widen it before then.
  *
- * ## Why the shared core is not in the tier data
+ * ## The shared core is still stated once, above the table
  *
- * Ontario's MTO fixes BDE at forty hours: 20 online or in-class, 10 homework,
- * 10 in-car. Every approved school in the province teaches the identical core,
- * so it cannot honestly be a point of difference between tiers. It is stated
- * once, above the comparison, as BDE_CORE below — repeating it per column would
- * present a regulatory constant as though MegaCity chose it.
+ * Ontario's MTO fixes BDE at forty hours: 20 online or in class, 10 homework,
+ * 10 in-car. Every approved school in the province teaches the identical core.
  *
- * ## Why the prices are sentinels
- *
- * The client has not set them. Competitor pricing is recorded in Content.md
- * Part B as market research, and it must not leak in here: what a competitor
- * charges is not what MegaCity charges, and publishing a borrowed number would
- * commit this business to terms it has not agreed. The sentinels block a public
- * build until real numbers arrive — see lib/placeholder-guard.ts.
+ * The client's own list repeats that core in all three tiers, and the cards do
+ * now print it — a customer reading one card should see everything they get
+ * without cross-referencing. But BDE_CORE still renders once above the row, and
+ * the items that genuinely differ are marked `isUpgrade` so they can be
+ * emphasised. Otherwise three columns of near-identical bullets ask the reader
+ * to spot the difference by diffing, which is exactly the work a pricing table
+ * exists to do for them.
  */
+
+const packageInclusionSchema = z.object({
+  text: z.string().min(1),
+  /**
+   * True when this line is what the tier adds over the one below it.
+   *
+   * Drives emphasis in the card. It is data rather than styling because which
+   * item is the upgrade is a fact about the product, not a decision the
+   * component should be making from string matching.
+   */
+  isUpgrade: z.boolean().default(false),
+});
 
 const packageTierSchema = z.object({
   /** Stored on the enrolment enquiry, so it must match the Prisma enum. */
@@ -40,12 +49,8 @@ const packageTierSchema = z.object({
    * Total in-car hours, INCLUDING the 10 the MTO mandates.
    *
    * A number rather than a string because this one genuinely is a quantity:
-   * the tiers are ordered by it and the comparison table reads better when the
-   * shared 10 and the tier's extra are derived rather than typed twice.
-   *
-   * Null while unknown. Not zero — zero is a real answer that happens to be
-   * wrong, and it would render as "0 hours in-car" on a course whose whole
-   * point is in-car time.
+   * the tiers are ordered by it and the comparison reads better when the shared
+   * 10 and the tier's extra are derived rather than typed twice.
    */
   inCarHours: z.number().int().positive().nullable(),
   /** Use of a MegaCity vehicle for the road test. Null while unconfirmed. */
@@ -54,14 +59,15 @@ const packageTierSchema = z.object({
    * Per student, as a display string rather than a number.
    *
    * A string because it is copy, not arithmetic: "from $650" and "$650" say
-   * different things to a customer and neither is added up anywhere. Whether
-   * the figure is shown tax-included or plus HST is still open — see
-   * specification.md §6.3.
+   * different things to a customer and neither is added up anywhere.
    */
   price: z.string().min(1),
+  /** Everything the tier includes, in the order a customer should read it. */
+  includes: z.array(packageInclusionSchema),
 });
 
 export type PackageTier = z.infer<typeof packageTierSchema>;
+export type PackageInclusion = z.infer<typeof packageInclusionSchema>;
 
 /**
  * The MTO-mandated core, identical in all three tiers.
@@ -80,32 +86,76 @@ export const BDE_CORE = {
   g2EligibilityMonths: 8,
 } as const;
 
+/**
+ * How tax is shown beside every price.
+ *
+ * **HST, not GST.** The client's brief said "+ GST", copied from a competitor
+ * page that says GST while charging 13%. Ontario has had a harmonised sales tax
+ * since 2010; 13% *is* the HST, and there is no 13% GST. Publishing "+ GST" on
+ * a $550 course would misstate the tax on every price on the site.
+ *
+ * One constant so the three tiers cannot drift apart, and so changing how tax
+ * is presented — plus-tax versus tax-included — is one edit.
+ */
+export const TAX_NOTE = "+ HST";
+
+/**
+ * The line describing use of a school car on test day.
+ *
+ * **Deliberately does not name a test centre.** The client's brief said "Car
+ * Rental For Road Test In Oshawa", which is the competitor's centre: Oshawa is
+ * in Durham, and MegaCity operates from North York. Naming the wrong town is a
+ * factual claim about where this business takes its students.
+ *
+ * This wording is true wherever the test is booked. Naming the real centre
+ * would be better — it is what a local searcher types — so replace this once
+ * the client confirms which DriveTest centres they serve.
+ */
+const ROAD_TEST_VEHICLE = "Use of our car for your road test";
+
+/** Written once; it appears in all three tiers. */
+const CORE_INCLUSIONS: PackageInclusion[] = [
+  { text: `${BDE_CORE.onlineHours} hours of instruction, online or in class`, isUpgrade: false },
+  { text: `${BDE_CORE.homeworkHours} hours of structured homework`, isUpgrade: false },
+  { text: `${BDE_CORE.inCarHours} hours of one-on-one in-car lessons`, isUpgrade: false },
+  { text: "Pickup and drop-off for in-car lessons", isUpgrade: false },
+  { text: "Course completion filed with the MTO", isUpgrade: false },
+  { text: "May qualify you for an insurance discount", isUpgrade: false },
+];
+
 export const packageTiers = z.array(packageTierSchema).parse([
   {
     tier: "SILVER",
     name: "Silver",
     description:
       "The complete MTO-approved course: everything you need to be certified and eligible for your G2 road test.",
-    inCarHours: null,
-    roadTestVehicle: null,
-    price: `${PLACEHOLDER_PREFIX}_VERIFIED_PACKAGE_PRICE`,
+    inCarHours: BDE_CORE.inCarHours,
+    roadTestVehicle: false,
+    price: "$550.00",
+    includes: CORE_INCLUSIONS,
   },
   {
     tier: "GOLD",
     name: "Gold",
     description:
       "The full course with added road-test support, so the day of the test is one less thing to arrange.",
-    inCarHours: null,
-    roadTestVehicle: null,
-    price: `${PLACEHOLDER_PREFIX}_VERIFIED_PACKAGE_PRICE`,
+    inCarHours: BDE_CORE.inCarHours,
+    roadTestVehicle: true,
+    price: "$700.00",
+    includes: [...CORE_INCLUSIONS, { text: ROAD_TEST_VEHICLE, isUpgrade: true }],
   },
   {
     tier: "PLATINUM",
     name: "Platinum",
     description: "The most time behind the wheel, for students who want to be thoroughly ready.",
-    inCarHours: null,
-    roadTestVehicle: null,
-    price: `${PLACEHOLDER_PREFIX}_VERIFIED_PACKAGE_PRICE`,
+    inCarHours: BDE_CORE.inCarHours + 2,
+    roadTestVehicle: true,
+    price: "$760.00",
+    includes: [
+      ...CORE_INCLUSIONS,
+      { text: ROAD_TEST_VEHICLE, isUpgrade: false },
+      { text: "2 extra hours of in-car instruction", isUpgrade: true },
+    ],
   },
 ]);
 
@@ -113,9 +163,9 @@ export const packageTiers = z.array(packageTierSchema).parse([
  * True once a tier has a real price, so a card can hide the line rather than
  * printing a sentinel at a customer.
  *
- * The guard only *throws* on a public deploy; locally and in CI the sentinel
- * would otherwise render. This is what keeps the page reviewable while the
- * numbers are still being gathered.
+ * All three are priced now. Kept because the mechanism is what lets a future
+ * tier — or a repriced one mid-revision — sit in this file safely rather than
+ * being commented out.
  */
 export function hasPrice(pack: PackageTier): boolean {
   return !isPlaceholder(pack.price);
@@ -126,3 +176,6 @@ export function extraInCarHours(pack: PackageTier): number | null {
   if (pack.inCarHours === null) return null;
   return pack.inCarHours - BDE_CORE.inCarHours;
 }
+
+/** Kept exported so a re-priced tier can be held back the same way. */
+export const PACKAGE_PRICE_SENTINEL = `${PLACEHOLDER_PREFIX}_VERIFIED_PACKAGE_PRICE`;

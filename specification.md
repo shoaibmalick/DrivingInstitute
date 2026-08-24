@@ -1,6 +1,6 @@
 # MegaCity Driving School — Website Specification
 
-**Status:** DRAFT v2 — client answers folded in
+**Status:** DRAFT v3 — package pricing supplied and live
 **Date:** 2026-08-23
 **Author:** Agency (Shoaib Malick)
 **Built from:** `website-starter-kit` (`github.com/shoaibmalick/website-starter-kit`)
@@ -26,7 +26,8 @@ rather than showing something plausible. §11.2 explains the incident behind tha
 2. Instructors page dropped; `/about` added.
 3. Business identity filled in from client answers (§3).
 4. Real service list replaces the speculative one (§5).
-5. Package tier structure informed by competitor research (§6); prices still NEEDED.
+5. Package tier structure informed by competitor research (§6). **v3: prices, inclusions
+   and the tier ladder are now supplied and live** — see §6.2 and §6.3.
 6. Insurance and G2-timing wording resolved (§4.3).
 7. Three broken markdown tables repaired.
 
@@ -219,26 +220,45 @@ That is worth understanding rather than just copying: the tier upgrade that soun
 valuable is a service the school already owns — its own car for an hour — rather than a
 large block of instructor time. It is a good margin structure.
 
-**PROPOSED shape for MegaCity, pending the client's numbers:**
+**SUPPLIED by the client and now live:**
 
-|                                                           | Silver   | Gold     | Platinum |
-| --------------------------------------------------------- | -------- | -------- | -------- |
-| MTO-approved BDE (20h online + 10h homework + 10h in-car) | Included | Included | Included |
-| Pickup and drop-off                                       | Included | Included | Included |
-| Road-test vehicle                                         | NEEDED   | NEEDED   | NEEDED   |
-| Extra in-car hours                                        | NEEDED   | NEEDED   | NEEDED   |
-| Price                                                     | NEEDED   | NEEDED   | NEEDED   |
+|                                                           | Silver            | Gold              | Platinum          |
+| --------------------------------------------------------- | ----------------- | ----------------- | ----------------- |
+| MTO-approved BDE (20h online + 10h homework + 10h in-car) | Included          | Included          | Included          |
+| Pickup and drop-off                                       | Included          | Included          | Included          |
+| Course completion filed with the MTO                      | Included          | Included          | Included          |
+| Road-test vehicle                                         | —                 | **Yes**           | **Yes**           |
+| Extra in-car hours                                        | —                 | —                 | **+2 (12 total)** |
+| Price                                                     | **$550.00 + HST** | **$700.00 + HST** | **$760.00 + HST** |
 
-### 6.3 Two decisions the client must make
+The ladder is exactly the two upgrades the research predicted: +$150 buys the road-test
+vehicle, a further +$60 buys two extra in-car hours.
 
-1. **The prices.** Blocking for the packages page.
-2. **Which DriveTest centre** MegaCity uses for road tests. The competitor prices its
-   road-test rental for Oshawa and Lindsay/Peterborough. MegaCity is in North York and those
-   are **not** its test centres. Naming the right one is a fact we do not have.
+### 6.3 Three things carried over from the brief that were NOT published as given
 
-Also to settle: **tax display.** Prices may be shown tax-included or plus tax. If plus tax,
-the site must say **HST** — the competitor's page says "GST" while charging 13%, which is
-simply wrong, and is not a mistake to inherit.
+The client's package brief was written from the competitor's page, and three details came
+with it that are wrong for MegaCity. All three are recorded in `config/content/packages.ts`
+so they are decisions on the record rather than silent edits.
+
+1. **"+ GST" → "+ HST".** Ontario has had a harmonised sales tax since 2010. The 13% being
+   charged **is** the HST; there is no 13% GST. Publishing "+ GST" would misstate the tax on
+   every price on the site. Corrected without asking, because it is a fact rather than a
+   preference. Held in one constant, `TAX_NOTE`.
+
+2. **"Car Rental For Road Test In Oshawa" → "Use of our car for your road test".** Oshawa is
+   the competitor's test centre, in Durham. MegaCity operates from North York. The wording
+   now used is true wherever the test is booked. **Still NEEDED:** which DriveTest centre(s)
+   MegaCity actually serves — naming the real one is better copy and better local SEO.
+
+3. **The prices are identical to the competitor's, to the cent** — $550 / $700 / $760, same
+   tax treatment, same ladder. Matching a competitor is a legitimate strategy, but it should
+   be a decision rather than an artefact of the brief being drafted from their page.
+   **Flagged to the client for confirmation.**
+
+Also note the inclusion wording: the brief said "20 Hours Asynchronous Online Instruction",
+which is the competitor's delivery model. MegaCity confirmed in §4.2 that **both online and
+in-class** are available, so the site says "20 hours of instruction, online or in class".
+Copying the narrower phrasing would have quietly withdrawn an option the client offers.
 
 ### 6.4 Technical treatment
 

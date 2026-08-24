@@ -279,3 +279,34 @@ The researcher flagged these as genuinely absent rather than missed:
 
 **Items 5 and 6 are MegaCity's opening.** The client has confirmed it _does_ serve corporate
 and fleet clients, which this competitor does not address at all.
+
+On the main page, I want to add some details on top of our current detail for our Silver, Gold and Platinum Packages
+
+#Silver
+Price = $550.00 + GST
+-The full 40-hour MTO-approved course
+-Pickup and drop-off included
+-20 Hours Asynchronous Online Instruction
+-10 Hours Asynchronous Online Homework
+-10 Hours In-Car Driving Lessons
+-Possible Eligibility for Insurance Discount
+-Pick-up/Drop-off For Car Lessons
+
+#Gold Package
+Price = $700.00 +GST
+-20 Hours Asynchronous Online Instruction
+-10 Hours Asynchronous Online Homework
+-10 Hours In-Car Driving Lessons
+-Possible Eligibility for Insurance Discount
+-Pick-up/Drop-off For Car Lessons
+-Car Rental For Road Test In Oshawa
+
+#Platinum Package
+Price = $760.00 + GST
+-20 Hours Asynchronous Online Instruction
+-10 Hours Asynchronous Online Homework
+-10 Hours In-Car Driving Lessons
+-Possible Eligibility for Insurance Discount
+-Pick-up/Drop-off For Car Lessons
+-Car Rental For Road Test In Oshawa
+-2 Hours of Extra In-Car Lessons

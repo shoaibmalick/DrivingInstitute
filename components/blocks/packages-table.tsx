@@ -3,7 +3,13 @@ import Link from "next/link";
 import { Reveal } from "@/components/motion/reveal";
 import { buttonVariants } from "@/components/ui/button";
 import { CARD_SURFACE } from "@/components/ui/card-surface";
-import { BDE_CORE, extraInCarHours, hasPrice, packageTiers } from "@/config/content/packages";
+import {
+  BDE_CORE,
+  extraInCarHours,
+  hasPrice,
+  packageTiers,
+  TAX_NOTE,
+} from "@/config/content/packages";
 import { cn } from "@/lib/utils";
 
 /**
@@ -102,9 +108,12 @@ export function PackagesTable({ showHeading = true }: { showHeading?: boolean })
                   {pack.description}
                 </p>
 
-                <p className="text-foreground mt-5 text-2xl font-semibold">
+                <p className="text-foreground mt-5 flex items-baseline gap-1.5">
                   {hasPrice(pack) ? (
-                    pack.price
+                    <>
+                      <span className="text-3xl font-semibold tracking-tight">{pack.price}</span>
+                      <span className="text-muted-foreground text-sm font-medium">{TAX_NOTE}</span>
+                    </>
                   ) : (
                     <span className="text-muted-foreground text-lg font-medium">
                       Price on enquiry
@@ -112,20 +121,53 @@ export function PackagesTable({ showHeading = true }: { showHeading?: boolean })
                   )}
                 </p>
 
-                <ul className="text-muted-foreground mt-5 flex flex-1 flex-col gap-2 text-sm">
-                  <li>The full {BDE_CORE.totalHours}-hour MTO-approved course</li>
-                  <li>Pickup and drop-off included</li>
-                  {extra !== null && extra > 0 && (
-                    <li className="text-foreground font-medium">
-                      {extra} extra {extra === 1 ? "hour" : "hours"} of in-car instruction
+                {/*
+                  The whole inclusion list, not just the differences. A customer
+                  reading one card should be able to see everything they get
+                  without cross-referencing the other two.
+
+                  `isUpgrade` items are the ones this tier adds, and they carry
+                  the accent tick and full-strength text. That keeps the tier
+                  comparison legible at a glance even though most of each list
+                  is identical — which is the reason the shared core is also
+                  still summarised once above this row.
+                */}
+                <ul className="mt-5 flex flex-1 flex-col gap-2 text-sm">
+                  {pack.includes.map((item) => (
+                    <li key={item.text} className="flex items-start gap-2">
+                      <span
+                        aria-hidden
+                        /*
+                          `text-foreground`, not `text-accent-foreground`: that
+                          token exists to sit ON an accent background, and there
+                          is none here. And not `text-accent` either — the brand
+                          yellow on white is about 1.9:1, too faint to carry a
+                          glyph this small even a decorative one. Dark is what
+                          actually reads as emphasis beside the lighter ticks.
+                        */
+                        className={cn(
+                          "mt-0.5 shrink-0",
+                          item.isUpgrade ? "text-foreground" : "text-primary/60",
+                        )}
+                      >
+                        {item.isUpgrade ? "★" : "✓"}
+                      </span>
+                      <span
+                        className={
+                          item.isUpgrade ? "text-foreground font-medium" : "text-muted-foreground"
+                        }
+                      >
+                        {item.text}
+                      </span>
                     </li>
-                  )}
-                  {pack.roadTestVehicle === true && (
-                    <li className="text-foreground font-medium">
-                      Use of our car for your road test
-                    </li>
-                  )}
+                  ))}
                 </ul>
+
+                {extra !== null && extra > 0 && (
+                  <p className="text-muted-foreground mt-4 text-xs">
+                    {BDE_CORE.inCarHours + extra} hours in the car in total.
+                  </p>
+                )}
 
                 <Link
                   href={`/book?package=${pack.tier}`}
