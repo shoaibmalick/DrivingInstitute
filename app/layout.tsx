@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Chatbot } from "@/components/blocks/chatbot";
 import { SiteFooter } from "@/components/blocks/site-footer";
+import { SiteHeader } from "@/components/blocks/site-header";
 import { siteConfig } from "@/config/site.config";
 import { getActiveTheme } from "@/features/site-settings";
 import { siteUrl } from "@/lib/env";
@@ -98,6 +99,16 @@ export default async function RootLayout({
             __html: serialiseJsonLd(buildLocalBusinessSchema(siteConfig, siteUrl)),
           }}
         />
+        {/*
+          The kit has no header — its marketing page is one scroll with anchor
+          links, which stops working the moment a client has real pages.
+          MegaCity has seven, so it needs navigation.
+
+          In the root layout rather than per-page so it is impossible to add a
+          page and forget it. The admin dashboard has its own layout and its own
+          header, so it is unaffected.
+        */}
+        <SiteHeader business={siteConfig.business} nav={siteConfig.nav} />
         {children}
         <SiteFooter business={siteConfig.business} />
         <Chatbot />

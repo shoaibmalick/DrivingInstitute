@@ -1,21 +1,41 @@
 import type { MetadataRoute } from "next";
+
 import { siteUrl } from "@/lib/env";
 
 /**
- * The public surface is a single page, so this is deliberately small.
+ * MegaCity's public pages.
  *
- * It exists because a marketing site's whole purpose is being found, and
- * /sitemap.xml previously 404'd. Add entries here if a client gains real pages;
- * do not add the in-page anchors (#services, #booking) — they are the same
- * document and listing them tells a crawler nothing it does not already have.
+ * The kit ships this listing only the homepage, with a comment saying to add
+ * entries when a client gains real pages. MegaCity has six, and each exists
+ * precisely because it can rank on its own — "BDE course packages" and "how
+ * getting your licence works" are separate searches, which is why they are
+ * separate URLs rather than anchors on one scroll.
+ *
+ * Priorities are relative, and only to each other. The homepage and the two
+ * pages that convert — packages and the enquiry form — lead. The FAQ is lower
+ * not because it matters less but because it is the page most likely to be
+ * reached from a search result rather than from the front door.
+ *
+ * Admin routes are absent on purpose: /dashboard and /login are behind auth and
+ * listing them would be advertising the door.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    {
-      url: siteUrl,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 1,
-    },
+  const lastModified = new Date();
+
+  const routes: { path: string; priority: number; changeFrequency: "weekly" | "monthly" }[] = [
+    { path: "", priority: 1, changeFrequency: "weekly" },
+    { path: "/packages", priority: 0.9, changeFrequency: "monthly" },
+    { path: "/courses", priority: 0.9, changeFrequency: "monthly" },
+    { path: "/book", priority: 0.8, changeFrequency: "monthly" },
+    { path: "/about", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
+    { path: "/contact", priority: 0.6, changeFrequency: "monthly" },
   ];
+
+  return routes.map((route) => ({
+    url: `${siteUrl}${route.path}`,
+    lastModified,
+    changeFrequency: route.changeFrequency,
+    priority: route.priority,
+  }));
 }
