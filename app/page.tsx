@@ -79,10 +79,6 @@ export default function Home() {
       </Section>
 
       <Section tone="plain">
-        <LicencePath />
-      </Section>
-
-      <Section tone="plain">
         <SectionHeading
           eyebrow="Already have your G1?"
           title="Private lessons, by the hour"
@@ -111,6 +107,21 @@ export default function Home() {
             See all courses and lessons
           </Link>
         </Reveal>
+      </Section>
+
+      {/*
+        The licence path sits after the two selling sections, not between them.
+        Someone who already knows they want a course should reach the packages
+        and the hourly lessons without scrolling past an explainer; someone who
+        does not know the sequence still finds it, and finds it next to the CTA
+        that follows.
+
+        `muted` rather than `plain` because the section above it is now plain
+        and the one below is ink — this keeps the page alternating instead of
+        running two identical bands together.
+      */}
+      <Section tone="muted">
+        <LicencePath />
       </Section>
 
       {/*
