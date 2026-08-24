@@ -44,9 +44,19 @@ export const siteConfigSchema = z.object({
       country: z.string().min(1),
     }),
     hours: z.array(businessHoursSchema),
-    // Optional hero image, as a path under /public (e.g.
-    // "/images/hero/hero-1.jpg"). Omitted → Hero renders text-only in a
-    // single column, exactly as it did before images were supported.
+    /**
+     * Hero images, as paths under /public, crossfaded by the hero block.
+     *
+     * Defaults to empty, and empty is a supported state rather than a broken
+     * one: the hero renders as a text-only band, which is what this site does
+     * until the client supplies photography (specification.md §9.1).
+     *
+     * An array rather than a single image because the hero is a slideshow —
+     * the same shape the Golden Fork build arrived at.
+     */
+    heroImages: z.array(z.string().min(1)).default([]),
+    // Deprecated single-image form, kept so an un-updated client repo that
+    // sets `heroImage` still renders. Read only when heroImages is empty.
     heroImage: z.string().min(1).optional(),
     /**
      * schema.org type for the structured data at the top of the page.

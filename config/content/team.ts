@@ -1,35 +1,18 @@
-/**
- * SEED DATA, NOT LIVE CONTENT.
- *
- * The roster lives in the database, so the client can edit it at
- * /dashboard/settings without a redeploy (see CLAUDE.md's client-editable
- * settings note). This file is copied in once — the first time a repo has no
- * TeamMember rows — and is inert after that.
- *
- * So editing it will appear to do nothing on a site that has already run.
- * Change the team from the dashboard instead. This still matters for a freshly
- * cloned client repo, which renders exactly what is written here until someone
- * edits it.
- */
 import { teamMembersSchema } from "../schema/content.schema";
 
-export const team = teamMembersSchema.parse([
-  {
-    slug: "dr-jane-park",
-    name: "Dr. Jane Park",
-    role: "Lead Dentist, DDS",
-    bio: "Dr. Park has practiced general and cosmetic dentistry in Springfield for over 12 years.",
-  },
-  {
-    slug: "dr-miguel-santos",
-    name: "Dr. Miguel Santos",
-    role: "Associate Dentist, DDS",
-    bio: "Dr. Santos specializes in restorative dentistry and same-day emergency care.",
-  },
-  {
-    slug: "amy-chen",
-    name: "Amy Chen",
-    role: "Dental Hygienist, RDH",
-    bio: "Amy has been keeping Acme Dental patients' smiles healthy for over 8 years.",
-  },
-]);
+/**
+ * Instructor profiles.
+ *
+ * DELIBERATELY EMPTY. The client confirmed MegaCity does not want an
+ * instructors section (specification.md §7), so there is no `/instructors` page
+ * and the team block is not rendered anywhere.
+ *
+ * The file stays rather than being deleted: the kit's team feature and the
+ * TeamMember table both still exist, and an absent module would be a build
+ * error the next time anything upstream imports it. Empty costs nothing and
+ * keeps the merge path clean.
+ *
+ * Note the site still says "certified instructors" in its copy, which is the
+ * client's own claim and stands on its own. It does not depend on this file.
+ */
+export const team = teamMembersSchema.parse([]);

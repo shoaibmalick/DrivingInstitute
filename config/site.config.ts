@@ -1,48 +1,144 @@
+import { assertNoPlaceholders } from "@/lib/placeholder-guard";
+
 import { siteConfigSchema } from "./schema/site.schema";
+
+/**
+ * MegaCity Driving School — business identity.
+ *
+ * Every value below marked FACT in specification.md §3 came from the client
+ * directly. Nothing here is inferred from a competitor, and nothing is a
+ * plausible-looking invention — see the note on hours, which is the one field
+ * carrying an assumption, and lib/placeholder-guard.ts for why that distinction
+ * is enforced rather than trusted.
+ */
+
+/**
+ * Values that look like answers but have not been verified.
+ *
+ * Matched whole and exactly by the guard, so a value here fails a public build
+ * exactly as a REPLACE_WITH sentinel would. This is the mechanism for the
+ * harder case a sentinel cannot catch: a field somebody filled in with
+ * something that reads like an answer.
+ *
+ * Empty today. When the first unverified-but-plausible value arrives, adding it
+ * here is one line and the guard is already wired.
+ */
+const PROVISIONAL_UNTIL_VERIFIED: readonly string[] = [];
 
 export const siteConfig = siteConfigSchema.parse({
   business: {
-    name: "Acme Dental",
-    tagline: "Gentle, modern dentistry for the whole family",
+    name: "MegaCity Driving School",
+    // The client confirmed the legal name is identical to the trading name, so
+    // `legalName` is deliberately omitted rather than duplicated: the JSON-LD
+    // field exists to record a difference, and repeating the name says nothing.
+    tagline: "Over 30 years in service",
     description:
-      "Acme Dental provides comprehensive family and cosmetic dentistry in a calm, modern setting — from routine cleanings to same-day emergency care.",
-    phone: "(555) 010-2020",
-    email: "hello@acmedental.example",
-    // Drives the schema.org type in the homepage structured data. Set the most
-    // specific subtype that fits the client — Dentist, Attorney, HairSalon and
-    // so on earn richer treatment in local search than the generic default.
-    schemaType: "Dentist",
-    // Set this per client. Appointment times are formatted against it rather
-    // than the server's clock, so leaving it wrong shows every visitor the
-    // wrong opening times. It defaults to UTC only so an un-updated client
-    // config keeps parsing after an upstream merge.
-    timezone: "America/Chicago",
+      "MegaCity Driving School offers MTO-approved Beginner Driver Education and private G2 and G lessons across the Greater Toronto Area and Durham Region, taught by certified instructors in dual-control vehicles.",
+    // The client supplied "416-249-3555". Written in the one format
+    // lib/phone.ts defines, because the site would otherwise display one shape
+    // while its own forms mask another — the enquiry form rewrites what you
+    // type into (416)-249-3555 as you type it. Same correction the Golden Fork
+    // build had to make. The number itself is unchanged.
+    phone: "(416)-249-3555",
+    email: "info-megacitydriving@gmail.com",
+
+    /**
+     * schema.org has no DrivingSchool type — `DrivingSchoolVehicleUsage`
+     * describes a vehicle, not a business. `AutomotiveBusiness` is real but its
+     * subtypes are dealers, repair shops and rentals, and it is not in this
+     * schema's allowed list. `EducationalOrganization` is not a LocalBusiness
+     * subtype, so it would forfeit the address/hours/geo treatment that matters
+     * most for a neighbourhood driving school.
+     *
+     * LocalBusiness is the honest answer. See specification.md §3.3.
+     */
+    schemaType: "LocalBusiness",
+
+    // Set before anything else. It defaults to UTC, which would render a
+    // student's preferred start date as the wrong day — and would look correct
+    // to anyone testing from Ontario.
+    //
+    // The client wrote "9 AM EST to 7 PM EST". A named zone rather than a fixed
+    // offset is the point: America/Toronto moves between EST and EDT on its
+    // own, where a hardcoded -05:00 would be wrong for eight months of the year.
+    timezone: "America/Toronto",
+    currency: "CAD",
+
     address: {
-      street: "123 Main St",
-      city: "Springfield",
-      state: "IL",
-      zip: "62701",
-      country: "US",
+      street: "1593 Wilson Ave, Suite 205, Jane & Wilson York Plaza",
+      city: "North York",
+      state: "ON",
+      zip: "M3L 1A5",
+      country: "CA",
     },
-    hours: [
-      { day: "mon", opens: "08:00", closes: "17:00" },
-      { day: "tue", opens: "08:00", closes: "17:00" },
-      { day: "wed", opens: "08:00", closes: "17:00" },
-      { day: "thu", opens: "08:00", closes: "17:00" },
-      { day: "fri", opens: "08:00", closes: "14:00" },
-      { day: "sat", opens: null, closes: null },
-      { day: "sun", opens: null, closes: null },
-    ],
+
+    /**
+     * ASSUMPTION, and the only one in this file. Flagged in specification.md
+     * §3.1 and outstanding with the client.
+     *
+     * The client gave "9 AM to 7 PM" without saying which days. Seven days is
+     * the reading that matches both the phrasing and the market — the nearest
+     * competitor publishes Monday to Sunday, 9–7 — but it is an inference, and
+     * these hours reach Google through the LocalBusiness JSON-LD.
+     *
+     * It cannot be held back with a sentinel: the schema requires `HH:MM` or
+     * null, so there is no string that is both valid and visibly provisional.
+     * Hence the comment. If the client comes back with anything other than
+     * seven days, this is the line to change.
+     */
+    hours: (["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const).map((day) => ({
+      day,
+      opens: "09:00",
+      closes: "19:00",
+    })),
+
+    // Empty until the client supplies photography to the specs in
+    // specification.md §9.1. Empty is a supported state: the hero renders as a
+    // text band rather than breaking.
+    heroImages: [],
   },
+
   nav: [
-    { label: "Services", href: "#services" },
-    { label: "Team", href: "#team" },
-    { label: "Reviews", href: "#testimonials" },
-    { label: "Contact", href: "#contact" },
+    { label: "Courses", href: "/courses" },
+    { label: "Packages", href: "/packages" },
+    { label: "About", href: "/about" },
+    { label: "FAQ", href: "/faq" },
+    { label: "Contact", href: "/contact" },
   ],
+
   seo: {
-    defaultTitle: "Acme Dental — Gentle, modern dentistry",
+    defaultTitle: "MegaCity Driving School — MTO-approved BDE and driving lessons in the GTA",
     defaultDescription:
-      "Family and cosmetic dentistry in Springfield, IL. Book your visit with Acme Dental today.",
+      "MTO-approved Beginner Driver Education and private G2 and G driving lessons across the Greater Toronto Area and Durham Region. Over 30 years of instruction, certified instructors, pickup and drop-off included.",
   },
 });
+
+/**
+ * Fail the build, not the request.
+ *
+ * Asserted at module scope so importing the config is enough to fail, and every
+ * route imports the config. The JSON-LD builder checks these too, but that runs
+ * at render time — on a site with force-dynamic pages nothing would be
+ * evaluated during `next build`, and a deploy would sail through publishing
+ * exactly what this is meant to stop.
+ *
+ * Only fires on a public deploy (a production build pointed at a real
+ * hostname), so local and CI builds stay green while content is still arriving.
+ *
+ * Runs against the parsed object rather than the literal above, so a value
+ * supplied by an environment variable is checked the same way.
+ */
+assertNoPlaceholders(
+  {
+    "business.name": siteConfig.business.name,
+    "business.tagline": siteConfig.business.tagline,
+    "business.phone": siteConfig.business.phone,
+    "business.email": siteConfig.business.email,
+    "business.address.street": siteConfig.business.address.street,
+    "business.address.city": siteConfig.business.address.city,
+    "business.address.state": siteConfig.business.address.state,
+    "business.address.zip": siteConfig.business.address.zip,
+  },
+  "config/site.config.ts",
+  PROVISIONAL_UNTIL_VERIFIED,
+);
