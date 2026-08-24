@@ -26,13 +26,38 @@ export default async function DashboardLayout({ children }: { children: React.Re
       */}
       <header className="border-border flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b px-4 py-4 sm:px-6">
         <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium">
-          <Link href="/dashboard/bookings" className="text-foreground">
-            Bookings
+          {/*
+            MegaCity's own pipeline, and first because it is the one staff open
+            every morning. See features/enrolment and specification.md §8 for
+            why this is not the kit's Bookings.
+          */}
+          <Link href="/dashboard/enrolments" className="text-foreground">
+            Enrolments
           </Link>
+          {/*
+            Gated, where upstream leaves Bookings ungated.
+
+            OWED UPSTREAM: a template defect rather than a MegaCity preference.
+            The kit renders Bookings unconditionally, so any client with
+            `booking` switched off gets a permanent nav link to a page listing
+            a feature it does not have. Availability beside it is already gated
+            on the same flag, which is what makes this look like an oversight —
+            the Settings link below carries a comment explaining why *it* is
+            deliberately ungated, and this one carries nothing.
+
+            Fixed here because MegaCity ships with booking off, but the fix
+            belongs in the template and should be merged down, or the next
+            client inherits the dead link.
+          */}
           {isFeatureEnabled("booking") && (
-            <Link href="/dashboard/availability" className="text-foreground">
-              Availability
-            </Link>
+            <>
+              <Link href="/dashboard/bookings" className="text-foreground">
+                Bookings
+              </Link>
+              <Link href="/dashboard/availability" className="text-foreground">
+                Availability
+              </Link>
+            </>
           )}
           <Link href="/dashboard/leads" className="text-foreground">
             Leads

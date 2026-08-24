@@ -1,0 +1,6 @@
+[
+  {
+    "path": "server/services/teamService.test.ts",
+    "reason": "Two saveTeam tests called listTeam() and indexed [0], which silently required config/content/team.ts to be non-empty. MegaCity's client asked for no instructors section, so that config is legitimately empty and both tests failed with 'Cannot read properties of undefined'. They now build their own two-member fixture, which is what this file's own opening note already asks for — assertions about relationships, not values, because the next client's roster is different people. This is a template defect and the fix is OWED UPSTREAM; it lives here only so MegaCity is not shipping a red suite while it waits. Nothing about teamService itself diverges. File-granular, so re-read the diff rather than the status line when this file appears in a merge."
+  }
+]
