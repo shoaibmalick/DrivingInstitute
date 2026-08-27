@@ -4,6 +4,19 @@ export const serviceSchema = z.object({
   slug: z.string().min(1),
   name: z.string().min(1),
   description: z.string().min(1),
+  /**
+   * Which group this service is listed under.
+   *
+   * Optional, and it must stay optional: `config/schema/features.schema.ts`
+   * carries the story of what a field without a default does to a client repo
+   * that has not merged it yet — a hard `parse` failure at module load, in a
+   * repo nobody had touched. A required category here would do exactly that to
+   * `services.parse` in every existing client.
+   *
+   * A free string rather than an enum. The groups a dental practice needs and
+   * the ones a salon needs have nothing in common, and this is content.
+   */
+  category: z.string().min(1).optional(),
   durationMinutes: z.number().int().positive(),
   priceFrom: z.number().nonnegative().optional(),
   // In cents. Only meaningful when the "payments" feature is enabled — a
@@ -27,6 +40,21 @@ export const teamMemberSchema = z.object({
 });
 export type TeamMember = z.infer<typeof teamMemberSchema>;
 export const teamMembersSchema = z.array(teamMemberSchema);
+
+export const galleryImageSchema = z.object({
+  src: z.string().min(1),
+  /**
+   * Real alt text, not decorative. A gallery of a business's own work is
+   * content in its own right, and someone using a screen reader is owed a
+   * description of what they are being shown — "Long hair with hand-painted
+   * caramel balayage", not "salon photo".
+   */
+  alt: z.string().min(1),
+  /** Optional short caption rendered under the image. */
+  caption: z.string().min(1).optional(),
+});
+export type GalleryImage = z.infer<typeof galleryImageSchema>;
+export const gallerySchema = z.array(galleryImageSchema);
 
 /**
  * Attribution for one image that is actually displayed on the site.

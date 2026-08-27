@@ -1,12 +1,14 @@
 import { Booking } from "@/components/blocks/booking";
 import { ContactCTA } from "@/components/blocks/contact-cta";
 import { ContactForm } from "@/components/blocks/contact-form";
+import { Gallery } from "@/components/blocks/gallery";
 import { Hero } from "@/components/blocks/hero";
 import { QuoteCalculator } from "@/components/blocks/quote-calculator";
 import { Reviews } from "@/components/blocks/reviews";
 import { ServicesGrid } from "@/components/blocks/services-grid";
 import { TeamGrid } from "@/components/blocks/team-grid";
 import { Testimonials } from "@/components/blocks/testimonials";
+import { gallery } from "@/config/content/gallery";
 import { services } from "@/config/content/services";
 import { testimonials } from "@/config/content/testimonials";
 import { siteConfig } from "@/config/site.config";
@@ -37,6 +39,7 @@ export default async function Home() {
     <main className="flex-1">
       <Hero business={siteConfig.business} />
       <ServicesGrid services={services} />
+      <Gallery images={gallery} />
       {bookingEnabled && (
         <Booking slots={slots} services={services} timezone={siteConfig.business.timezone} />
       )}
