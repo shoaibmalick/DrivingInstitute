@@ -41,7 +41,12 @@ export default async function Home() {
       <ServicesGrid services={services} />
       <Gallery images={gallery} />
       {bookingEnabled && (
-        <Booking slots={slots} services={services} timezone={siteConfig.business.timezone} />
+        <Booking
+          slots={slots}
+          services={services}
+          timezone={siteConfig.business.timezone}
+          phone={siteConfig.business.phone}
+        />
       )}
       {isFeatureEnabled("quoteCalculator") && <QuoteCalculator />}
       <TeamGrid team={team} />
