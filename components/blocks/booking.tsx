@@ -13,6 +13,8 @@ type BookingProps = {
   deck?: string;
   /** Rendered as the alternative to the form. Omit to hide the line entirely. */
   phone?: string;
+  /** The submit button's label. Keep it in the same words as `title`. */
+  submitLabel?: string;
 };
 
 /**
@@ -69,6 +71,7 @@ export function Booking({
   title = "Book an appointment",
   deck = "Tell us what you need and when suits you. We call to confirm before anything is held.",
   phone,
+  submitLabel,
 }: BookingProps) {
   return (
     <section id="booking" className="bg-ink text-ink-foreground">
@@ -116,7 +119,12 @@ export function Booking({
 
         <Reveal delay={0.08}>
           <div className="bg-background text-foreground border-border/10 rounded-2xl border p-6 shadow-2xl sm:p-8">
-            <BookingForm slots={slots} services={services} timezone={timezone} />
+            <BookingForm
+              slots={slots}
+              services={services}
+              timezone={timezone}
+              submitLabel={submitLabel}
+            />
           </div>
         </Reveal>
       </div>
