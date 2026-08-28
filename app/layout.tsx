@@ -3,8 +3,10 @@ import type { CSSProperties } from "react";
 import { Geist, Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { Chatbot } from "@/components/blocks/chatbot";
 import { SiteFooter } from "@/components/blocks/site-footer";
+import { SiteHeader } from "@/components/blocks/site-header";
 import { siteConfig } from "@/config/site.config";
 import { getActiveTheme } from "@/features/site-settings";
+import { isFeatureEnabled } from "@/lib/features";
 import { siteUrl } from "@/lib/env";
 import { buildLocalBusinessSchema, serialiseJsonLd } from "@/lib/structured-data";
 import { themeConfigToCssVars } from "@/lib/theme";
@@ -97,6 +99,19 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{
             __html: serialiseJsonLd(buildLocalBusinessSchema(siteConfig, siteUrl)),
           }}
+        />
+        <SiteHeader
+          business={siteConfig.business}
+          nav={siteConfig.nav}
+          /* Resolved here, on the server, so the header does not have to pull
+             the features config into the client bundle to decide its own
+             label. A client whose primary action is not booking passes its
+             own — "Reserve a table", "Request a quote". */
+          cta={
+            isFeatureEnabled("booking")
+              ? { label: "Book an appointment", href: "#booking" }
+              : { label: "Get in touch", href: "#contact" }
+          }
         />
         {children}
         <SiteFooter business={siteConfig.business} />
