@@ -1,3 +1,4 @@
+import { Prisma } from "@/generated/prisma/client";
 import type { ThemePreset } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
@@ -68,8 +69,52 @@ async function setFollowUpDays(followUpDays: number) {
   }
 }
 
+/**
+ * The contact details a business owns, written as one unit.
+ *
+ * Takes the whole set every time, nulls included, because the form posts the
+ * whole set: a partial update could not express "clear this override", which is
+ * the only way back to the configured value once something has been saved.
+ *
+ * Same upsert-then-update shape as the setters above, for the same reason — the
+ * singleton row may not exist yet on a fresh deployment, and two concurrent
+ * first writes must not leave one of them silently dropped.
+ */
+async function saveBusinessContact(contact: {
+  businessPhone: string | null;
+  businessEmail: string | null;
+  addressStreet: string | null;
+  addressCity: string | null;
+  addressState: string | null;
+  addressZip: string | null;
+  addressCountry: string | null;
+  openingHours: unknown;
+}) {
+  // Prisma types a nullable Json column as Prisma.InputJsonValue | JsonNull, so
+  // a plain `null` has to be spelled out as DbNull to mean "store SQL NULL"
+  // rather than the JSON literal `null` — two different things in the column.
+  const openingHours =
+    contact.openingHours === null
+      ? Prisma.DbNull
+      : (contact.openingHours as Prisma.InputJsonValue);
+
+  const data = { ...contact, openingHours };
+
+  try {
+    return await prisma.siteSettings.upsert({
+      where: { id: 1 },
+      update: data,
+      create: { id: 1, ...data },
+    });
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    return prisma.siteSettings.update({ where: { id: 1 }, data });
+  }
+}
+
 export const siteSettingsService = {
   getSettings,
   setThemePreset,
   setFollowUpDays,
+  saveBusinessContact,
 };

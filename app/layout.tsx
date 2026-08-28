@@ -5,7 +5,7 @@ import { Chatbot } from "@/components/blocks/chatbot";
 import { SiteFooter } from "@/components/blocks/site-footer";
 import { SiteHeader } from "@/components/blocks/site-header";
 import { siteConfig } from "@/config/site.config";
-import { getActiveTheme } from "@/features/site-settings";
+import { getActiveTheme, getBusiness } from "@/features/site-settings";
 import { isFeatureEnabled } from "@/lib/features";
 import { siteUrl } from "@/lib/env";
 import { buildLocalBusinessSchema, serialiseJsonLd } from "@/lib/structured-data";
@@ -70,7 +70,7 @@ export default async function RootLayout({
   // Which of config/theme.presets.ts the client selected at
   // /dashboard/settings. Every route renders through this layout, so this is
   // what makes the choice site-wide rather than per-page.
-  const theme = await getActiveTheme();
+  const [theme, business] = await Promise.all([getActiveTheme(), getBusiness()]);
   const activeSansFontVar = SANS_FONT_VARS[theme.fontSans];
 
   return (
@@ -97,11 +97,16 @@ export default async function RootLayout({
           // Serialised through serialiseJsonLd, which escapes "<" so a config
           // value can never close this tag early.
           dangerouslySetInnerHTML={{
-            __html: serialiseJsonLd(buildLocalBusinessSchema(siteConfig, siteUrl)),
+            // A merged config rather than a changed signature: lib/structured-data.ts
+            // is drift-watched, and spreading here keeps it byte-identical to the
+            // template while the JSON-LD still picks up dashboard edits.
+            __html: serialiseJsonLd(
+              buildLocalBusinessSchema({ ...siteConfig, business }, siteUrl),
+            ),
           }}
         />
         <SiteHeader
-          business={siteConfig.business}
+          business={business}
           nav={siteConfig.nav}
           /* Resolved here, on the server, so the header does not have to pull
              the features config into the client bundle to decide its own
@@ -114,7 +119,7 @@ export default async function RootLayout({
           }
         />
         {children}
-        <SiteFooter business={siteConfig.business} />
+        <SiteFooter business={business} />
         <Chatbot />
       </body>
     </html>

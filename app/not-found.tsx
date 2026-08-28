@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site.config";
+import { getBusiness } from "@/features/site-settings";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,7 +10,9 @@ import { cn } from "@/lib/utils";
  * typo and is one click from leaving, so the job is to name the problem and
  * offer the two things they were probably after.
  */
-export default function NotFound() {
+export default async function NotFound() {
+  const business = await getBusiness();
+
   return (
     <main className="flex flex-1 items-center px-6 py-24">
       <div className="mx-auto flex max-w-xl flex-col items-start gap-5">
@@ -27,10 +29,10 @@ export default function NotFound() {
             Back to the homepage
           </Link>
           <a
-            href={`tel:${siteConfig.business.phone}`}
+            href={`tel:${business.phone}`}
             className={cn(buttonVariants({ variant: "outline" }))}
           >
-            Call {siteConfig.business.phone}
+            Call {business.phone}
           </a>
         </div>
       </div>

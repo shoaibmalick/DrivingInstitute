@@ -11,9 +11,9 @@ import { Testimonials } from "@/components/blocks/testimonials";
 import { gallery } from "@/config/content/gallery";
 import { services } from "@/config/content/services";
 import { testimonials } from "@/config/content/testimonials";
-import { siteConfig } from "@/config/site.config";
 import { getAvailableSlots } from "@/features/booking";
 import { listApprovedReviews } from "@/features/reviews";
+import { getBusiness } from "@/features/site-settings";
 import { listTeam } from "@/features/team";
 import { isFeatureEnabled } from "@/lib/features";
 
@@ -33,19 +33,20 @@ export default async function Home() {
   // Editable by the client at /dashboard/settings, so this is a database read
   // rather than the config import it used to be. Seeded from
   // config/content/team.ts on first read.
+  const business = await getBusiness();
   const team = await listTeam();
 
   return (
     <main className="flex-1">
-      <HeroCinematic business={siteConfig.business} />
+      <HeroCinematic business={business} />
       <ServicesGrid services={services} />
       <Gallery images={gallery} />
       {bookingEnabled && (
         <Booking
           slots={slots}
           services={services}
-          timezone={siteConfig.business.timezone}
-          phone={siteConfig.business.phone}
+          timezone={business.timezone}
+          phone={business.phone}
         />
       )}
       {isFeatureEnabled("quoteCalculator") && <QuoteCalculator />}
@@ -53,7 +54,7 @@ export default async function Home() {
       <Testimonials testimonials={testimonials} />
       {reviewsEnabled && <Reviews reviews={approvedReviews} />}
       <ContactForm />
-      <ContactCTA business={siteConfig.business} />
+      <ContactCTA business={business} />
     </main>
   );
 }

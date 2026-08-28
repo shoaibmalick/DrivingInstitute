@@ -75,7 +75,7 @@ enum BookingNoteOutcome {
 // are separate decisions that happen to be made in the same breath, so the
 // actions take a note as a payload and write both atomically.
 model BookingNote {
-  id String @id @default(cuid())
+  id          String             @id @default(cuid())
   // Cascade is required, not cosmetic: deleteSlot removes CANCELLED bookings
   // along with the slot, and a note holding this key would block that delete
   // at the database.
@@ -125,8 +125,8 @@ model Booking {
   confirmationEmailSentAt DateTime?
   createdAt               DateTime         @default(now())
 
-  notes                   BookingNote[]
-  messages                MailMessage[]
+  notes    BookingNote[]
+  messages MailMessage[]
 
   // listAvailableSlots counts capacity-holding bookings per slot on every
   // public page load, so the composite beats the plain slotId index it
@@ -151,7 +151,7 @@ model Lead {
   status    LeadStatus @default(NEW)
   createdAt DateTime   @default(now())
 
-  messages  MailMessage[]
+  messages MailMessage[]
 
   @@index([createdAt])
   // The dashboard filters by status and still orders by createdAt. With two
@@ -252,7 +252,7 @@ model PaymentSettings {
   /// the clear and may be shown back on the settings page.
   stripePublishableKey String?
 
-  updatedAt DateTime @updatedAt @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
   // Denormalised, no FK to AdminUser, for the same reason BookingNote records
   // authorship this way: it must survive the person leaving the business.
   updatedByEmail String?
@@ -276,8 +276,8 @@ enum ThemePreset {
 //
 // Singleton row: always id 1, materialised by upsert on first read.
 model SiteSettings {
-  id          Int         @id @default(1)
-  themePreset ThemePreset @default(BRAND)
+  id             Int         @id @default(1)
+  themePreset    ThemePreset @default(BRAND)
   // Set the first time TeamMember is populated from config/content/team.ts.
   //
   // Without it, "zero rows" is ambiguous between "never initialised" and "the
@@ -285,11 +285,37 @@ model SiteSettings {
   // resurrect a roster that was deliberately cleared — a solo practitioner
   // removing three of four people, then the fourth, would watch all four
   // reappear on the next page load.
-  teamSeededAt DateTime?
+  teamSeededAt   DateTime?
+  /// Contact details the business edits itself at /dashboard/settings.
+  ///
+  /// Every column is nullable and **null means "use config/site.config.ts"** —
+  /// these are overrides, not a seeded copy. Unlike TeamMember, every one of
+  /// these fields is required, so there is no ambiguous "the admin cleared it
+  /// on purpose" state and therefore no seeded-marker column is needed. Null
+  /// unambiguously means nothing has been overridden, and clearing a field is
+  /// a supported way back to the configured value.
+  ///
+  /// These feed the LocalBusiness JSON-LD as well as the page, so a stale value
+  /// here is wrong in search results too — which is most of the reason the
+  /// business rather than the agency should own them.
+  businessPhone  String?
+  businessEmail  String?
+  addressStreet  String?
+  addressCity    String?
+  addressState   String?
+  addressZip     String?
+  addressCountry String?
+  /// The seven-day week as [{ day, opens, closes }], validated against
+  /// businessHoursSchema on the way in and again on the way out.
+  ///
+  /// Json rather than fourteen nullable time columns, and rather than its own
+  /// table: it is always read and written whole and never queried into, so a
+  /// table would buy nothing and cost a join on every page load.
+  openingHours   Json?
   // How many days ahead the Bookings page's follow-up view looks. The business
   // owns this number — a quiet single-operator office wants five, a busy one
   // wants two — so it is a row here rather than config needing a redeploy.
-  followUpDays Int       @default(5)
+  followUpDays   Int         @default(5)
 }
 
 // The people the business puts on its homepage.
@@ -304,19 +330,19 @@ model SiteSettings {
 // Seeded from config/content/team.ts on first read, so a fresh client repo
 // renders exactly what its config says until someone edits it in the dashboard.
 model TeamMember {
-  id String @id @default(cuid())
+  id        String   @id @default(cuid())
   // Derived from the name server-side, never typed by an admin. Nothing reads
   // it but the React key today; it is kept unique so a duplicate can't produce
   // two children with the same key, and because it is the stable public handle
   // if per-person pages are ever added.
-  slug String @unique
-  name String
-  role String
-  bio  String
+  slug      String   @unique
+  name      String
+  role      String
+  bio       String
   // Path under /public. next.config.ts sets no `images` key, so next/image
   // accepts local paths only — a remote URL is rejected at the Zod boundary
   // rather than throwing at render time and taking the homepage down.
-  photo String?
+  photo     String?
   // Explicit, contiguous, and rewritten wholesale on every save. cuid() is not
   // sortable and createdAt is wrong the first time someone joins who belongs
   // second in the list.
@@ -345,15 +371,15 @@ model TeamMember {
 /// photo, and only then saves. The upload returns a URL that goes into
 /// TeamMember.photo like any other path.
 model TeamPhoto {
-  id String @id @default(cuid())
+  id          String   @id @default(cuid())
   /// Sniffed from the file's magic bytes, never taken from the client's
   /// Content-Type or the filename — both are attacker-controlled, and this
   /// value is echoed back as a response header.
   contentType String
   /// The image itself. Postgres bytea.
-  data      Bytes
-  byteSize  Int
-  createdAt DateTime @default(now())
+  data        Bytes
+  byteSize    Int
+  createdAt   DateTime @default(now())
 }
 
 enum EmailProvider {
@@ -396,10 +422,10 @@ model EmailSettings {
   /// reaches a browser — the settings page is sent a boolean, not this.
   resendApiKey String?
 
-  smtpHost   String?
-  smtpPort   Int?
-  smtpSecure Boolean @default(true)
-  smtpUser   String?
+  smtpHost     String?
+  smtpPort     Int?
+  smtpSecure   Boolean @default(true)
+  smtpUser     String?
   /// Ciphertext from lib/secret-box.ts. Same rule as resendApiKey.
   smtpPassword String?
 
@@ -452,8 +478,8 @@ model MailMessage {
   lead      Lead?    @relation(fields: [leadId], references: [id], onDelete: Cascade)
   leadId    String?
 
-  toEmail String
-  subject String
+  toEmail     String
+  subject     String
   /// Plain text exactly as it was typed and sent — never the assembled HTML.
   /// The markup is derivable from lib/email-shell.ts; this is what a human
   /// reads back and what a subject-access request produces.
@@ -467,7 +493,7 @@ model MailMessage {
   /// A short, mapped reason — never error.message and never a stack. Provider
   /// errors echo API-key prefixes, SMTP usernames and full recipient
   /// addresses, and this column is rendered in the dashboard.
-  error String?
+  error    String?
 
   senderEmail String?
   senderName  String?

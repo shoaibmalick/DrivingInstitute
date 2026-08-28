@@ -1,5 +1,6 @@
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
+import { getBusiness } from "@/features/site-settings";
 import { stripeCurrency } from "@/lib/money";
 import { sendEmail } from "@/lib/email";
 import { siteUrl } from "@/lib/env";
@@ -119,6 +120,10 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
   // "the confirmation has gone out" and is the Stripe webhook's retry guard;
   // setting it for a *request* email would make it lie and could suppress the
   // real confirmation later.
+  // Read once for both emails below: the recipient address and the phone
+  // number in the body are both editable from the dashboard now.
+  const business = await getBusiness();
+
   try {
     await sendEmail({
       to: input.customerEmail,
@@ -126,6 +131,7 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
         customerName: input.customerName,
         serviceName: service.name,
         startsAt: booking.slot.startsAt,
+        businessPhone: business.phone,
       }),
     });
   } catch (error) {
@@ -143,7 +149,7 @@ export async function submitBooking(input: CreateBookingInput): Promise<SubmitBo
   // sitting unseen until the customer turns up.
   try {
     await sendEmail({
-      to: siteConfig.business.email,
+      to: business.email,
       ...bookingRequestNotificationEmail({
         customerName: input.customerName,
         customerEmail: input.customerEmail,

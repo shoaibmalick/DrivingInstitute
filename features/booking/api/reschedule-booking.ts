@@ -1,6 +1,7 @@
 "use server";
 
 import { services } from "@/config/content/services";
+import { getBusiness } from "@/features/site-settings";
 import { siteConfig } from "@/config/site.config";
 import { requireAdmin } from "@/lib/auth-guards";
 import { sendEmail } from "@/lib/email";
@@ -117,6 +118,7 @@ export async function rescheduleBookingAction(input: unknown): Promise<BookingAc
     await sendEmail({
       to: result.booking.customerEmail,
       ...bookingRescheduledEmail({
+        businessPhone: (await getBusiness()).phone,
         customerName: result.booking.customerName,
         serviceName: service?.name ?? result.booking.serviceSlug,
         // Both times read back from the persisted slots, never from the form.
