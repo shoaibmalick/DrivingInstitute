@@ -47,6 +47,26 @@ export const siteConfigSchema = z.object({
     // Optional hero image, as a path under /public (e.g.
     // "/images/hero/hero-1.jpg"). Omitted → Hero renders text-only in a
     // single column, exactly as it did before images were supported.
+    /**
+     * Hero photographs, as paths under /public.
+     *
+     * A list rather than one path, because HeroCinematic crossfades between
+     * them. One entry behaves exactly as a single image does; an empty list
+     * renders the hero text-only, which is the state every new clone starts in.
+     *
+     * **This is client-supplied input, and the checklist asks for it at
+     * intake.** It is the largest visual decision on the site and the hardest
+     * thing to substitute for later. See "Hero photography" in CLAUDE.md.
+     *
+     * Defaulted, so a client repo that has not merged this keeps parsing.
+     */
+    heroImages: z.array(z.string().min(1)).default([]),
+    /**
+     * Single-image form, read only when `heroImages` is empty.
+     *
+     * Kept so a client repo that set `heroImage` before the list existed still
+     * renders its photograph after merging this down.
+     */
     heroImage: z.string().min(1).optional(),
     /**
      * schema.org type for the structured data at the top of the page.

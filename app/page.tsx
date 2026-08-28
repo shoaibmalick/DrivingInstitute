@@ -2,7 +2,7 @@ import { Booking } from "@/components/blocks/booking";
 import { ContactCTA } from "@/components/blocks/contact-cta";
 import { ContactForm } from "@/components/blocks/contact-form";
 import { Gallery } from "@/components/blocks/gallery";
-import { Hero } from "@/components/blocks/hero";
+import { HeroCinematic } from "@/components/blocks/hero-cinematic";
 import { QuoteCalculator } from "@/components/blocks/quote-calculator";
 import { Reviews } from "@/components/blocks/reviews";
 import { ServicesGrid } from "@/components/blocks/services-grid";
@@ -37,7 +37,7 @@ export default async function Home() {
 
   return (
     <main className="flex-1">
-      <Hero business={siteConfig.business} />
+      <HeroCinematic business={siteConfig.business} />
       <ServicesGrid services={services} />
       <Gallery images={gallery} />
       {bookingEnabled && (

@@ -12,6 +12,17 @@ export const siteConfig = siteConfigSchema.parse({
     // specific subtype that fits the client — Dentist, Attorney, HairSalon and
     // so on earn richer treatment in local search than the generic default.
     schemaType: "Dentist",
+    /**
+     * ASK THE CLIENT FOR THESE. Empty renders a text-only hero, which is what
+     * a fresh clone shows until real photographs arrive.
+     *
+     * One or more paths under /public; HeroCinematic crossfades between them.
+     * Landscape, 2400x1600 or larger, and the first is the LCP element so it
+     * should be the strongest one. Exclude any photograph carrying another
+     * business's branding — a name on a wall, a product shelf — because on a
+     * client's own site it reads as a claim about them.
+     */
+    heroImages: [],
     // Set this per client. Appointment times are formatted against it rather
     // than the server's clock, so leaving it wrong shows every visitor the
     // wrong opening times. It defaults to UTC only so an un-updated client
