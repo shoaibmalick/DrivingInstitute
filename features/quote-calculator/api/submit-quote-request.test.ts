@@ -44,7 +44,6 @@ vi.mock("@/auth", () => ({
   handlers: {},
 }));
 
-
 function lastEmailHtml(): string {
   const call = sendEmail.mock.calls.at(-1) as unknown as [{ html: string }] | undefined;
   return call?.[0]?.html ?? "";

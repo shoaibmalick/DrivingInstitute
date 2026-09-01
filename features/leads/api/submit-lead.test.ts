@@ -24,7 +24,6 @@ vi.mock("@/auth", () => ({
   handlers: {},
 }));
 
-
 const lead = {
   name: "Jane Doe",
   email: "jane@example.com",

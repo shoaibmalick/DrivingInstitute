@@ -100,9 +100,7 @@ export default async function RootLayout({
             // A merged config rather than a changed signature: lib/structured-data.ts
             // is drift-watched, and spreading here keeps it byte-identical to the
             // template while the JSON-LD still picks up dashboard edits.
-            __html: serialiseJsonLd(
-              buildLocalBusinessSchema({ ...siteConfig, business }, siteUrl),
-            ),
+            __html: serialiseJsonLd(buildLocalBusinessSchema({ ...siteConfig, business }, siteUrl)),
           }}
         />
         <SiteHeader

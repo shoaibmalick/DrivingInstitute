@@ -128,9 +128,8 @@ export function BusinessSettingsForm({ stored, fallback }: Props) {
       <div>
         <h2 className="text-foreground text-lg font-medium">Contact details</h2>
         <p className="text-muted-foreground mt-1 text-sm">
-          What visitors see on the site, and what search engines are told. Leave a box empty
-          to keep the value the site was set up with — the greyed-out text shows what that
-          is.
+          What visitors see on the site, and what search engines are told. Leave a box empty to keep
+          the value the site was set up with — the greyed-out text shows what that is.
         </p>
       </div>
 
@@ -152,8 +151,8 @@ export function BusinessSettingsForm({ stored, fallback }: Props) {
         {text("Email", email, setEmail, fallback.email)}
       </div>
       <p className="text-muted-foreground -mt-2 text-xs">
-        Booking and enquiry notifications are sent to this address, so a typo here means you
-        stop hearing about new customers.
+        Booking and enquiry notifications are sent to this address, so a typo here means you stop
+        hearing about new customers.
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -167,9 +166,8 @@ export function BusinessSettingsForm({ stored, fallback }: Props) {
       <div className="flex flex-col gap-2">
         <h3 className="text-foreground text-sm font-medium">Opening hours</h3>
         <p className="text-muted-foreground text-xs">
-          Times as 24-hour, like 09:00. Clear both boxes for a day you are closed — it is
-          then left out of the site and out of what search engines are told, rather than
-          shown as closed.
+          Times as 24-hour, like 09:00. Clear both boxes for a day you are closed — it is then left
+          out of the site and out of what search engines are told, rather than shown as closed.
         </p>
         <ul className="flex flex-col gap-2">
           {hours.map((row) => (

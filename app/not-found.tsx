@@ -28,10 +28,7 @@ export default async function NotFound() {
           <Link href="/" className={cn(buttonVariants())}>
             Back to the homepage
           </Link>
-          <a
-            href={`tel:${business.phone}`}
-            className={cn(buttonVariants({ variant: "outline" }))}
-          >
+          <a href={`tel:${business.phone}`} className={cn(buttonVariants({ variant: "outline" }))}>
             Call {business.phone}
           </a>
         </div>

@@ -46,7 +46,10 @@ export function summariseOpeningHours(hours: OpeningHours[]): string {
   for (const day of open) {
     const last = runs.at(-1);
     const isConsecutive =
-      last !== undefined && adjacentInWeek(last.to, day.day) && last.opens === day.opens && last.closes === day.closes;
+      last !== undefined &&
+      adjacentInWeek(last.to, day.day) &&
+      last.opens === day.opens &&
+      last.closes === day.closes;
 
     if (isConsecutive) {
       last.to = day.day;

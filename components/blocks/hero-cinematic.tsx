@@ -125,7 +125,7 @@ export function HeroCinematic({ business, primaryLabel }: HeroCinematicProps) {
             <a
               href={`tel:${business.phone}`}
               className={cn(
-                "pointer-coarse:min-h-11 inline-flex items-center rounded-md border px-5 py-2.5 font-mono text-sm transition-colors",
+                "inline-flex items-center rounded-md border px-5 py-2.5 font-mono text-sm transition-colors pointer-coarse:min-h-11",
                 hasImages
                   ? "border-ink-muted/40 text-ink-foreground hover:border-ink-foreground"
                   : "border-border text-foreground hover:bg-muted",

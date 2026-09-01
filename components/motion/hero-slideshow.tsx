@@ -65,10 +65,30 @@ export function HeroSlideshow({
    * One frame until the page has painted, then one ahead of what is showing.
    * By the time a frame is displayed it has been in the DOM for seconds, so
    * the crossfade never waits on a network request.
+   *
+   * ## `primed` is checked first, and that ordering is load-bearing
+   *
+   * This read `shouldRotate ? ... : 1`, which made the very first render depend
+   * on `useReducedMotion()` — and that hook does not agree with itself across
+   * the server/client boundary. On the server there is no media query, so it
+   * answers false and `shouldRotate` is true, and the server sends **two**
+   * frames. On a reduced-motion machine the client answers true on its first
+   * render and mounts **one**. React then hydrates a subtree whose child count
+   * does not match what the server sent.
+   *
+   * Gating on `primed` fixes it by construction: `primed` is false on the
+   * server and false on the client's first render, because only an effect
+   * raises it and effects do not run during hydration. Both sides render
+   * exactly one frame, and the reduced-motion branch applies from the next
+   * render on, where the two are free to differ.
+   *
+   * It also sharpens the optimisation this field was added for: first paint is
+   * now always a single image rather than two, whatever the motion preference.
+   *
+   * Under reduced motion `primed` stays false permanently — the effect that
+   * raises it returns early — so the hero correctly stays one still photograph.
    */
-  const mountedCount = shouldRotate
-    ? Math.min(images.length, Math.max(primed ? 2 : 1, index + 2))
-    : 1;
+  const mountedCount = primed && shouldRotate ? Math.min(images.length, Math.max(2, index + 2)) : 1;
 
   useEffect(() => {
     if (!shouldRotate) return;

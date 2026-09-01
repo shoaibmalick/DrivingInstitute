@@ -437,11 +437,7 @@ export function BookingForm({
         className="self-start"
         disabled={isSubmitting || state.status === "submitting"}
       >
-        {state.status === "submitting"
-          ? "Sending…"
-          : isEnquiry
-            ? "Send enquiry"
-            : submitLabel}
+        {state.status === "submitting" ? "Sending…" : isEnquiry ? "Send enquiry" : submitLabel}
       </Button>
     </form>
   );

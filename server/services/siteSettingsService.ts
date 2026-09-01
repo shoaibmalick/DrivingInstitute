@@ -94,9 +94,7 @@ async function saveBusinessContact(contact: {
   // a plain `null` has to be spelled out as DbNull to mean "store SQL NULL"
   // rather than the JSON literal `null` — two different things in the column.
   const openingHours =
-    contact.openingHours === null
-      ? Prisma.DbNull
-      : (contact.openingHours as Prisma.InputJsonValue);
+    contact.openingHours === null ? Prisma.DbNull : (contact.openingHours as Prisma.InputJsonValue);
 
   const data = { ...contact, openingHours };
 

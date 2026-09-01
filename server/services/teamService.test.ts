@@ -97,8 +97,30 @@ describe("teamService", () => {
       expect(saved.map((m) => m.name)).toEqual(["Ada Lovelace", "Grace Hopper", "Alan Turing"]);
     });
 
+    /**
+     * These two build their own roster rather than reading the seeded one.
+     *
+     * They used to call `listTeam()` and index `[0]`, which silently required
+     * config/content/team.ts to be non-empty — so a client whose business
+     * genuinely has no public team (MegaCity: the client asked for no
+     * instructors section) failed them with "Cannot read properties of
+     * undefined". That is the shared suite failing on a legitimate client
+     * configuration, which makes it a defect in the test rather than in the
+     * config.
+     *
+     * It also contradicted this file's own opening note — that assertions here
+     * are about relationships, not values, precisely because the next client's
+     * roster is different people. A test that needs *some* people should make
+     * them, and these now do.
+     *
+     * OWED UPSTREAM. The fix belongs in the template; it is here because
+     * MegaCity cannot ship a red suite while it waits.
+     */
     it("deletes members left out of the save", async () => {
-      const seeded = await teamService.listTeam();
+      const seeded = await teamService.saveTeam([
+        { name: "Ada Lovelace", role: "Instructor", bio: "First." },
+        { name: "Grace Hopper", role: "Instructor", bio: "Second." },
+      ]);
       const keep = seeded[0];
 
       const saved = await teamService.saveTeam([
@@ -111,7 +133,9 @@ describe("teamService", () => {
     });
 
     it("updates an existing member in place, keeping its id", async () => {
-      const [first] = await teamService.listTeam();
+      const [first] = await teamService.saveTeam([
+        { name: "Ada Lovelace", role: "Instructor", bio: "First." },
+      ]);
 
       const saved = await teamService.saveTeam([
         { id: first.id, name: "Renamed Person", role: "New Role", bio: "New bio." },

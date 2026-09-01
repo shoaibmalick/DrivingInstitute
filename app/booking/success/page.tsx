@@ -20,8 +20,8 @@ export default async function BookingSuccessPage() {
         Payment received — your appointment is confirmed
       </h1>
       <p className="text-muted-foreground max-w-md text-sm">
-        We&apos;ve sent a confirmation email. If you have any questions, call{" "}
-        {business.name} at {business.phone}.
+        We&apos;ve sent a confirmation email. If you have any questions, call {business.name} at{" "}
+        {business.phone}.
       </p>
       <Link href="/" className="text-primary text-sm underline">
         Back to homepage

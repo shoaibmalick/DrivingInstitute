@@ -68,6 +68,7 @@
   },
   "overrides": {
     "nodemailer": "^9.0.5",
-    "deepmerge-ts": "^8.0.1"
+    "deepmerge-ts": "^8.0.1",
+    "mysql2": "^3.24.2"
   }
 }

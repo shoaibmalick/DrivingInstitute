@@ -127,3 +127,32 @@
     @apply font-sans;
   }
 }
+
+/**
+ * Reduced motion gets the finished state, and this is the half that guarantees it.
+ *
+ * `useReducedMotion()` returns false on the first client render and only reports
+ * the true value once its media-query subscription runs. In that first frame the
+ * motion.div is already mounted, and the animation library writes
+ * `opacity: 0; transform: translateY(...)` onto the node *imperatively* — not
+ * through React's style prop. React cannot clear what it did not set, so without
+ * this rule the content can stay invisible permanently on exactly the machines
+ * that asked for less animation.
+ *
+ * `!important` because inline styles outrank everything else. It is the correct
+ * tool here rather than a smell: the whole point is to overrule what the
+ * animation library wrote.
+ *
+ * `transition: none` as well, so nothing eases into place — reduced motion
+ * means the finished state immediately, not a faster animation.
+ *
+ * Reveal renders `data-reveal` on both of its branches for this rule to hook.
+ * Removing that attribute silently reintroduces the bug.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

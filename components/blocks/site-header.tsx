@@ -108,7 +108,7 @@ export function SiteHeader({ business, nav, cta }: SiteHeaderProps) {
         <div className="ml-auto flex items-center gap-1 md:hidden">
           <a
             href={`tel:${business.phone}`}
-            className="text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 focus-visible:ring-ring/50 inline-flex items-center rounded-md px-3 py-2 font-mono text-sm transition-colors focus-visible:ring-3 focus-visible:outline-none"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center rounded-md px-3 py-2 font-mono text-sm transition-colors focus-visible:ring-3 focus-visible:outline-none pointer-coarse:min-h-11"
           >
             Call
           </a>
@@ -117,7 +117,7 @@ export function SiteHeader({ business, nav, cta }: SiteHeaderProps) {
             onClick={() => setOpen((value) => !value)}
             aria-expanded={open}
             aria-controls={menuId}
-            className="text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:ring-ring/50 inline-flex items-center justify-center rounded-md px-3 py-2 text-sm font-medium focus-visible:ring-3 focus-visible:outline-none"
+            className="text-foreground focus-visible:ring-ring/50 inline-flex items-center justify-center rounded-md px-3 py-2 text-sm font-medium focus-visible:ring-3 focus-visible:outline-none pointer-coarse:min-h-11 pointer-coarse:min-w-11"
           >
             {open ? "Close" : "Menu"}
           </button>
@@ -130,11 +130,7 @@ export function SiteHeader({ business, nav, cta }: SiteHeaderProps) {
         naming an element that is not in the document is a broken reference,
         not a hidden one.
       */}
-      <div
-        id={menuId}
-        hidden={!open}
-        className="border-border bg-background border-t md:hidden"
-      >
+      <div id={menuId} hidden={!open} className="border-border bg-background border-t md:hidden">
         <nav aria-label="Main" className="mx-auto flex max-w-6xl flex-col gap-1 px-6 py-4">
           {nav.map((item) => (
             <Link
