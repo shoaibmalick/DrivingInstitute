@@ -71,3 +71,9 @@ prompts/
 # config pointing at /images/ while the folder is /Images/ builds clean here and
 # 404s in production. That happened once already.
 public/_raw_uploads/
+
+# Added by `vercel link`. Its `.env*` companion line is deliberately dropped:
+# lines 33-36 already ignore env files WITH the two `!.env.*.example`
+# negations, and a second bare `.env*` after them re-ignores every example
+# file — so the next `.env.something.example` would be silently untracked.
+.vercel

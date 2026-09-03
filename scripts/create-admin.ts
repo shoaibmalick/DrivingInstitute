@@ -6,7 +6,7 @@
  * SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD ship blank precisely so a live admin
  * account cannot leak out of a copied .env.example.
  *
- *   npx tsx --env-file=.env.local scripts/create-northline-admin.ts <email>
+ *   npx tsx --env-file=.env.local scripts/create-admin.ts <email>
  *
  * ## Why this file has a guard
  *
@@ -101,7 +101,7 @@ async function main() {
 
   if (!email) {
     throw new Error(
-      "Usage: tsx scripts/create-northline-admin.ts <email> [--reset]\n" +
+      "Usage: tsx scripts/create-admin.ts <email> [--reset]\n" +
         "  --reset  replace the password of an admin that already exists",
     );
   }
