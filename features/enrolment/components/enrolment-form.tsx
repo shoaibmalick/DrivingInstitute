@@ -11,6 +11,7 @@ import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { formatPhoneInput, PHONE_FORMAT, PHONE_MAX_LENGTH } from "@/lib/phone";
 
 import { useEnrolmentSubmit } from "../hooks/use-enrolment-submit";
+import { LESSON_PREFIX, PACKAGE_PREFIX, type InterestOption } from "../interest";
 import {
   MAX_START_DATE_MONTHS,
   type CreateEnrolmentEnquiryInput,
@@ -31,15 +32,6 @@ import {
  * to the wire shape happens in `toEnquiry` below. The server still enforces the
  * rule, because a form is a convenience and anything can POST.
  */
-
-type InterestOption = {
-  value: string;
-  label: string;
-  group: "package" | "lesson";
-};
-
-const PACKAGE_PREFIX = "package:";
-const LESSON_PREFIX = "lesson:";
 
 const formSchema = z.object({
   interest: z.string().min(1, "Let us know what you're interested in"),
@@ -276,6 +268,3 @@ export function EnrolmentForm({
     </form>
   );
 }
-
-export type { InterestOption };
-export { PACKAGE_PREFIX, LESSON_PREFIX };

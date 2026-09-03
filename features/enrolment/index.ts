@@ -8,12 +8,11 @@
 export { listEnrolmentEnquiries } from "./api/list-enrolment-enquiries";
 export { setEnrolmentStatusAction, type EnrolmentActionResult } from "./api/set-enrolment-status";
 export { submitEnrolmentEnquiry } from "./api/submit-enrolment-enquiry";
-export {
-  EnrolmentForm,
-  LESSON_PREFIX,
-  PACKAGE_PREFIX,
-  type InterestOption,
-} from "./components/enrolment-form";
+export { EnrolmentForm } from "./components/enrolment-form";
+// From interest.ts, not the form: a Server Component builds the option list,
+// and a value imported out of a "use client" module reaches it as a throwing
+// proxy rather than a string. See the note in that file.
+export { LESSON_PREFIX, PACKAGE_PREFIX, type InterestOption } from "./interest";
 export { EnrolmentList, type EnrolmentRow } from "./components/enrolment-list";
 export {
   ENROLMENT_STATUSES,
