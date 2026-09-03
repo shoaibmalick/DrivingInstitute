@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { imageCredits } from "@/config/content/image-credits";
+import { siteConfig } from "@/config/site.config";
 import { themePresetSummaries } from "@/config/theme.presets";
 import {
   diagnoseStripeConfig,
@@ -8,9 +9,10 @@ import {
   setPaymentTimingAction,
 } from "@/features/booking";
 import { EmailSettingsForm, getEmailSettings } from "@/features/email-settings";
-import { getActiveThemePreset, ThemePicker } from "@/features/site-settings";
+import { BusinessSettingsForm, getActiveThemePreset, ThemePicker } from "@/features/site-settings";
 import { listTeam, TeamEditor } from "@/features/team";
 import { isFeatureEnabled } from "@/lib/features";
+import { siteSettingsService } from "@/server/services/siteSettingsService";
 import { requireAdmin } from "@/lib/auth-guards";
 
 export const dynamic = "force-dynamic";
@@ -41,16 +43,18 @@ export default async function SettingsPage() {
 
   const paymentsEnabled = isFeatureEnabled("payments");
 
-  const [themePreset, team, emailSettings, paymentSettings, stripeConfig] = await Promise.all([
-    getActiveThemePreset(),
-    listTeam(),
-    getEmailSettings(),
-    paymentsEnabled ? getPaymentSettings() : Promise.resolve(null),
-    // Same gate as the row above: a payments-off client never reads the
-    // settings table, and the JSX below can then branch on the data instead of
-    // asking the flag a second time.
-    paymentsEnabled ? diagnoseStripeConfig() : Promise.resolve(null),
-  ]);
+  const [themePreset, settings, team, emailSettings, paymentSettings, stripeConfig] =
+    await Promise.all([
+      getActiveThemePreset(),
+      siteSettingsService.getSettings(),
+      listTeam(),
+      getEmailSettings(),
+      paymentsEnabled ? getPaymentSettings() : Promise.resolve(null),
+      // Same gate as the row above: a payments-off client never reads the
+      // settings table, and the JSX below can then branch on the data instead of
+      // asking the flag a second time.
+      paymentsEnabled ? diagnoseStripeConfig() : Promise.resolve(null),
+    ]);
 
   async function saveTiming(formData: FormData) {
     "use server";
@@ -70,6 +74,23 @@ export default async function SettingsPage() {
       </div>
 
       <ThemePicker active={themePreset} presets={themePresetSummaries()} />
+
+      <BusinessSettingsForm
+        stored={{
+          phone: settings.businessPhone ?? "",
+          email: settings.businessEmail ?? "",
+          addressStreet: settings.addressStreet ?? "",
+          addressCity: settings.addressCity ?? "",
+          addressState: settings.addressState ?? "",
+          addressZip: settings.addressZip ?? "",
+          addressCountry: settings.addressCountry ?? "",
+          // Passed through untouched; get-business re-validates on read, and
+          // the form falls back to the configured week when this is null.
+          hours:
+            (settings.openingHours as { day: string; opens: string; closes: string }[]) ?? null,
+        }}
+        fallback={siteConfig.business}
+      />
 
       <TeamEditor
         members={team}

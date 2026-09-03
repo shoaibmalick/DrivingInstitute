@@ -6,7 +6,7 @@ import { MobileActionBar } from "@/components/blocks/mobile-action-bar";
 import { SiteFooter } from "@/components/blocks/site-footer";
 import { SiteHeader } from "@/components/blocks/site-header";
 import { siteConfig } from "@/config/site.config";
-import { getActiveTheme } from "@/features/site-settings";
+import { getActiveTheme, getBusiness } from "@/features/site-settings";
 import { siteUrl } from "@/lib/env";
 import { buildLocalBusinessSchema, serialiseJsonLd } from "@/lib/structured-data";
 import { themeConfigToCssVars } from "@/lib/theme";
@@ -90,7 +90,7 @@ export default async function RootLayout({
   // Which of config/theme.presets.ts the client selected at
   // /dashboard/settings. Every route renders through this layout, so this is
   // what makes the choice site-wide rather than per-page.
-  const theme = await getActiveTheme();
+  const [theme, business] = await Promise.all([getActiveTheme(), getBusiness()]);
   const activeSansFontVar = SANS_FONT_VARS[theme.fontSans];
 
   return (
@@ -125,7 +125,10 @@ export default async function RootLayout({
           // Serialised through serialiseJsonLd, which escapes "<" so a config
           // value can never close this tag early.
           dangerouslySetInnerHTML={{
-            __html: serialiseJsonLd(buildLocalBusinessSchema(siteConfig, siteUrl)),
+            // A merged config rather than a changed signature: lib/structured-data.ts
+            // is drift-watched, and spreading here keeps it byte-identical to the
+            // template while the JSON-LD still picks up dashboard edits.
+            __html: serialiseJsonLd(buildLocalBusinessSchema({ ...siteConfig, business }, siteUrl)),
           }}
         />
         {/*
@@ -136,10 +139,21 @@ export default async function RootLayout({
           In the root layout rather than per-page so it is impossible to add a
           page and forget it. The admin dashboard has its own layout and its own
           header, so it is unaffected.
+
+          `business` rather than `siteConfig.business` in both places: the
+          merged object carries whatever the owner has edited at
+          /dashboard/settings, so a changed phone number reaches the header and
+          the footer without a redeploy. The nav stays config — it is a
+          structural decision, not an operational one.
+
+          This client's header takes no `cta` prop. The template's does, to pick
+          its own button label from the booking flag; here the primary action is
+          an enrolment enquiry rather than a booking, and the header states that
+          itself. Presentation, and expected to diverge.
         */}
-        <SiteHeader business={siteConfig.business} nav={siteConfig.nav} />
+        <SiteHeader business={business} nav={siteConfig.nav} />
         {children}
-        <SiteFooter business={siteConfig.business} />
+        <SiteFooter business={business} />
         <MobileActionBar />
         <Chatbot />
       </body>

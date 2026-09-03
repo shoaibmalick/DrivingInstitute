@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { siteConfig } from "@/config/site.config";
+import { getBusiness } from "@/features/site-settings";
 import { sendEmail } from "@/lib/email";
 import { formatDateTimeLong } from "@/lib/format";
 import { escapeHtml } from "@/lib/html";
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
         html: `
           <p>Hi ${escapeHtml(booking.customerName)},</p>
           <p>Your deposit was received and your appointment is confirmed for ${formatDateTimeLong(booking.slot.startsAt)}.</p>
-          <p>${escapeHtml(siteConfig.business.name)}<br />${escapeHtml(siteConfig.business.phone)}</p>
+          <p>${escapeHtml(siteConfig.business.name)}<br />${escapeHtml((await getBusiness()).phone)}</p>
         `,
       });
 

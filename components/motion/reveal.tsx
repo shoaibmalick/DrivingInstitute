@@ -19,8 +19,7 @@ type RevealProps = {
 /**
  * Fade and rise as it enters the viewport.
  *
- * Ported from the Golden Fork build, which is the reference this client asked
- * the site to match. Its three decisions are worth keeping verbatim:
+ * Three decisions worth keeping:
  *
  * **It respects `prefers-reduced-motion` by rendering the finished state, not
  * by shortening the animation.** The failure mode for scroll-reveal is not "it
@@ -31,7 +30,7 @@ type RevealProps = {
  * **`once: true`.** Re-animating on every scroll past is a page that will not
  * settle, and it makes finding your place after scrolling up genuinely hard.
  *
- * **The travel is 16px, not 60.** Long slides look impressive in isolation and
+ * **14px of travel, not 60.** Long slides look impressive in isolation and
  * feel slow when you are trying to read. `amount: 0.15` starts it as the
  * element is entering rather than waiting for it to be mostly on screen, so
  * nothing is still moving by the time your eye arrives.
@@ -40,7 +39,7 @@ type RevealProps = {
  * well-behaved effect repeated reads as considered; four different ones read as
  * a demo.
  */
-export function Reveal({ children, delay = 0, distance = 16, className }: RevealProps) {
+export function Reveal({ children, delay = 0, distance = 14, className }: RevealProps) {
   const reduceMotion = useReducedMotion();
 
   /**
@@ -64,7 +63,6 @@ export function Reveal({ children, delay = 0, distance = 16, className }: Reveal
    *
    * Caught by asserting on inline opacity under an emulated reduced-motion
    * context; it is invisible to a normal screenshot and to every other check.
-   * The Golden Fork build this was ported from still has the bug.
    */
   if (reduceMotion) {
     return (
@@ -86,7 +84,7 @@ export function Reveal({ children, delay = 0, distance = 16, className }: Reveal
       initial={{ opacity: 0, y: distance }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>

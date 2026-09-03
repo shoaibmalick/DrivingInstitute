@@ -34,6 +34,17 @@ type BookingFormProps = {
   services: Service[];
   /** IANA zone of the business — see siteConfig.business.timezone. */
   timezone: string;
+  /**
+   * The submit button's label.
+   *
+   * An action should keep the same name through the whole flow. A client whose
+   * page heading and header button both say "Request an appointment" — because
+   * on this kit a booking is a request until staff confirm it — should not
+   * then present a button that says "Book appointment"; the two words describe
+   * different promises, and the button is the one the visitor is about to act
+   * on. Defaults to the kit's own wording.
+   */
+  submitLabel?: string;
 };
 
 function formatTime(iso: string, timeZone: string): string {
@@ -53,7 +64,12 @@ function formatLongDate(iso: string, timeZone: string): string {
   }).format(new Date(iso));
 }
 
-export function BookingForm({ slots, services, timezone }: BookingFormProps) {
+export function BookingForm({
+  slots,
+  services,
+  timezone,
+  submitLabel = "Book appointment",
+}: BookingFormProps) {
   const { state, submit, submitEnquiry } = useBookingSubmit();
 
   const requestedService = useSearchParams().get("service");
@@ -421,11 +437,7 @@ export function BookingForm({ slots, services, timezone }: BookingFormProps) {
         className="self-start"
         disabled={isSubmitting || state.status === "submitting"}
       >
-        {state.status === "submitting"
-          ? "Sending…"
-          : isEnquiry
-            ? "Send enquiry"
-            : "Book appointment"}
+        {state.status === "submitting" ? "Sending…" : isEnquiry ? "Send enquiry" : submitLabel}
       </Button>
     </form>
   );

@@ -704,7 +704,26 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
    others. The job fails rather than skips when the secret is absent — deliberately, since
    a drift check that quietly passes when it could not run is worse than none.
 
-3. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
+3. **Ask the client for hero photographs, at intake, before anything else visual.**
+   `business.heroImages` is a list of paths under `/public`; `HeroCinematic` crossfades
+   between them. Landscape, 2400×1600 or larger, and put the strongest first — it is the
+   LCP element and the only one loaded eagerly.
+
+   Two rules learned on real client photography, both worth repeating to the client:
+
+   - **Reject any photograph carrying another business's branding** — a salon name on a
+     reception wall, a legible product shelf, someone else's framed certificates. On this
+     client's own site it reads as a claim about them. A hair-salon build had to drop its
+     best interior shot for exactly this.
+   - **Ask what the licence is, and record it.** `config/content/image-credits.ts` takes
+     the answer. If nobody knows yet, say so in the entry rather than writing a
+     plausible-looking photographer and licence URL — the attribution page is the last
+     place a reader expects to be misled.
+
+   An empty list is a supported state: the hero renders text-only on the normal page
+   background, so a repo mid-onboarding looks unfinished rather than broken.
+
+4. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
    Use the `REPLACE_WITH_*` sentinels from `lib/placeholder-guard.ts` for any business fact
    you do not have yet — phone, address, hours — rather than inventing a plausible one or
    typing `(000)-000-0000`. Both of those read as placeholders to a person and as ordinary
@@ -713,8 +732,8 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
    client's `site.config.ts` — the guard ships with the kit but each repo arms it, because
    which facts are required is a per-client decision. A build pointed at a real hostname then
    refuses to compile until they are filled in.
-4. Set that client's design tokens in `config/theme.config.ts`.
-5. Provision: Vercel project, a Postgres host (Supabase or Neon), Stripe account (the
+5. Set that client's design tokens in `config/theme.config.ts`.
+6. Provision: Vercel project, a Postgres host (Supabase or Neon), Stripe account (the
    client's own), UploadThing app. Populate env vars, including a freshly generated
    `AUTH_SECRET` (never reuse one across clients) and a real admin email/password (set
    directly in the database for that client — don't rely on the dev-only seed defaults).
@@ -751,9 +770,9 @@ required` about a value you are looking at. Two production builds were lost to t
    restaurant, well below a mailing list. Moving to Resend once a domain exists is a
    dropdown on that same form, not a code change.
 
-6. `npx prisma migrate deploy && npx prisma db seed`.
-7. Deploy, verify Lighthouse a11y ≥ 95 and mobile responsiveness on the live site.
-8. Confirm `/dashboard` is unreachable without logging in, and that the real admin
+7. `npx prisma migrate deploy && npx prisma db seed`.
+8. Deploy, verify Lighthouse a11y ≥ 95 and mobile responsiveness on the live site.
+9. Confirm `/dashboard` is unreachable without logging in, and that the real admin
    credentials (not the dev seed defaults) work.
 
 ## Never Do

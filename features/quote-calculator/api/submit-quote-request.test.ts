@@ -31,6 +31,19 @@ vi.mock("@/server/services/leadService", () => ({
 
 import { submitQuoteRequest } from "./submit-quote-request";
 
+/**
+ * The feature barrel this imports from also re-exports admin Server Actions,
+ * which import @/auth -> next-auth, whose ESM output Vitest's resolver chokes
+ * on ("Cannot find module .../next/server"). Mock it out; nothing here calls
+ * auth(). See the mocking note in CLAUDE.md.
+ */
+vi.mock("@/auth", () => ({
+  auth: vi.fn(async () => null),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  handlers: {},
+}));
+
 function lastEmailHtml(): string {
   const call = sendEmail.mock.calls.at(-1) as unknown as [{ html: string }] | undefined;
   return call?.[0]?.html ?? "";

@@ -1,4 +1,4 @@
-import { siteConfig } from "@/config/site.config";
+import { getBusiness } from "@/features/site-settings";
 import { sendEmail } from "@/lib/email";
 import { plainTextToHtml } from "@/lib/email-shell";
 import { leadService } from "@/server/services/leadService";
@@ -50,7 +50,7 @@ export async function submitQuoteRequest(input: QuoteRequestInput) {
   ].join("\n");
 
   await sendEmail({
-    to: siteConfig.business.email,
+    to: (await getBusiness()).email,
     // sendEmail strips CR/LF from subjects centrally, and a subject is not
     // HTML — so this needs no escaping, only the header-injection guard it
     // already gets.

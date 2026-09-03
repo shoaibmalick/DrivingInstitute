@@ -1,6 +1,7 @@
 "use server";
 
 import { services } from "@/config/content/services";
+import { getBusiness } from "@/features/site-settings";
 import { siteConfig } from "@/config/site.config";
 import { requireAdmin } from "@/lib/auth-guards";
 import { sendEmail } from "@/lib/email";
@@ -64,6 +65,7 @@ export async function confirmBookingAction(input: unknown): Promise<BookingActio
     const outcome = await sendEmail({
       to: booking.customerEmail,
       ...bookingConfirmedEmail({
+        businessPhone: (await getBusiness()).phone,
         customerName: booking.customerName,
         serviceName: service?.name ?? booking.serviceSlug,
         startsAt: booking.slot.startsAt,

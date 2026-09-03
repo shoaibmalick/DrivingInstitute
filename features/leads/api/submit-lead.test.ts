@@ -11,6 +11,19 @@ vi.mock("@/config/site.config", () => ({
 
 import { submitLead } from "./submit-lead";
 
+/**
+ * The feature barrel this imports from also re-exports admin Server Actions,
+ * which import @/auth -> next-auth, whose ESM output Vitest's resolver chokes
+ * on ("Cannot find module .../next/server"). Mock it out; nothing here calls
+ * auth(). See the mocking note in CLAUDE.md.
+ */
+vi.mock("@/auth", () => ({
+  auth: vi.fn(async () => null),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  handlers: {},
+}));
+
 const lead = {
   name: "Jane Doe",
   email: "jane@example.com",

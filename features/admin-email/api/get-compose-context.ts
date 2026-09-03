@@ -1,7 +1,7 @@
 "use server";
 
 import { emailTemplates } from "@/config/content/email-templates";
-import { siteConfig } from "@/config/site.config";
+import { getBusiness } from "@/features/site-settings";
 import { services } from "@/config/content/services";
 import { requireAdmin } from "@/lib/auth-guards";
 import { diagnoseEmailConfig } from "@/lib/email-config";
@@ -66,7 +66,7 @@ export async function getComposeContextAction(input: unknown): Promise<ComposeCo
   }
 
   const subject = parsed.data.subject;
-  const business = siteConfig.business;
+  const business = await getBusiness();
   const { config } = await diagnoseEmailConfig();
   const canSend = config.provider !== "NONE";
 

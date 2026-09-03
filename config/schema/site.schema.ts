@@ -44,19 +44,29 @@ export const siteConfigSchema = z.object({
       country: z.string().min(1),
     }),
     hours: z.array(businessHoursSchema),
+    // Optional hero image, as a path under /public (e.g.
+    // "/images/hero/hero-1.jpg"). Omitted → Hero renders text-only in a
+    // single column, exactly as it did before images were supported.
     /**
-     * Hero images, as paths under /public, crossfaded by the hero block.
+     * Hero photographs, as paths under /public.
      *
-     * Defaults to empty, and empty is a supported state rather than a broken
-     * one: the hero renders as a text-only band, which is what this site does
-     * until the client supplies photography (DEMO.md §9.1).
+     * A list rather than one path, because HeroCinematic crossfades between
+     * them. One entry behaves exactly as a single image does; an empty list
+     * renders the hero text-only, which is the state every new clone starts in.
      *
-     * An array rather than a single image because the hero is a slideshow —
-     * the same shape the Golden Fork build arrived at.
+     * **This is client-supplied input, and the checklist asks for it at
+     * intake.** It is the largest visual decision on the site and the hardest
+     * thing to substitute for later. See "Hero photography" in CLAUDE.md.
+     *
+     * Defaulted, so a client repo that has not merged this keeps parsing.
      */
     heroImages: z.array(z.string().min(1)).default([]),
-    // Deprecated single-image form, kept so an un-updated client repo that
-    // sets `heroImage` still renders. Read only when heroImages is empty.
+    /**
+     * Single-image form, read only when `heroImages` is empty.
+     *
+     * Kept so a client repo that set `heroImage` before the list existed still
+     * renders its photograph after merging this down.
+     */
     heroImage: z.string().min(1).optional(),
     /**
      * schema.org type for the structured data at the top of the page.
