@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * A page section, with the vertical rhythm decided once.
  *
- * MegaCity's pages are mostly bands of content stacked on each other, and
+ * Northline's pages are mostly bands of content stacked on each other, and
  * before this existed each one carried its own `py-16 sm:py-24 px-6 max-w-6xl
  * mx-auto` — which is four numbers to get wrong per section, and they did
  * drift. Deciding it here means a spacing change is one edit rather than

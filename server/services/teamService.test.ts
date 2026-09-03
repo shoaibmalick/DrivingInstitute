@@ -102,7 +102,7 @@ describe("teamService", () => {
      *
      * They used to call `listTeam()` and index `[0]`, which silently required
      * config/content/team.ts to be non-empty — so a client whose business
-     * genuinely has no public team (MegaCity: the client asked for no
+     * genuinely has no public team (Northline: the client asked for no
      * instructors section) failed them with "Cannot read properties of
      * undefined". That is the shared suite failing on a legitimate client
      * configuration, which makes it a defect in the test rather than in the
@@ -114,7 +114,7 @@ describe("teamService", () => {
      * them, and these now do.
      *
      * OWED UPSTREAM. The fix belongs in the template; it is here because
-     * MegaCity cannot ship a red suite while it waits.
+     * Northline cannot ship a red suite while it waits.
      */
     it("deletes members left out of the save", async () => {
       const seeded = await teamService.saveTeam([

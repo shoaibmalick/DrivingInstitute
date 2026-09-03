@@ -33,7 +33,7 @@ type HeroSlideshowProps = {
  * frames blend into each other and nothing else is ever visible between them.
  *
  * **A single image is a still, not a slideshow.** `shouldRotate` requires two,
- * so the timer never starts while MegaCity has one usable photograph — the
+ * so the timer never starts while Northline has one usable photograph — the
  * component is already correct for the day the rest arrive, and does nothing
  * strange in the meantime.
  */

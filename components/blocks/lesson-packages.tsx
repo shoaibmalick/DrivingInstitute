@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
  *
  * "Best value per hour" is computed from the published prices. The competitor
  * this pricing came from badges its three-hour option "Most Popular", which is
- * a statement about its own sales — MegaCity has no such data, and repeating
+ * a statement about its own sales — Northline has no such data, and repeating
  * someone else's popularity claim would be inventing a fact. Cost per hour is
  * true by construction and re-derives itself if the prices change.
  */

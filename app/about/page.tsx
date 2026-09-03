@@ -19,10 +19,15 @@ export const metadata: Metadata = {
 /**
  * The about page.
  *
- * Content is the client's own, lightly rewritten for the page. The claims here
- * — thirty years, thousands of students, high first-time pass rates — are the
- * business's own statements about itself, supplied directly. They are not
- * inferred, and not borrowed from a competitor.
+ * The claims here — three decades, thousands of students, high first-time pass
+ * rates — are the kind a business makes about itself and nobody else can check.
+ * On this demo they are fiction along with the business.
+ *
+ * The rule they illustrate still holds in a real repo: a self-claim goes on the
+ * page only when the client has stated it, never inferred from the market and
+ * never borrowed from a competitor's site. See DEMO.md §4.3 for the two claims
+ * on this site that are regulatory rather than self-reported, and how the
+ * difference is written.
  */
 
 const HISTORY = [
@@ -67,7 +72,7 @@ export default function AboutPage() {
           Thirty years of teaching people to drive
         </h1>
         <p className="text-muted-foreground mt-4 text-lg leading-relaxed">
-          MegaCity Driving School offers safe, patient, expert instruction. We help new drivers and
+          Northline Driving School offers safe, patient, expert instruction. We help new drivers and
           returning adults build genuine road confidence, learn defensive driving properly, and walk
           into a road test ready for it.
         </p>
@@ -88,7 +93,7 @@ export default function AboutPage() {
       </Section>
 
       <Section tone="plain">
-        <SectionHeading eyebrow="Why choose us" title="What you get with MegaCity" />
+        <SectionHeading eyebrow="Why choose us" title="What you get with Northline" />
         <ul className="mt-10 grid gap-6 sm:grid-cols-2">
           {WHY_US.map((item, index) => (
             <Reveal key={item.title} delay={index * 0.08} className="h-full">

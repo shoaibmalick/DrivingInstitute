@@ -49,7 +49,7 @@ export const siteConfigSchema = z.object({
      *
      * Defaults to empty, and empty is a supported state rather than a broken
      * one: the hero renders as a text-only band, which is what this site does
-     * until the client supplies photography (specification.md §9.1).
+     * until the client supplies photography (DEMO.md §9.1).
      *
      * An array rather than a single image because the hero is a slideshow —
      * the same shape the Golden Fork build arrived at.

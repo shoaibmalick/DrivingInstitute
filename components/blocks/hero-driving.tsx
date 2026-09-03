@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
  *
  * The no-image state is the *designed* state rather than a fallback: a deep ink
  * band with the headline and the two actions, which reads as deliberate rather
- * than as a missing asset. That mattered while MegaCity had no images at all,
+ * than as a missing asset. That mattered while Northline had no images at all,
  * and it still matters — four of the five supplied photographs were unusable
  * (UK plates, a right-hand-drive car in Hong Kong, a third-party trademark, a
  * baked-in "Est. 2005" that contradicts the thirty-years claim), so the site

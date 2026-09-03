@@ -42,6 +42,26 @@ export const metadata: Metadata = {
   title: siteConfig.seo.defaultTitle,
   description: siteConfig.seo.defaultDescription,
   alternates: { canonical: "/" },
+  /**
+   * LOAD-BEARING. Northline Driving School does not exist. This is a
+   * demonstration build, and it carries fictional contact details in its
+   * LocalBusiness structured data.
+   *
+   * config/site.config.ts fills those fields with values from ranges reserved
+   * for fiction rather than blocking the build, and this is the thing that
+   * makes that safe: the harm a fictional business does is being indexed and
+   * presented to somebody as real, and nothing here will be. Anyone can still
+   * open the link — noindex stops crawlers, not people — so it costs the
+   * portfolio piece nothing.
+   *
+   * `app/robots.ts` carries the same instruction at the crawler level, because
+   * a robots.txt disallow and a noindex header answer different questions and
+   * not every crawler honours both.
+   *
+   * Remove BOTH, and fill in the real details, if this ever becomes a real
+   * business. Removing either one alone is the state to avoid.
+   */
+  robots: { index: false, follow: false },
   // Without these, sharing the business on WhatsApp, Facebook or iMessage
   // produces a bare URL with no title, description or image — on a site whose
   // whole job is being passed between people, that is a real loss. seo.ogImage
@@ -111,7 +131,7 @@ export default async function RootLayout({
         {/*
           The kit has no header — its marketing page is one scroll with anchor
           links, which stops working the moment a client has real pages.
-          MegaCity has seven, so it needs navigation.
+          Northline has seven, so it needs navigation.
 
           In the root layout rather than per-page so it is impossible to add a
           page and forget it. The admin dashboard has its own layout and its own

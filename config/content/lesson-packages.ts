@@ -86,7 +86,7 @@ export const lessonClasses = z.array(lessonClassSchema).parse([
  * The best-value package in a list, by cost per lesson hour.
  *
  * Marked rather than asserted: the competitor badges its three-hour option
- * "Most Popular", and popularity is a claim about MegaCity's own sales that
+ * "Most Popular", and popularity is a claim about Northline's own sales that
  * nobody here can make. Cost per hour is arithmetic on published numbers, so it
  * is true by construction and stays true if the prices change.
  *

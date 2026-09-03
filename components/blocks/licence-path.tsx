@@ -29,7 +29,7 @@ import { BDE_CORE } from "@/config/content/packages";
  * already carries as an `<ol>`, and announcing it would be noise.
  *
  * Everything stated here is Ontario regulation, identical at every approved
- * school, so none of it is a claim about MegaCity that needs verifying.
+ * school, so none of it is a claim about Northline that needs verifying.
  */
 
 const STEPS = [

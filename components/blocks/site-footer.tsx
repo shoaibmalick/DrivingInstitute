@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { imageCredits } from "@/config/content/image-credits";
 import type { SiteConfig } from "@/config/schema/site.schema";
@@ -22,21 +21,20 @@ export function SiteFooter({ business }: SiteFooterProps) {
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           {/*
-            The full lockup here rather than the bare mark: the footer is the
-            one place with room for the stacked wordmark, and it is where a
-            visitor who has scrolled the whole page confirms who they have been
-            reading about. `alt=""` again — the name is spelled out beside it.
+            The same drawn monogram as the header, larger. See site-header.tsx
+            for why it is type rather than an image file, and why the white
+            tile does not follow the palette.
+
+            The footer had the stacked wordmark lockup, which was the one place
+            with room for it. Set in type that would just be the business name
+            twice — it is already spelled out to the right — so the mark stays
+            a mark.
           */}
-          {/* Same white tile as the header, for the same reason — the lockup's
-              navy wordmark vanishes on a dark palette. See site-header.tsx. */}
-          <span className="flex shrink-0 items-center justify-center rounded-lg bg-white p-2">
-            <Image
-              src="/images/brand/logo-full.png"
-              alt=""
-              width={349}
-              height={332}
-              className="h-14 w-auto"
-            />
+          <span
+            aria-hidden="true"
+            className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-white"
+          >
+            <span className="text-primary text-3xl leading-none font-bold tracking-tight">N</span>
           </span>
           <div>
             <p className="text-foreground text-base font-semibold tracking-tight">

@@ -3,8 +3,8 @@ import { teamMembersSchema } from "../schema/content.schema";
 /**
  * Instructor profiles.
  *
- * DELIBERATELY EMPTY. The client confirmed MegaCity does not want an
- * instructors section (specification.md §7), so there is no `/instructors` page
+ * DELIBERATELY EMPTY. The client confirmed Northline does not want an
+ * instructors section (DEMO.md §7), so there is no `/instructors` page
  * and the team block is not rendered anywhere.
  *
  * The file stays rather than being deleted: the kit's team feature and the

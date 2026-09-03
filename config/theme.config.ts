@@ -1,17 +1,18 @@
 import { themeConfigSchema } from "./schema/theme.schema";
 
 /**
- * MegaCity Driving School — design tokens.
+ * Northline Driving School — design tokens.
  *
- * PROVISIONAL. The client has no logo or brand guidelines yet (specification.md
- * §9), so this palette is an agency proposal, not a brand match. It is written
- * to be replaced in one edit once real brand colours arrive.
+ * There is no logo and no brand guidelines — the header and footer draw a
+ * monogram in this palette's own type rather than loading an asset — so this
+ * palette IS the identity rather than a match to one. Written to be replaced
+ * in one edit if real brand colours ever arrive.
  *
  * The reasoning, so the next person can argue with it rather than guess at it:
  *
  * Driving-school sites in this market are almost uniformly bright primary blue
- * with clip-art road signs, which reads as a discount service. MegaCity has
- * been teaching for thirty years and should look like it. So the primary is a
+ * with clip-art road signs, which reads as a discount service. A school
+ * claiming three decades of teaching should look like it. So the primary is a
  * deep, desaturated navy — closer to institutional than to cheerful — and the
  * warmth comes from a single amber accent used sparingly on calls to action.
  *
@@ -25,7 +26,7 @@ import { themeConfigSchema } from "./schema/theme.schema";
  * a rendering failure rather than a choice.
  */
 export const themeConfig = themeConfigSchema.parse({
-  name: "MegaCity Navy",
+  name: "Northline Navy",
   colors: {
     background: "oklch(1 0 0)",
     foreground: "oklch(0.21 0.03 250)",

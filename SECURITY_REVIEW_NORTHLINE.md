@@ -1,4 +1,4 @@
-# Security review — MegaCity Driving School
+# Security review — Northline Driving School
 
 **Date:** 2026-08-24 · **Reviewer:** Claude (Opus 5)
 **Method:** the findings in `SECURITY_REVIEW.md` re-run against this client's own code.
@@ -19,7 +19,7 @@ What that review cannot cover is the code written _for this client since_:
 - `app/api/enrolment/route.ts`
 - `server/services/enrolmentEnquiryService.ts`
 - `app/(admin)/dashboard/enrolments/page.tsx`
-- `scripts/create-megacity-admin.ts`
+- `scripts/create-northline-admin.ts`
 - the new blocks, pages and config content
 
 That is the surface reviewed here.
@@ -28,7 +28,7 @@ That is the surface reviewed here.
 
 ## Finding
 
-### MC-H1 · High · `scripts/create-megacity-admin.ts`
+### MC-H1 · High · `scripts/create-northline-admin.ts`
 
 **No environment guard on a script that resets an admin password.**
 

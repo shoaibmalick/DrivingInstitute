@@ -1,12 +1,12 @@
 /**
- * Create — or deliberately reset — MegaCity's admin user.
+ * Create — or deliberately reset — Northline's admin user.
  *
  * The onboarding checklist is explicit that a real client's admin credentials
  * are set directly in that client's database rather than through the dev seed:
  * SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD ship blank precisely so a live admin
  * account cannot leak out of a copied .env.example.
  *
- *   npx tsx --env-file=.env.local scripts/create-megacity-admin.ts <email>
+ *   npx tsx --env-file=.env.local scripts/create-northline-admin.ts <email>
  *
  * ## Why this file has a guard
  *
@@ -101,7 +101,7 @@ async function main() {
 
   if (!email) {
     throw new Error(
-      "Usage: tsx scripts/create-megacity-admin.ts <email> [--reset]\n" +
+      "Usage: tsx scripts/create-northline-admin.ts <email> [--reset]\n" +
         "  --reset  replace the password of an admin that already exists",
     );
   }
@@ -137,7 +137,7 @@ async function main() {
   const admin = existing
     ? await prisma.adminUser.update({ where: { email: normalised }, data: { passwordHash } })
     : await prisma.adminUser.create({
-        data: { email: normalised, passwordHash, name: "MegaCity Admin" },
+        data: { email: normalised, passwordHash, name: "Northline Admin" },
       });
 
   console.log(existing ? "Password reset." : "Admin created.");

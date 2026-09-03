@@ -3,14 +3,14 @@ import type { EnrolmentStatus, PackageTier } from "@/generated/prisma/enums";
 import { prisma } from "@/lib/prisma";
 
 /**
- * Enrolment enquiries — MegaCity's booking pipeline.
+ * Enrolment enquiries — Northline's booking pipeline.
  *
  * A qualified sales lead rather than a message: it carries a package choice, a
  * rough start date and a pickup location, all of which feed a quote and a
  * follow-up call. That is why it has a lifecycle instead of a handled flag.
  *
  * Client-owned. Nothing here is shared with the template, and no template file
- * was modified to make it work — see specification.md §8.2.
+ * was modified to make it work — see DEMO.md §8.2.
  */
 
 /** Same cap the kit's other admin lists use; see leadService. */
@@ -96,8 +96,8 @@ export function buildEnrolmentWhere(filters: EnrolmentFilters): Prisma.Enrolment
   // is the right trade, and it is the same one leadService makes.
   if (filters.name) where.name = { contains: filters.name, mode: "insensitive" };
   if (filters.email) where.email = { contains: filters.email, mode: "insensitive" };
-  // Matches the number as it was typed — "(416) 249-3555" will not be found by
-  // searching "4162493555". Normalising would need a functional index.
+  // Matches the number as it was typed — "(416) 555-0148" will not be found by
+  // searching "4165550148". Normalising would need a functional index.
   if (filters.phone) where.phone = { contains: filters.phone, mode: "insensitive" };
 
   return where;

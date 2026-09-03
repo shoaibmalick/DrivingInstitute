@@ -7,13 +7,13 @@ import { requiredPhoneSchema } from "@/lib/phone";
 /**
  * The enrolment enquiry boundary.
  *
- * This is MegaCity's "book a lesson" form, and it is an enquiry rather than a
+ * This is Northline's "book a lesson" form, and it is an enquiry rather than a
  * booking on purpose. There are no published appointment times to take: the
  * school arranges lessons by phone once it knows what the student wants and
  * roughly when. A form that submitted a confirmed slot would be promising a
  * time nobody had checked.
  *
- * See specification.md §8 for why this is not the kit's booking feature.
+ * See DEMO.md §8 for why this is not the kit's booking feature.
  */
 
 /** Mirrors the Prisma enum and config/content/packages.ts. */

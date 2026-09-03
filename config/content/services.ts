@@ -1,7 +1,7 @@
 import { servicesSchema } from "../schema/content.schema";
 
 /**
- * MegaCity's hourly lesson types.
+ * Northline's hourly lesson types.
  *
  * WHAT IS AND IS NOT HERE. This file holds the things sold by the hour. The
  * BDE course is not one of them — it is a forty-hour program sold in three
@@ -14,7 +14,7 @@ import { servicesSchema } from "../schema/content.schema";
  * than a separate product.
  *
  * NO PRICES YET. `priceFrom` is optional and every entry omits it, deliberately
- * — the client has not supplied lesson pricing (specification.md §13). An
+ * — the client has not supplied lesson pricing (DEMO.md §13). An
  * omitted price renders as no price. A guessed one renders as a quote the
  * business has not agreed to honour.
  *

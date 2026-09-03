@@ -16,7 +16,7 @@ import { BDE_CORE } from "./packages";
  *    the one-year completion window. These are Ontario law, identical at every
  *    approved school, and answering them is just accurate writing.
  *
- * 2. **MegaCity's own policies** — cancellation notice, late fees, which test
+ * 2. **Northline's own policies** — cancellation notice, late fees, which test
  *    centre, what a lesson costs. These are the business's decisions and cannot
  *    be inferred from anything. Where the client has not supplied one, the
  *    answer is a sentinel that blocks a public build. It is not filled with the
@@ -104,7 +104,7 @@ export const faqItems = z.array(faqItemSchema).parse([
     category: "booking",
     question: "What if I need to cancel or reschedule a lesson?",
     // Unanswered on purpose. See the note at the top of this file: the notice
-    // period and any late fee are MegaCity's policy to set, and a customer
+    // period and any late fee are Northline's policy to set, and a customer
     // would reasonably rely on whatever is printed here.
     answer: NEEDS_CLIENT_ANSWER,
   },

@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  * The homepage.
  *
  * No `force-dynamic`, unlike the kit's version — that was there to stop live
- * booking slots and approved reviews freezing at build time, and MegaCity reads
+ * booking slots and approved reviews freezing at build time, and Northline reads
  * neither. Everything on this page comes from config.
  *
  * It is still server-rendered per request, though, and NOT because of anything
@@ -45,7 +45,7 @@ const CLAIMS = [
   },
   {
     title: "Insurance discount",
-    // Conditional on purpose. See specification.md §4.3: the discount is real
+    // Conditional on purpose. See DEMO.md §4.3: the discount is real
     // but depends entirely on the insurer, and "save 40%" is a promise this
     // business cannot keep on someone else's behalf.
     body: "Many insurers offer a discount to BDE graduates. Ask yours what they do — it is worth the phone call.",
@@ -126,7 +126,7 @@ export default function Home() {
 
       {/*
         Gated on there being something to show, which today there is not:
-        MegaCity has no reviews to quote and inventing them was not an option.
+        Northline has no reviews to quote and inventing them was not an option.
 
         The gate is here rather than in the block because the kit's Testimonials
         renders its heading unconditionally — with an empty array it produced a

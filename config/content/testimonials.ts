@@ -6,12 +6,15 @@ import { testimonialsSchema } from "../schema/content.schema";
  *
  * DELIBERATELY EMPTY, and this is the whole point of the file.
  *
- * The client confirmed MegaCity has no existing Google reviews and no prior
- * website to carry quotes over from. There is therefore nothing truthful to put
- * here, and a testimonial is the single easiest thing on a site to invent — a
- * plausible first name, a plausible sentence, five stars. It would also be a
- * false statement about a real customer who does not exist, which is a
- * different and worse category of wrong than a placeholder phone number.
+ * Northline has no reviews, because Northline does not exist — and a real
+ * client at launch is usually in the same position for a less interesting
+ * reason. Either way there is nothing truthful to put here, and a testimonial
+ * is the single easiest thing on a site to invent: a plausible first name, a
+ * plausible sentence, five stars.
+ *
+ * That is a worse category of wrong than a placeholder phone number. A
+ * fictional address misdirects nobody; a fabricated quote puts words in a
+ * customer's mouth and is read as evidence.
  *
  * An empty array is a supported state: the testimonials block renders nothing
  * rather than breaking.

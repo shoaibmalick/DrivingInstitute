@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  *
  * Ontario fixes BDE at forty hours and every approved school teaches the
  * identical curriculum, so putting "20 hours online, 10 in-car" inside each
- * card would present a regulatory constant as though MegaCity chose it — and
+ * card would present a regulatory constant as though Northline chose it — and
  * invite a reader to scan three columns looking for a difference that is not
  * there. It goes above, once, and the cards carry only what actually differs.
  *

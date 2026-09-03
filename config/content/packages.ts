@@ -10,7 +10,7 @@ import { isPlaceholder, PLACEHOLDER_PREFIX } from "@/lib/placeholder-guard";
  * hours a tier includes is a product design made once, where a student's
  * enrolment is a database row.
  *
- * If MegaCity later wants to edit tiers without a redeploy, the upgrade path is
+ * If Northline later wants to edit tiers without a redeploy, the upgrade path is
  * the one TeamMember took in the kit — a table seeded from this file on first
  * read. Do not widen it before then.
  *
@@ -53,7 +53,7 @@ const packageTierSchema = z.object({
    * 10 and the tier's extra are derived rather than typed twice.
    */
   inCarHours: z.number().int().positive().nullable(),
-  /** Use of a MegaCity vehicle for the road test. Null while unconfirmed. */
+  /** Use of a Northline vehicle for the road test. Null while unconfirmed. */
   roadTestVehicle: z.boolean().nullable(),
   /**
    * Per student, as a display string rather than a number.
@@ -80,7 +80,7 @@ export const BDE_CORE = {
   homeworkHours: 10,
   inCarHours: 10,
   totalHours: 40,
-  /** An MTO requirement, not a MegaCity policy. Worth stating on the site. */
+  /** An MTO requirement, not a Northline policy. Worth stating on the site. */
   completionWindowMonths: 12,
   /** Regulatory fact: BDE graduates may sit the G2 test at 8 months, not 12. */
   g2EligibilityMonths: 8,
@@ -104,7 +104,7 @@ export const TAX_NOTE = "+ HST";
  *
  * **Deliberately does not name a test centre.** The client's brief said "Car
  * Rental For Road Test In Oshawa", which is the competitor's centre: Oshawa is
- * in Durham, and MegaCity operates from North York. Naming the wrong town is a
+ * in Durham, and Northline operates from North York. Naming the wrong town is a
  * factual claim about where this business takes its students.
  *
  * This wording is true wherever the test is booked. Naming the real centre

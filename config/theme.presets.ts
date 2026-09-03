@@ -36,7 +36,7 @@ function palette(
 }
 
 /*
- * Midnight — MegaCity after dark: the logo's own navy and yellow.
+ * Midnight — Northline after dark: the logo's own navy and yellow.
  *
  * REPLACES the kit's spruce-and-apricot Midnight, which was written for a
  * restaurant. That palette works, but its mint-green primary sat beside a navy

@@ -7,7 +7,7 @@ import { siteConfig } from "@/config/site.config";
 export const metadata: Metadata = {
   title: `Contact — ${siteConfig.business.name}`,
   description:
-    "Call, email or send us a message. MegaCity Driving School, 1593 Wilson Ave, North York — serving the Greater Toronto Area and Durham Region.",
+    "Call, email or send us a message. Northline Driving School, 1593 Wilson Ave, North York — serving the Greater Toronto Area and Durham Region.",
   alternates: { canonical: "/contact" },
 };
 

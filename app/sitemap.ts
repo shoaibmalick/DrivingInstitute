@@ -3,10 +3,10 @@ import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/env";
 
 /**
- * MegaCity's public pages.
+ * Northline's public pages.
  *
  * The kit ships this listing only the homepage, with a comment saying to add
- * entries when a client gains real pages. MegaCity has six, and each exists
+ * entries when a client gains real pages. Northline has six, and each exists
  * precisely because it can rank on its own — "BDE course packages" and "how
  * getting your licence works" are separate searches, which is why they are
  * separate URLs rather than anchors on one scroll.

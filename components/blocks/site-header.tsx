@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -38,39 +37,32 @@ export function SiteHeader({
           onClick={() => setOpen(false)}
         >
           {/*
-            `alt=""` on purpose. The business name sits right beside it as real
-            text, so a described logo would make a screen reader announce the
-            name twice. The mark is decoration; the text is the content.
+            A drawn monogram rather than an image file.
 
-            Rendered at 40px, sourced at 160px — the file is 4x so it stays
-            crisp on a retina display without shipping the 1024px original.
+            This repo inherited a real driving school's logo lockup, which came
+            out with the rest of that business's identity — a rebrand that
+            leaves the logo behind has not rebranded anything a visitor sees.
+            What replaces it is set in the site's own type, so there is no
+            asset to keep in sync with the palette and nothing to go missing.
+
+            The white tile survives the swap and is still not decoration. It
+            holds the mark at full contrast on the Midnight preset, where a
+            navy glyph on a navy band would otherwise disappear. `bg-white`
+            deliberately rather than `bg-background`, since the whole point is
+            that it does NOT follow the palette — which is also why the letter
+            is `text-primary` and not `text-foreground`.
+
+            `aria-hidden` for the same reason the old `alt=""` was there: the
+            business name sits beside it as real text, and a screen reader
+            announcing "N Northline Driving School" is noise.
           */}
-          {/*
-            The white tile is not decoration. The mark is navy line-art with a
-            yellow road, so on any dark palette the navy disappears into the
-            ground and all that survives is a floating yellow sliver — which is
-            what the Midnight preset showed before this existed.
-
-            A light backing is the standard fix and it needs no theme awareness:
-            on the light palette it is white on white and imperceptible, and on
-            a dark one it becomes a neat badge holding the mark at full
-            contrast. `bg-white` deliberately rather than `bg-background`, since
-            the whole point is that it does NOT follow the palette.
-
-            The alternative — shipping a reversed mark and switching on the
-            active preset — means threading the theme into this component for
-            one image. Worth doing if the client ever wants the mark to sit
-            bare on dark; not worth it to solve a contrast problem.
-          */}
-          <span className="flex shrink-0 items-center justify-center rounded-lg bg-white p-1 sm:p-1.5">
-            <Image
-              src="/images/brand/logo-mark.png"
-              alt=""
-              width={160}
-              height={160}
-              priority
-              className="size-8 sm:size-9"
-            />
+          <span
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white sm:size-11"
+          >
+            <span className="text-primary text-xl leading-none font-bold tracking-tight sm:text-2xl">
+              N
+            </span>
           </span>
           <span className="flex flex-col leading-tight">
             <span className="text-foreground text-lg leading-none font-bold tracking-tight sm:text-xl">
@@ -81,9 +73,9 @@ export function SiteHeader({
               is the single most persuasive thing this business can say, and it
               costs nothing to say it in the one element on every page.
 
-              Hidden on the narrowest phones: at 390px the name, the logo and
-              the menu button already fill the row, and the name is what the
-              client asked to be prominent.
+              Hidden on the narrowest phones: at 390px the name, the mark and
+              the menu button already fill the row, and the name is the half
+              that has to survive the trim.
             */}
             <span className="text-muted-foreground mt-0.5 hidden text-xs sm:inline">
               {business.tagline}

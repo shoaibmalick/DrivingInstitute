@@ -1,21 +1,21 @@
 import { featuresConfigSchema } from "./schema/features.schema";
 
 /**
- * MegaCity Driving School — feature flags.
+ * Northline Driving School — feature flags.
  *
  * Everything the kit ships optionally is OFF, and `booking` being off is the
  * one that needs explaining, because this site plainly does take bookings.
  *
  * The kit's booking feature is slot-based to its foundations: `Booking.slotId`
  * is a required, non-nullable FK to `AvailabilitySlot`, so a booking without a
- * slot cannot exist. MegaCity has no timetable to publish — a student picks a
+ * slot cannot exist. Northline has no timetable to publish — a student picks a
  * package, optionally says roughly when they want to start, and the school
  * arranges the rest by phone. Turning the flag on would offer a calendar of
  * appointment times nobody schedules, and require staff to maintain
  * availability that means nothing.
  *
  * So what this site calls "booking" is a separate, client-owned enrolment
- * enquiry — see features/enrolment/ and specification.md §8. It is not a fork
+ * enquiry — see features/enrolment/ and DEMO.md §8. It is not a fork
  * of the kit's booking engine; it sits alongside it and leaves it untouched.
  *
  * The rest, briefly:
