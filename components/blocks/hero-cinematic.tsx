@@ -1,10 +1,12 @@
 import { HeroSlideshow } from "@/components/motion/hero-slideshow";
 import { Reveal } from "@/components/motion/reveal";
+import { RotatingWord } from "@/components/motion/rotating-word";
 import { buttonVariants } from "@/components/ui/button";
 import type { SiteConfig } from "@/config/schema/site.schema";
 import { isFeatureEnabled } from "@/lib/features";
 import { summariseOpeningHours } from "@/lib/hours";
 import { cn } from "@/lib/utils";
+import { spokenList } from "@/lib/word-list";
 
 type HeroCinematicProps = {
   business: SiteConfig["business"];
@@ -53,6 +55,7 @@ export function HeroCinematic({ business, primaryLabel }: HeroCinematicProps) {
         ? [business.heroImage]
         : [];
 
+  const headline = business.heroHeadline;
   const hasImages = images.length > 0;
   const bookingEnabled = isFeatureEnabled("booking");
   const hours = summariseOpeningHours(business.hours);
@@ -97,13 +100,43 @@ export function HeroCinematic({ business, primaryLabel }: HeroCinematicProps) {
             {business.address.city}, {business.address.state}
           </p>
 
+          {/*
+            `text-balance` only on the fallback headline.
+
+            Balancing evens out the ragged edge by measuring the rendered text —
+            and with a rotating word inside, the text it measures changes every
+            few seconds, so the browser is entitled to rebalance mid-cycle and
+            throw the headline onto a different number of lines. That is the
+            exact reflow the rotating word's reserved width exists to prevent.
+          */}
           <h1
+            /*
+              The accessible name, because `RotatingWord` is `aria-hidden` and
+              cannot name itself from inside a heading without polluting the
+              heading's own text. Undefined on the fallback path, where the
+              visible tagline is already the whole name.
+            */
+            aria-label={headline ? `${headline.lead} ${spokenList(headline.rotating)}` : undefined}
             className={cn(
-              "mt-5 text-4xl leading-[1.03] font-extrabold tracking-tight text-balance sm:text-6xl",
+              "mt-5 text-4xl leading-[1.03] font-extrabold tracking-tight sm:text-6xl",
+              headline ? "text-pretty" : "text-balance",
               hasImages ? "lg:text-7xl" : "text-foreground sm:text-5xl",
             )}
           >
-            {business.tagline}
+            {headline ? (
+              <>
+                {headline.lead}{" "}
+                {/* The accent is the caller's call: it is the one colour that
+                    differs per client, and it has to be legible against
+                    whatever that client's hero is. */}
+                <RotatingWord
+                  words={headline.rotating}
+                  className={hasImages ? "text-accent" : "text-primary"}
+                />
+              </>
+            ) : (
+              business.tagline
+            )}
           </h1>
 
           <p

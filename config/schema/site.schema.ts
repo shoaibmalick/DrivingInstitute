@@ -32,6 +32,30 @@ export const siteConfigSchema = z.object({
      * from the trading name would be worse than omitting it.
      */
     legalName: z.string().min(1).optional(),
+    /**
+     * The homepage headline, with one word in it that cycles.
+     *
+     * Optional, and **off unless a client sets it** — the words are a statement
+     * about who that business serves ("salons, clinics, restaurants"), so there
+     * is no sensible default and a generic one would be wrong for everybody.
+     * Omitted, the hero renders `tagline` exactly as it always has.
+     *
+     * Split into a fixed lead and a list rather than one string with a
+     * placeholder, because the two halves are typographically different things:
+     * only the second is coloured as an accent, and only the second needs a
+     * reserved width so the line does not reflow as it changes.
+     *
+     * At least two words — one would render a cycling element that never
+     * cycles, and an animation quietly doing nothing is worse than not using it.
+     */
+    heroHeadline: z
+      .object({
+        /** The part that does not change — "Legal counsel for". */
+        lead: z.string().min(1),
+        /** The words that cycle through the slot after it. */
+        rotating: z.array(z.string().min(1)).min(2),
+      })
+      .optional(),
     tagline: z.string().min(1),
     description: z.string().min(1),
     phone: z.string().min(1),

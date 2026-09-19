@@ -1,9 +1,11 @@
 import Image from "next/image";
 
+import { RotatingWord } from "@/components/motion/rotating-word";
 import { buttonVariants } from "@/components/ui/button";
 import type { SiteConfig } from "@/config/schema/site.schema";
 import { isFeatureEnabled } from "@/lib/features";
 import { cn } from "@/lib/utils";
+import { spokenList } from "@/lib/word-list";
 
 type HeroProps = {
   business: SiteConfig["business"];
@@ -15,6 +17,7 @@ export function Hero({ business }: HeroProps) {
     : { label: "Visit us", href: "#contact" };
 
   const { heroImage } = business;
+  const headline = business.heroHeadline;
 
   return (
     <section className="border-border bg-secondary/30 border-b">
@@ -25,8 +28,23 @@ export function Hero({ business }: HeroProps) {
         )}
       >
         <div className="flex flex-col items-start gap-6">
-          <h1 className="text-foreground text-4xl font-semibold tracking-tight sm:text-5xl">
-            {business.tagline}
+          <h1
+            /*
+              The accessible name, because `RotatingWord` is `aria-hidden` and
+              cannot name itself from inside a heading without polluting the
+              heading's own text. Undefined on the fallback path, where the
+              visible tagline is already the whole name.
+            */
+            aria-label={headline ? `${headline.lead} ${spokenList(headline.rotating)}` : undefined}
+            className="text-foreground text-4xl font-semibold tracking-tight sm:text-5xl"
+          >
+            {headline ? (
+              <>
+                {headline.lead} <RotatingWord words={headline.rotating} className="text-primary" />
+              </>
+            ) : (
+              business.tagline
+            )}
           </h1>
           <p className="text-muted-foreground max-w-2xl text-lg">{business.description}</p>
           <div className="flex flex-wrap gap-3">

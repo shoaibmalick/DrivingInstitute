@@ -723,7 +723,27 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
    An empty list is a supported state: the hero renders text-only on the normal page
    background, so a repo mid-onboarding looks unfinished rather than broken.
 
-4. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
+4. **Decide whether the headline names who the business serves, and ask at intake.**
+   `business.heroHeadline` splits the `<h1>` into a fixed lead and a list of words that
+   cycle through a slot after it — "Gentle, modern dentistry for _families_ / _children_ /
+   _nervous patients_". Omit the whole block and the hero renders `tagline` exactly as it
+   always has; there is no default, because the words are a statement about that specific
+   business and a generic one would be wrong for everybody.
+
+   Three things worth knowing before offering it to a client:
+
+   - **It cannot say anything they would have to defend.** These are the largest words on
+     the site. "salons, clinics, restaurants" is a fact about who they work with; "fastest,
+     cheapest, best" is a claim, and in a regulated trade an actionable one.
+   - **Keep the words a similar length.** The slot reserves the width of the longest one so
+     the line never reflows, which means a single outlier leaves a visible gap after every
+     shorter word.
+   - **The accent colour has to be legible on that client's hero.** `RotatingWord` takes its
+     colour from the caller for exactly this reason. Over photographs, measure it against the
+     composited scrim rather than against the token — at headline size the bar is 3:1 rather
+     than 4.5:1, and an accent can still miss it.
+
+5. Fill `config/site.config.ts`, `theme.config.ts`, `features.config.ts`, `content/*`.
    Use the `REPLACE_WITH_*` sentinels from `lib/placeholder-guard.ts` for any business fact
    you do not have yet — phone, address, hours — rather than inventing a plausible one or
    typing `(000)-000-0000`. Both of those read as placeholders to a person and as ordinary
@@ -732,8 +752,8 @@ to. Behaviour (schemas, services, auth, feature logic) should stay identical; se
    client's `site.config.ts` — the guard ships with the kit but each repo arms it, because
    which facts are required is a per-client decision. A build pointed at a real hostname then
    refuses to compile until they are filled in.
-5. Set that client's design tokens in `config/theme.config.ts`.
-6. Provision: Vercel project, a Postgres host (Supabase or Neon), Stripe account (the
+6. Set that client's design tokens in `config/theme.config.ts`.
+7. Provision: Vercel project, a Postgres host (Supabase or Neon), Stripe account (the
    client's own), UploadThing app. Populate env vars, including a freshly generated
    `AUTH_SECRET` (never reuse one across clients) and a real admin email/password (set
    directly in the database for that client — don't rely on the dev-only seed defaults).
@@ -770,10 +790,10 @@ required` about a value you are looking at. Two production builds were lost to t
    restaurant, well below a mailing list. Moving to Resend once a domain exists is a
    dropdown on that same form, not a code change.
 
-7. `npx prisma migrate deploy && npx prisma db seed`.
-8. Deploy, verify Lighthouse a11y ≥ 95 and mobile responsiveness on the live site.
-9. Confirm `/dashboard` is unreachable without logging in, and that the real admin
-   credentials (not the dev seed defaults) work.
+8. `npx prisma migrate deploy && npx prisma db seed`.
+9. Deploy, verify Lighthouse a11y ≥ 95 and mobile responsiveness on the live site.
+10. Confirm `/dashboard` is unreachable without logging in, and that the real admin
+    credentials (not the dev seed defaults) work.
 
 ## Never Do
 

@@ -83,7 +83,27 @@ export function Reveal({ children, delay = 0, distance = 14, className }: Reveal
       className={className}
       initial={{ opacity: 0, y: distance }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      /**
+       * `margin` expands the observation area 200% upward, and it is not a
+       * tuning knob — it is a correctness fix.
+       *
+       * `whileInView` fires on intersection. An element the reader never
+       * intersected — because they jumped straight past it — never fires, and
+       * `once: true` means it never recovers. It stays at `opacity: 0`
+       * permanently.
+       *
+       * Not hypothetical: found in a client repo whose service pages have a
+       * jump nav, where clicking "Related services" scrolls past the FAQ block
+       * and left it blank forever. Measured there: 4 of 13 reveals on one page
+       * stuck invisible after a jump to the bottom. Any page with an in-page
+       * nav, a `#fragment` link or a restored scroll position can do this.
+       *
+       * Expanding the root upward means anything at or above the viewport
+       * counts as seen, so content the reader has scrolled past is shown rather
+       * than hidden. Content still *below* the viewport is unaffected and
+       * animates in on approach as before.
+       */
+      viewport={{ once: true, amount: 0.15, margin: "200% 0px 0px 0px" }}
       transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
