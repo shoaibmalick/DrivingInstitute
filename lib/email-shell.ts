@@ -54,9 +54,13 @@ export function emailShell(bodyHtml: string): string {
   const business = siteConfig.business;
   const name = escapeHtml(business.name);
   const phone = escapeHtml(business.phone);
-  const address = escapeHtml(
-    `${business.address.street}, ${business.address.city}, ${business.address.state} ${business.address.zip}`,
-  );
+  // A mobile business has no premises, so fall back to the service area and,
+  // failing that, omit the line. Interpolating an absent address produced
+  // "undefined, undefined, undefined" in the footer of every message sent.
+  const location = business.address
+    ? `${business.address.street}, ${business.address.city}, ${business.address.state} ${business.address.zip}`
+    : (business.areaServed?.join(" · ") ?? "");
+  const address = escapeHtml(location);
 
   return [
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f6f6f4;padding:24px 12px;">',
@@ -66,7 +70,7 @@ export function emailShell(bodyHtml: string): string {
     `<p style="margin:0 0 24px;font-size:14px;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;">${name}</p>`,
     bodyHtml,
     '<hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;" />',
-    `<p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">${name} · ${phone}<br />${address}</p>`,
+    `<p style="margin:0;font-size:13px;line-height:1.6;color:#6b7280;">${name} · ${phone}${address ? `<br />${address}` : ""}</p>`,
     "</td></tr></table>",
     "</td></tr></table>",
   ].join("");

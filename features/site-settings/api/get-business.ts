@@ -33,19 +33,46 @@ export async function getBusiness(): Promise<SiteConfig["business"]> {
       ...siteConfig.business,
       phone: settings.businessPhone ?? siteConfig.business.phone,
       email: settings.businessEmail ?? siteConfig.business.email,
-      address: {
-        street: settings.addressStreet ?? siteConfig.business.address.street,
-        city: settings.addressCity ?? siteConfig.business.address.city,
-        state: settings.addressState ?? siteConfig.business.address.state,
-        zip: settings.addressZip ?? siteConfig.business.address.zip,
-        country: settings.addressCountry ?? siteConfig.business.address.country,
-      },
+      ...resolveAddress(settings),
       hours: parseHours(settings.openingHours) ?? siteConfig.business.hours,
     };
   } catch (error) {
     console.error("[business] could not read contact overrides; using config", error);
     return siteConfig.business;
   }
+}
+
+/**
+ * Merge the stored address overrides with config, per field.
+ *
+ * Returns `{}` rather than a partial address when the result is incomplete,
+ * because `business.address` is all-or-nothing: every field is required when it
+ * is present, and a half-filled PostalAddress in the JSON-LD is worse than none.
+ *
+ * Both sources are allowed to be absent. A mobile business sets no address in
+ * config and overrides nothing in the dashboard, and must still get a valid
+ * business object back — before this, reading `siteConfig.business.address.street`
+ * on such a config threw, and the catch in getBusiness turned it into a silent
+ * fallback that hid the cause.
+ */
+function resolveAddress(settings: {
+  addressStreet: string | null;
+  addressCity: string | null;
+  addressState: string | null;
+  addressZip: string | null;
+  addressCountry: string | null;
+}): Pick<SiteConfig["business"], "address"> | Record<string, never> {
+  const configured = siteConfig.business.address;
+  const address = {
+    street: settings.addressStreet ?? configured?.street,
+    city: settings.addressCity ?? configured?.city,
+    state: settings.addressState ?? configured?.state,
+    zip: settings.addressZip ?? configured?.zip,
+    country: settings.addressCountry ?? configured?.country,
+  };
+
+  const complete = Object.values(address).every((value) => typeof value === "string" && value !== "");
+  return complete ? { address: address as NonNullable<SiteConfig["business"]["address"]> } : {};
 }
 
 /**

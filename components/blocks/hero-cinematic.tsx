@@ -97,7 +97,9 @@ export function HeroCinematic({ business, primaryLabel }: HeroCinematicProps) {
                 : "text-muted-foreground",
             )}
           >
-            {business.address.city}, {business.address.state}
+            {business.address
+              ? `${business.address.city}, ${business.address.state}`
+              : business.areaServed?.join(" · ")}
           </p>
 
           {/*

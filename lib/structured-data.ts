@@ -5,8 +5,8 @@ import type { SiteConfig } from "@/config/schema/site.schema";
  * schema.org LocalBusiness data for the homepage.
  *
  * This is what lets a search engine understand that the site belongs to a real
- * business at a real address with real opening hours, rather than inferring it
- * from prose. For a business whose customers find it by searching its town, it
+ * business — at a real address, or working across a real service area — with
+ * real opening hours, rather than inferring it from prose. For a business whose customers find it by searching its town, it
  * is the difference between a plain result and a listing with hours, a phone
  * number and a map pin.
  *
@@ -53,9 +53,18 @@ export function buildLocalBusinessSchema(config: SiteConfig, siteUrl: string) {
       "business.name": business.name,
       "business.phone": business.phone,
       "business.email": business.email,
-      "business.address.street": business.address.street,
-      "business.address.city": business.address.city,
-      "business.address.zip": business.address.zip,
+      // Only when there is an address to check. A mobile business legitimately
+      // has none and says where it works with `areaServed` instead; passing
+      // undefined here would read as a *missing* value and fail the guard,
+      // turning a supported configuration into a build error.
+      ...(business.address
+        ? {
+            "business.address.street": business.address.street,
+            "business.address.city": business.address.city,
+            "business.address.zip": business.address.zip,
+          }
+        : {}),
+      ...(business.areaServed ? { "business.areaServed": business.areaServed.join(", ") } : {}),
     },
     "config/site.config.ts",
   );
@@ -73,14 +82,37 @@ export function buildLocalBusinessSchema(config: SiteConfig, siteUrl: string) {
     url: siteUrl,
     telephone: business.phone,
     email: business.email,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: business.address.street,
-      addressLocality: business.address.city,
-      addressRegion: business.address.state,
-      postalCode: business.address.zip,
-      addressCountry: business.address.country,
-    },
+    /**
+     * Emitted only when the business has premises.
+     *
+     * A PostalAddress is a claim that there is a place customers can go, and a
+     * search engine will put a pin on a map for it. A mobile business — a
+     * driving instructor, a mobile groomer — has no such place, and inventing a
+     * street to fill the field sends people to an address that is not theirs.
+     */
+    ...(business.address
+      ? {
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: business.address.street,
+            addressLocality: business.address.city,
+            addressRegion: business.address.state,
+            postalCode: business.address.zip,
+            addressCountry: business.address.country,
+          },
+        }
+      : {}),
+    // Where a business without premises actually works. Each entry is an
+    // AdministrativeArea rather than bare text, so a consumer can tell these
+    // are places rather than a slogan.
+    ...(business.areaServed
+      ? {
+          areaServed: business.areaServed.map((area) => ({
+            "@type": "AdministrativeArea",
+            name: area,
+          })),
+        }
+      : {}),
     ...(openingHours.length > 0 ? { openingHoursSpecification: openingHours } : {}),
     // Relative paths are meaningless to a crawler that fetched the JSON from
     // elsewhere, so make it absolute.

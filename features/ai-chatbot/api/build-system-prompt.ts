@@ -59,7 +59,11 @@ Business info:
 ${business.description}
 Phone: ${business.phone}
 Email: ${business.email}
-Address: ${business.address.street}, ${business.address.city}, ${business.address.state} ${business.address.zip}
+${
+    business.address
+      ? `Address: ${business.address.street}, ${business.address.city}, ${business.address.state} ${business.address.zip}`
+      : `Service area: ${business.areaServed?.join(", ") ?? "not specified"}`
+  }
 
 Hours:
 ${hoursLines}

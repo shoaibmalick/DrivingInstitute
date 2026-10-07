@@ -155,12 +155,21 @@ export function BusinessSettingsForm({ stored, fallback }: Props) {
         hearing about new customers.
       </p>
 
+      {/*
+        The placeholders show what config would fall back to. A mobile business
+        configures no address at all — it says where it works with `areaServed`
+        instead — so there may be nothing to fall back to, and the fields show
+        an empty placeholder rather than the component failing to render.
+
+        The inputs themselves stay: an owner who later takes premises can fill
+        them in here without a redeploy, which is the whole point of this page.
+      */}
       <div className="grid gap-3 sm:grid-cols-2">
-        {text("Street", street, setStreet, fallback.address.street)}
-        {text("City", city, setCity, fallback.address.city)}
-        {text("Province or state", state, setState, fallback.address.state)}
-        {text("Postal code", zip, setZip, fallback.address.zip)}
-        {text("Country", country, setCountry, fallback.address.country)}
+        {text("Street", street, setStreet, fallback.address?.street ?? "")}
+        {text("City", city, setCity, fallback.address?.city ?? "")}
+        {text("Province or state", state, setState, fallback.address?.state ?? "")}
+        {text("Postal code", zip, setZip, fallback.address?.zip ?? "")}
+        {text("Country", country, setCountry, fallback.address?.country ?? "")}
       </div>
 
       <div className="flex flex-col gap-2">
