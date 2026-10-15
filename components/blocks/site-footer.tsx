@@ -41,7 +41,8 @@ export function SiteFooter({ business }: SiteFooterProps) {
               {business.name}
             </p>
             <p className="text-muted-foreground mt-1 text-sm">
-              {business.tagline} · {business.address.city}, {business.address.state}
+              {business.tagline}
+              {business.address && ` · ${business.address.city}, ${business.address.state}`}
             </p>
             <p className="text-muted-foreground mt-2 text-sm">
               © {new Date().getFullYear()} {business.name}. All rights reserved.

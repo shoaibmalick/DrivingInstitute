@@ -7,6 +7,7 @@ import { CARD_SURFACE } from "@/components/ui/card-surface";
 import { buttonVariants } from "@/components/ui/button";
 import { BUTTON_ON_DARK } from "@/components/ui/button-on-dark";
 import { siteConfig } from "@/config/site.config";
+import { getBusiness } from "@/features/site-settings";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -64,7 +65,9 @@ const WHY_US = [
   },
 ] as const;
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  // The phone number the owner sets at /dashboard/settings.
+  const business = await getBusiness();
   return (
     <main className="flex-1">
       <Section tone="plain" width="narrow">
@@ -119,10 +122,10 @@ export default function AboutPage() {
             Book a lesson
           </Link>
           <a
-            href={`tel:${siteConfig.business.phone}`}
+            href={`tel:${business.phone}`}
             className={cn(buttonVariants({ size: "lg", variant: "outline" }), BUTTON_ON_DARK)}
           >
-            {siteConfig.business.phone}
+            {business.phone}
           </a>
         </div>
       </Section>

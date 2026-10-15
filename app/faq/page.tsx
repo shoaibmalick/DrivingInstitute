@@ -5,6 +5,7 @@ import { FaqAccordion } from "@/components/blocks/faq-accordion";
 import { Section } from "@/components/blocks/section";
 import { buttonVariants } from "@/components/ui/button";
 import { siteConfig } from "@/config/site.config";
+import { getBusiness } from "@/features/site-settings";
 
 export const metadata: Metadata = {
   title: `Frequently asked questions — ${siteConfig.business.name}`,
@@ -13,7 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/faq" },
 };
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  // The phone number the owner sets at /dashboard/settings.
+  const business = await getBusiness();
   return (
     <main className="flex-1">
       <Section tone="plain" width="narrow">
@@ -22,8 +25,8 @@ export default function FaqPage() {
         </h1>
         <p className="text-muted-foreground mt-4 text-base leading-relaxed">
           The things people ask us most. If yours is not here, call us on{" "}
-          <a href={`tel:${siteConfig.business.phone}`} className="text-foreground underline">
-            {siteConfig.business.phone}
+          <a href={`tel:${business.phone}`} className="text-foreground underline">
+            {business.phone}
           </a>{" "}
           — we would rather answer it than have you guess.
         </p>

@@ -10,10 +10,18 @@ export function ContactCTA({ business }: ContactCTAProps) {
   return (
     <section id="contact" className="border-border bg-primary/5 border-t">
       <div className="mx-auto flex max-w-5xl flex-col items-start gap-6 px-6 py-20">
-        <h2 className="text-foreground text-3xl font-semibold tracking-tight">Visit us</h2>
+        {/*
+          "Visit us" is a promise, and a mobile business cannot keep it — there
+          is nowhere to visit. The heading follows the data rather than being
+          hardcoded, so the same block serves premises and a service area.
+        */}
+        <h2 className="text-foreground text-3xl font-semibold tracking-tight">
+          {business.address ? "Visit us" : "Where we work"}
+        </h2>
         <p className="text-muted-foreground">
-          {business.address.street}, {business.address.city}, {business.address.state}{" "}
-          {business.address.zip}
+          {business.address
+            ? `${business.address.street}, ${business.address.city}, ${business.address.state} ${business.address.zip}`
+            : business.areaServed?.join(" · ")}
         </p>
         <div className="flex flex-wrap gap-3">
           <a href={`tel:${business.phone}`} className={cn(buttonVariants({ size: "lg" }))}>

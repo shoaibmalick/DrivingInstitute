@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+
+import { siteConfig } from "@/config/site.config";
+
 import { buildSystemPrompt } from "./build-system-prompt";
 
 /**
@@ -60,5 +63,22 @@ describe("buildSystemPrompt", () => {
 
     expect(prompt).toContain("Services:");
     expect(prompt).toContain("Hours:");
+  });
+
+  it("uses the hours and phone it is given, not the configured ones", () => {
+    const business = {
+      ...siteConfig.business,
+      phone: "(555)-010-0199",
+      hours: siteConfig.business.hours.map((entry) =>
+        entry.day === "sun"
+          ? { day: entry.day, opens: null, closes: null }
+          : { day: entry.day, opens: "06:15", closes: "07:45" },
+      ),
+    };
+    const prompt = buildSystemPrompt(TEAM, business);
+
+    expect(prompt).toContain("Monday: 06:15-07:45");
+    expect(prompt).toContain("Sunday: Closed");
+    expect(prompt).toContain("(555)-010-0199");
   });
 });

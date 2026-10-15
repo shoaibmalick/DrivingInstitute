@@ -34,6 +34,20 @@ const config = {
 
 const SITE = "https://acmedental.example";
 
+/**
+ * A business with no premises: a driving instructor, a mobile groomer, a
+ * trades contractor. It says where it works with `areaServed` instead of an
+ * address, and the schema permits exactly one of the two to be absent.
+ */
+const mobileConfig = {
+  ...config,
+  business: {
+    ...config.business,
+    address: undefined,
+    areaServed: ["Greater Toronto Area", "Durham Region"],
+  },
+} as unknown as SiteConfig;
+
 describe("buildLocalBusinessSchema", () => {
   it("uses the configured schema.org subtype", () => {
     expect(buildLocalBusinessSchema(config, SITE)["@type"]).toBe("Dentist");
@@ -85,6 +99,36 @@ describe("buildLocalBusinessSchema", () => {
   it("omits image when none is configured", () => {
     expect(buildLocalBusinessSchema(config, SITE)).not.toHaveProperty("image");
   });
+  describe("a business without premises", () => {
+    it("emits no address at all rather than an empty one", () => {
+      const data = buildLocalBusinessSchema(mobileConfig, SITE);
+      // Not "present but blank": a PostalAddress is a claim that there is a
+      // place customers can go, and a search engine will put a pin on it.
+      expect(data).not.toHaveProperty("address");
+    });
+
+    it("says where it works with areaServed", () => {
+      const data = buildLocalBusinessSchema(mobileConfig, SITE);
+      expect(data.areaServed).toEqual([
+        { "@type": "AdministrativeArea", name: "Greater Toronto Area" },
+        { "@type": "AdministrativeArea", name: "Durham Region" },
+      ]);
+    });
+
+    it("does not trip the placeholder guard on the absent address", () => {
+      // The guard treats a missing value as unfilled. Passing undefined for a
+      // field that is legitimately absent would turn a supported configuration
+      // into a build failure, which is the bug this test pins.
+      expect(() => buildLocalBusinessSchema(mobileConfig, SITE)).not.toThrow();
+    });
+  });
+
+  it("still emits a PostalAddress when the business has premises", () => {
+    // The common case must not regress while making the field optional.
+    expect(buildLocalBusinessSchema(config, SITE)).toHaveProperty("address");
+    expect(buildLocalBusinessSchema(config, SITE)).not.toHaveProperty("areaServed");
+  });
+
 });
 
 describe("serialiseJsonLd", () => {

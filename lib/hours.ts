@@ -78,3 +78,60 @@ function adjacentInWeek(previous: string, next: string): boolean {
   if (a === -1 || b === -1) return false;
   return b === a + 1;
 }
+
+const DAY_NAME: Record<string, string> = {
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+  thu: "Thursday",
+  fri: "Friday",
+  sat: "Saturday",
+  sun: "Sunday",
+};
+
+/** The full name of a day key: "mon" → "Monday". Unknown keys come back as they are. */
+export function dayName(day: string): string {
+  return DAY_NAME[day] ?? day;
+}
+
+/** "09:00" → "9:00 AM". Stored as 24-hour; nobody reads it that way on a page. */
+export function formatTime12(value: string): string {
+  const [hourText, minute = "00"] = value.split(":");
+  const hour = Number(hourText);
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const display = hour % 12 === 0 ? 12 : hour % 12;
+  return `${display}:${minute} ${suffix}`;
+}
+
+/**
+ * The week as a short timetable: consecutive days with the same hours become
+ * one row, and closed days are listed as "Closed".
+ *
+ * "Monday – Sunday: 9:00 AM – 7:00 PM" rather than seven identical rows. Unlike
+ * `summariseOpeningHours`, which drops closed days for a one-line strip, this
+ * is the full timetable — the contact page shows it, and the dashboard's
+ * preview uses it so the owner sees exactly what that page will say.
+ */
+export function groupOpeningHours(hours: OpeningHours[]): { label: string; time: string }[] {
+  const groups: { days: string[]; opens: string | null; closes: string | null }[] = [];
+
+  for (const entry of hours) {
+    const last = groups.at(-1);
+    if (last && last.opens === entry.opens && last.closes === entry.closes) {
+      last.days.push(entry.day);
+    } else {
+      groups.push({ days: [entry.day], opens: entry.opens, closes: entry.closes });
+    }
+  }
+
+  return groups.map((group) => {
+    const first = dayName(group.days[0] ?? "");
+    const last = dayName(group.days.at(-1) ?? "");
+    const label = group.days.length === 1 ? first : `${first} – ${last}`;
+    const time =
+      group.opens && group.closes
+        ? `${formatTime12(group.opens)} – ${formatTime12(group.closes)}`
+        : "Closed";
+    return { label, time };
+  });
+}

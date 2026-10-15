@@ -154,7 +154,7 @@ export default async function RootLayout({
         <SiteHeader business={business} nav={siteConfig.nav} />
         {children}
         <SiteFooter business={business} />
-        <MobileActionBar />
+        <MobileActionBar business={business} />
         <Chatbot />
       </body>
     </html>

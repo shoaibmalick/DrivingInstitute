@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { siteConfig } from "@/config/site.config";
+import type { SiteConfig } from "@/config/schema/site.schema";
 
 /**
  * Call · Directions · Packages · Book, pinned to the bottom on phones.
@@ -24,10 +24,16 @@ import { siteConfig } from "@/config/site.config";
  * `sm` breakpoint that hides this component. If this bar's height changes, that
  * padding has to change with it.
  */
-export function MobileActionBar() {
-  const { business } = siteConfig;
+export function MobileActionBar({ business }: { business: SiteConfig["business"] }) {
+  // The business comes from the layout's getBusiness(), so the phone number is
+  // the one the owner sets at /dashboard/settings rather than the configured one.
+  // The address is optional in the schema (a mobile business has none); the
+  // business name alone is then the most useful thing to search a map for.
+  const { address } = business;
   const mapsQuery = encodeURIComponent(
-    `${business.name}, ${business.address.street}, ${business.address.city}, ${business.address.state}`,
+    address
+      ? `${business.name}, ${address.street}, ${address.city}, ${address.state}`
+      : business.name,
   );
 
   return (

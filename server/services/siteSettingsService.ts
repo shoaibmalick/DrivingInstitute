@@ -88,15 +88,16 @@ async function saveBusinessContact(contact: {
   addressState: string | null;
   addressZip: string | null;
   addressCountry: string | null;
-  openingHours: unknown;
+  /**
+   * Optional: hours have their own form and their own save
+   * (`saveOpeningHours`), so the contact form leaves them out and `undefined`
+   * leaves the column as it is. Saving a phone number must never wipe the week.
+   */
+  openingHours?: unknown;
 }) {
-  // Prisma types a nullable Json column as Prisma.InputJsonValue | JsonNull, so
-  // a plain `null` has to be spelled out as DbNull to mean "store SQL NULL"
-  // rather than the JSON literal `null` — two different things in the column.
-  const openingHours =
-    contact.openingHours === null ? Prisma.DbNull : (contact.openingHours as Prisma.InputJsonValue);
-
-  const data = { ...contact, openingHours };
+  const { openingHours, ...rest } = contact;
+  const data =
+    openingHours === undefined ? rest : { ...rest, openingHours: toJsonColumn(openingHours) };
 
   try {
     return await prisma.siteSettings.upsert({
@@ -110,9 +111,38 @@ async function saveBusinessContact(contact: {
   }
 }
 
+/**
+ * Prisma types a nullable Json column as Prisma.InputJsonValue | JsonNull, so
+ * a plain `null` has to be spelled out as DbNull to mean "store SQL NULL"
+ * rather than the JSON literal `null` — two different things in the column.
+ */
+function toJsonColumn(value: unknown) {
+  return value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue);
+}
+
+/**
+ * The opening week on its own. Null clears the override, so the hours in
+ * `config/site.config.ts` show through again. Validated by the caller
+ * (features/site-settings), like saveBusinessContact.
+ */
+async function saveOpeningHours(hours: unknown) {
+  const openingHours = toJsonColumn(hours);
+  try {
+    return await prisma.siteSettings.upsert({
+      where: { id: 1 },
+      update: { openingHours },
+      create: { id: 1, openingHours },
+    });
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    return prisma.siteSettings.update({ where: { id: 1 }, data: { openingHours } });
+  }
+}
+
 export const siteSettingsService = {
   getSettings,
   setThemePreset,
   setFollowUpDays,
   saveBusinessContact,
+  saveOpeningHours,
 };

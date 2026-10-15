@@ -32,17 +32,74 @@ export const siteConfigSchema = z.object({
      * from the trading name would be worse than omitting it.
      */
     legalName: z.string().min(1).optional(),
+    /**
+     * The homepage headline, with one word in it that cycles.
+     *
+     * Optional, and **off unless a client sets it** — the words are a statement
+     * about who that business serves ("salons, clinics, restaurants"), so there
+     * is no sensible default and a generic one would be wrong for everybody.
+     * Omitted, the hero renders `tagline` exactly as it always has.
+     *
+     * Split into a fixed lead and a list rather than one string with a
+     * placeholder, because the two halves are typographically different things:
+     * only the second is coloured as an accent, and only the second needs a
+     * reserved width so the line does not reflow as it changes.
+     *
+     * At least two words — one would render a cycling element that never
+     * cycles, and an animation quietly doing nothing is worse than not using it.
+     */
+    heroHeadline: z
+      .object({
+        /** The part that does not change — "Legal counsel for". */
+        lead: z.string().min(1),
+        /** The words that cycle through the slot after it. */
+        rotating: z.array(z.string().min(1)).min(2),
+      })
+      .optional(),
     tagline: z.string().min(1),
     description: z.string().min(1),
     phone: z.string().min(1),
     email: z.email(),
-    address: z.object({
-      street: z.string().min(1),
-      city: z.string().min(1),
-      state: z.string().min(1),
-      zip: z.string().min(1),
-      country: z.string().min(1),
-    }),
+    /**
+     * The street address of the premises customers visit.
+     *
+     * **Optional**, because not every client has premises. A mobile business —
+     * a driving instructor, a mobile groomer, a trades contractor — works from
+     * a service area rather than an address, and the honest answer for them is
+     * no address at all rather than a plausible one.
+     *
+     * That distinction is not cosmetic. Every field here is published as a
+     * schema.org `PostalAddress` in the LocalBusiness JSON-LD, so inventing a
+     * street to satisfy a required field tells a search engine there is a
+     * place customers can go. It will be shown on a map, and people will turn
+     * up at it.
+     *
+     * Omit it and set `areaServed` instead. One of the two is required — see
+     * the refinement below — because a business with neither tells a search
+     * engine nothing about where it operates.
+     */
+    address: z
+      .object({
+        street: z.string().min(1),
+        city: z.string().min(1),
+        state: z.string().min(1),
+        zip: z.string().min(1),
+        country: z.string().min(1),
+      })
+      .optional(),
+    /**
+     * Where a business without premises actually works, as named places —
+     * `["Greater Toronto Area", "Durham Region"]`.
+     *
+     * Published as schema.org `areaServed`. Free text rather than an enum: the
+     * useful unit varies by country and by trade (a region, a set of suburbs, a
+     * postcode group), and the client is the one who knows which their
+     * customers search for.
+     *
+     * A business with premises may set it too — serving a wider area than the
+     * one address implies is ordinary.
+     */
+    areaServed: z.array(z.string().min(1)).min(1).optional(),
     hours: z.array(businessHoursSchema),
     // Optional hero image, as a path under /public (e.g.
     // "/images/hero/hero-1.jpg"). Omitted → Hero renders text-only in a
@@ -119,7 +176,23 @@ export const siteConfigSchema = z.object({
      * weaken that.
      */
     currency: z.enum(["CAD", "USD", "GBP", "EUR", "AUD", "NZD"]).default("CAD"),
-  }),
+  })
+    /**
+     * A business must say where it operates, one way or the other.
+     *
+     * `address` is for premises customers visit; `areaServed` is for a mobile
+     * business that travels to them. Either answers "where are you?"; neither
+     * leaves the LocalBusiness JSON-LD with no location at all, which is the
+     * one combination that helps nobody — the listing is then indistinguishable
+     * from a business that forgot to fill its config in.
+     *
+     * Enforced here rather than left to review because the failure is silent:
+     * the site renders perfectly and only the search listing is impoverished.
+     */
+    .refine((business) => business.address !== undefined || business.areaServed !== undefined, {
+      message: "Set business.address (premises) or business.areaServed (mobile), or both",
+      path: ["address"],
+    }),
   nav: z.array(navLinkSchema).min(1),
   seo: z.object({
     defaultTitle: z.string().min(1),

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
 import { Section } from "@/components/blocks/section";
-import { LeadForm } from "@/features/leads";
 import { siteConfig } from "@/config/site.config";
+import { LeadForm } from "@/features/leads";
+import { getBusiness } from "@/features/site-settings";
+import { groupOpeningHours } from "@/lib/hours";
 
 export const metadata: Metadata = {
   title: `Contact — ${siteConfig.business.name}`,
@@ -11,59 +13,17 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-const DAY_LABEL: Record<string, string> = {
-  mon: "Monday",
-  tue: "Tuesday",
-  wed: "Wednesday",
-  thu: "Thursday",
-  fri: "Friday",
-  sat: "Saturday",
-  sun: "Sunday",
-};
-
 /**
- * Collapses consecutive days sharing the same hours into a range.
- *
- * "Monday – Sunday, 9:00 AM – 7:00 PM" rather than seven identical rows. Seven
- * rows saying the same thing is not a table, it is noise, and it makes the one
- * day that eventually differs much harder to spot.
+ * The hours are grouped into a short timetable — "Monday – Sunday: 9:00 AM –
+ * 7:00 PM" rather than seven identical rows — by the same function the
+ * dashboard's hours preview uses, so the preview cannot disagree with this page.
  */
-function summariseHours(hours: typeof siteConfig.business.hours) {
-  const groups: { days: string[]; opens: string | null; closes: string | null }[] = [];
-
-  for (const entry of hours) {
-    const last = groups.at(-1);
-    if (last && last.opens === entry.opens && last.closes === entry.closes) {
-      last.days.push(entry.day);
-    } else {
-      groups.push({ days: [entry.day], opens: entry.opens, closes: entry.closes });
-    }
-  }
-
-  return groups.map((group) => {
-    const first = DAY_LABEL[group.days[0]];
-    const last = DAY_LABEL[group.days[group.days.length - 1]];
-    const label = group.days.length === 1 ? first : `${first} – ${last}`;
-    const time =
-      group.opens && group.closes
-        ? `${formatTime(group.opens)} – ${formatTime(group.closes)}`
-        : "Closed";
-    return { label, time };
-  });
-}
-
-/** "09:00" → "9:00 AM". The config stores 24-hour; nobody reads it that way here. */
-function formatTime(value: string): string {
-  const [hourText, minute] = value.split(":");
-  const hour = Number(hourText);
-  const suffix = hour >= 12 ? "PM" : "AM";
-  const display = hour % 12 === 0 ? 12 : hour % 12;
-  return `${display}:${minute} ${suffix}`;
-}
-
-export default function ContactPage() {
-  const { business } = siteConfig;
-  const hours = summariseHours(business.hours);
+export default async function ContactPage() {
+  // getBusiness, not siteConfig: the phone, email, address and hours here are
+  // the ones the owner sets at /dashboard/settings. Reading config directly
+  // meant a saved week never reached this page.
+  const business = await getBusiness();
+  const hours = groupOpeningHours(business.hours);
 
   return (
     <main className="flex-1">
@@ -93,14 +53,16 @@ export default function ContactPage() {
                   </a>
                 </dd>
               </div>
-              <div>
-                <dt className="text-muted-foreground text-sm font-medium">Address</dt>
-                <dd className="text-foreground mt-1 leading-relaxed">
-                  {business.address.street}
-                  <br />
-                  {business.address.city}, {business.address.state} {business.address.zip}
-                </dd>
-              </div>
+              {business.address && (
+                <div>
+                  <dt className="text-muted-foreground text-sm font-medium">Address</dt>
+                  <dd className="text-foreground mt-1 leading-relaxed">
+                    {business.address.street}
+                    <br />
+                    {business.address.city}, {business.address.state} {business.address.zip}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt className="text-muted-foreground text-sm font-medium">Hours</dt>
                 <dd className="text-foreground mt-1 leading-relaxed">

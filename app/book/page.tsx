@@ -4,6 +4,7 @@ import { Section } from "@/components/blocks/section";
 import { packageTiers } from "@/config/content/packages";
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
+import { getBusiness } from "@/features/site-settings";
 import {
   EnrolmentForm,
   LESSON_PREFIX,
@@ -36,6 +37,8 @@ export default async function BookPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
+  // The phone number the owner sets at /dashboard/settings.
+  const business = await getBusiness();
   const single = (value: string | string[] | undefined) =>
     Array.isArray(value) ? value[0] : value;
 
@@ -73,8 +76,8 @@ export default async function BookPage({
         <p className="text-muted-foreground mt-4 text-base leading-relaxed">
           Tell us what you are interested in and we will call you back to arrange it around your
           schedule. If you would rather speak to someone now, call{" "}
-          <a href={`tel:${siteConfig.business.phone}`} className="text-foreground underline">
-            {siteConfig.business.phone}
+          <a href={`tel:${business.phone}`} className="text-foreground underline">
+            {business.phone}
           </a>
           .
         </p>
