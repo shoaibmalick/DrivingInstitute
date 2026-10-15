@@ -106,6 +106,26 @@ describe("saveBusinessContact", () => {
     expect(row.isNull).toBe(true);
   });
 
+  it("leaves stored hours alone when it is not given any", async () => {
+    const week = [{ day: "mon", opens: "10:00", closes: "16:00" }];
+    await siteSettingsService.saveOpeningHours(week);
+
+    // What the contact form sends now: no openingHours key at all.
+    await siteSettingsService.saveBusinessContact({
+      businessPhone: "(905) 555-0100",
+      businessEmail: null,
+      addressStreet: null,
+      addressCity: null,
+      addressState: null,
+      addressZip: null,
+      addressCountry: null,
+    });
+
+    const settings = await siteSettingsService.getSettings();
+    expect(settings.openingHours).toEqual(week);
+    expect(settings.businessPhone).toBe("(905) 555-0100");
+  });
+
   it("leaves the other settings alone", async () => {
     const before = await siteSettingsService.getSettings();
 
@@ -117,5 +137,32 @@ describe("saveBusinessContact", () => {
     const after = await siteSettingsService.getSettings();
     expect(after.themePreset).toBe(before.themePreset);
     expect(after.followUpDays).toBe(before.followUpDays);
+  });
+});
+
+describe("saveOpeningHours", () => {
+  it("stores a week, and null clears it back to SQL NULL", async () => {
+    const week = [
+      { day: "mon", opens: "09:00", closes: "17:00" },
+      { day: "sun", opens: null, closes: null },
+    ];
+    await siteSettingsService.saveOpeningHours(week);
+    expect((await siteSettingsService.getSettings()).openingHours).toEqual(week);
+
+    await siteSettingsService.saveOpeningHours(null);
+    const [row] = await prisma.$queryRawUnsafe<{ isNull: boolean }[]>(
+      'SELECT "openingHours" IS NULL AS "isNull" FROM "SiteSettings" WHERE id = 1',
+    );
+    expect(row.isNull).toBe(true);
+  });
+
+  it("leaves the contact details alone", async () => {
+    await siteSettingsService.saveBusinessContact({
+      ...NOTHING_OVERRIDDEN,
+      businessPhone: "(905) 555-0100",
+    });
+    await siteSettingsService.saveOpeningHours([{ day: "mon", opens: "09:00", closes: "17:00" }]);
+
+    expect((await siteSettingsService.getSettings()).businessPhone).toBe("(905) 555-0100");
   });
 });
