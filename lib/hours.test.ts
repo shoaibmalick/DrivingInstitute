@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { summariseOpeningHours } from "./hours";
+import { formatTime12, groupOpeningHours, summariseOpeningHours } from "./hours";
 
 const closed = (day: string) => ({ day, opens: null, closes: null });
 const open = (day: string, opens = "09:00", closes = "17:00") => ({ day, opens, closes });
@@ -56,5 +56,43 @@ describe("summariseOpeningHours", () => {
 
   it("falls back to the raw key for a day it does not recognise", () => {
     expect(summariseOpeningHours([open("caturday")])).toBe("caturday 09:00–17:00");
+  });
+});
+
+describe("formatTime12", () => {
+  it.each([
+    ["00:00", "12:00 AM"],
+    ["09:00", "9:00 AM"],
+    ["12:00", "12:00 PM"],
+    ["19:30", "7:30 PM"],
+  ])("%s becomes %s", (value, expected) => {
+    expect(formatTime12(value)).toBe(expected);
+  });
+});
+
+describe("groupOpeningHours", () => {
+  it("merges consecutive days with the same hours and lists closed days", () => {
+    expect(
+      groupOpeningHours([
+        open("mon"),
+        open("tue"),
+        open("wed"),
+        open("thu"),
+        open("fri"),
+        open("sat", "10:00", "16:00"),
+        closed("sun"),
+      ]),
+    ).toEqual([
+      { label: "Monday – Friday", time: "9:00 AM – 5:00 PM" },
+      { label: "Saturday", time: "10:00 AM – 4:00 PM" },
+      { label: "Sunday", time: "Closed" },
+    ]);
+  });
+
+  it("collapses a week of identical days to one row", () => {
+    const week = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => open(d));
+    expect(groupOpeningHours(week)).toEqual([
+      { label: "Monday – Sunday", time: "9:00 AM – 5:00 PM" },
+    ]);
   });
 });

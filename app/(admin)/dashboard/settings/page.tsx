@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { imageCredits } from "@/config/content/image-credits";
+import { businessHoursSchema } from "@/config/schema/site.schema";
 import { siteConfig } from "@/config/site.config";
 import { themePresetSummaries } from "@/config/theme.presets";
 import {
@@ -9,7 +10,12 @@ import {
   setPaymentTimingAction,
 } from "@/features/booking";
 import { EmailSettingsForm, getEmailSettings } from "@/features/email-settings";
-import { BusinessSettingsForm, getActiveThemePreset, ThemePicker } from "@/features/site-settings";
+import {
+  BusinessSettingsForm,
+  getActiveThemePreset,
+  OpeningHoursForm,
+  ThemePicker,
+} from "@/features/site-settings";
 import { listTeam, TeamEditor } from "@/features/team";
 import { isFeatureEnabled } from "@/lib/features";
 import { siteSettingsService } from "@/server/services/siteSettingsService";
@@ -56,6 +62,12 @@ export default async function SettingsPage() {
       paymentsEnabled ? diagnoseStripeConfig() : Promise.resolve(null),
     ]);
 
+  // Parsed, never cast: a Json column holds whatever was last written. A week
+  // that no longer validates is treated as not customised, which is also what
+  // getBusiness does with it, so the form shows what the site shows.
+  const parsedHours = businessHoursSchema.array().length(7).safeParse(settings.openingHours);
+  const storedHours = parsedHours.success ? parsedHours.data : null;
+
   async function saveTiming(formData: FormData) {
     "use server";
     const timing = formData.get("timing");
@@ -75,6 +87,8 @@ export default async function SettingsPage() {
 
       <ThemePicker active={themePreset} presets={themePresetSummaries()} />
 
+      <OpeningHoursForm stored={storedHours} fallback={siteConfig.business.hours} />
+
       <BusinessSettingsForm
         stored={{
           phone: settings.businessPhone ?? "",
@@ -84,10 +98,6 @@ export default async function SettingsPage() {
           addressState: settings.addressState ?? "",
           addressZip: settings.addressZip ?? "",
           addressCountry: settings.addressCountry ?? "",
-          // Passed through untouched; get-business re-validates on read, and
-          // the form falls back to the configured week when this is null.
-          hours:
-            (settings.openingHours as { day: string; opens: string; closes: string }[]) ?? null,
         }}
         fallback={siteConfig.business}
       />

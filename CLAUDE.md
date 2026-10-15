@@ -236,6 +236,16 @@ stored choice and emits that palette's vars. Adding a palette means: an entry he
 value in the Prisma `ThemePreset` enum (`theme.presets.test.ts` asserts they match),
 and passing the contrast assertions in that same test.
 
+**Opening hours have their own card and their own save** (`opening-hours-form.tsx`,
+`saveOpeningHoursAction`), separate from the contact details. Saving contact details
+sends no `openingHours` key, and `saveBusinessContact` leaves the column alone when the
+key is absent — so a phone-number edit can never wipe the week. The server re-checks what
+the form checks (`saveOpeningHoursSchema`: all seven days, both times or neither, closes
+after it opens). Anything that shows hours reads them through `getBusiness()`, never
+`siteConfig.business.hours`, or a saved week reaches some places and not others; render a
+timetable with `lib/hours.ts::groupOpeningHours`, which is also what the editor's preview
+uses.
+
 **Nothing is cached, deliberately.** `getActiveTheme` and `listTeam` both call
 `connection()`, so every route under the root layout renders per-request — which is why
 `/credits`, `/login` and the booking result pages are no longer prerendered. That was

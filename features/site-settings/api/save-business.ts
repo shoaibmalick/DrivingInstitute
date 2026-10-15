@@ -39,7 +39,9 @@ export async function saveBusinessAction(input: unknown): Promise<SiteSettingsAc
     addressState: parsed.data.addressState ?? null,
     addressZip: parsed.data.addressZip ?? null,
     addressCountry: parsed.data.addressCountry ?? null,
-    openingHours: parsed.data.hours ?? null,
+    // Only when sent. The contact form no longer sends hours (they have their
+    // own card and action), and an absent key must not clear the stored week.
+    ...(parsed.data.hours !== undefined && { openingHours: parsed.data.hours }),
   });
 
   // Layout-level: the header and footer carry the phone number on every route,

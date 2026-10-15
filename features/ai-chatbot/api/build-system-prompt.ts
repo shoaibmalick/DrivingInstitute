@@ -1,4 +1,5 @@
 import { services } from "@/config/content/services";
+import type { SiteConfig } from "@/config/schema/site.schema";
 import { siteConfig } from "@/config/site.config";
 
 const DAY_LABELS: Record<string, string> = {
@@ -27,9 +28,14 @@ type PromptTeamMember = {
 // here instead would drag a database into what is otherwise string formatting,
 // and the alternative — leaving the config import in place — meant the bot
 // would cheerfully describe staff who left months ago.
-export function buildSystemPrompt(team: PromptTeamMember[]): string {
-  const { business } = siteConfig;
-
+//
+// `business` follows the same reasoning: the phone, email and opening hours are
+// edited at /dashboard/settings, so the caller passes getBusiness(). Config is
+// only the default, for tests and for a call made without it.
+export function buildSystemPrompt(
+  team: PromptTeamMember[],
+  business: SiteConfig["business"] = siteConfig.business,
+): string {
   const hoursLines = business.hours
     .map((entry) => {
       const label = DAY_LABELS[entry.day];
@@ -60,10 +66,10 @@ ${business.description}
 Phone: ${business.phone}
 Email: ${business.email}
 ${
-    business.address
-      ? `Address: ${business.address.street}, ${business.address.city}, ${business.address.state} ${business.address.zip}`
-      : `Service area: ${business.areaServed?.join(", ") ?? "not specified"}`
-  }
+  business.address
+    ? `Address: ${business.address.street}, ${business.address.city}, ${business.address.state} ${business.address.zip}`
+    : `Service area: ${business.areaServed?.join(", ") ?? "not specified"}`
+}
 
 Hours:
 ${hoursLines}
