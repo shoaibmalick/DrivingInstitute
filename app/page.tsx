@@ -2,10 +2,10 @@ import Link from "next/link";
 
 import { HeroDriving } from "@/components/blocks/hero-driving";
 import { Reveal } from "@/components/motion/reveal";
-import { CARD_SURFACE } from "@/components/ui/card-surface";
 import { LicencePath } from "@/components/blocks/licence-path";
 import { HourlyLessons } from "@/components/blocks/hourly-lessons";
 import { PackagesTable } from "@/components/blocks/packages-table";
+import { RoadRoute, type RoadRouteItem } from "@/components/blocks/road-route";
 import { Section, SectionHeading } from "@/components/blocks/section";
 import { Testimonials } from "@/components/blocks/testimonials";
 import { buttonVariants } from "@/components/ui/button";
@@ -28,23 +28,26 @@ import { cn } from "@/lib/utils";
  */
 export const dynamic = "force-dynamic";
 
-const CLAIMS = [
+const CLAIMS: readonly RoadRouteItem[] = [
   {
+    icon: "approved",
     title: "MTO-approved",
     body: `Our Beginner Driver Education course is approved by Ontario's Ministry of Transportation, and we file your completion with them.`,
   },
   {
+    icon: "calendar",
     title: `G2 test at ${BDE_CORE.g2EligibilityMonths} months`,
     body: "Graduates can take the G2 road test after eight months rather than waiting the standard twelve.",
   },
   {
+    icon: "savings",
     title: "Insurance discount",
     // Conditional on purpose. See DEMO.md §4.3: the discount is real
     // but depends entirely on the insurer, and "save 40%" is a promise this
     // business cannot keep on someone else's behalf.
     body: "Many insurers offer a discount to BDE graduates. Ask yours what they do — it is worth the phone call.",
   },
-] as const;
+];
 
 export default async function Home() {
   // Prices come from the dashboard-editable catalogue, not config directly.
@@ -60,19 +63,12 @@ export default async function Home() {
           eyebrow="Why take an approved course"
           title="Three things a BDE course gets you"
         />
-        <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {CLAIMS.map((claim, index) => (
-            <Reveal
-              as="li"
-              key={claim.title}
-              delay={index * 0.08}
-              className={`${CARD_SURFACE} h-full p-6`}
-            >
-              <h3 className="text-foreground text-lg font-semibold">{claim.title}</h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{claim.body}</p>
-            </Reveal>
-          ))}
-        </ul>
+        {/*
+          Laid out as a road rather than three boxed cards: the course is the
+          route to a licence, and the section draws exactly that. The motion and
+          its reasoning live in components/blocks/road-route.tsx.
+        */}
+        <RoadRoute items={CLAIMS} />
       </Section>
 
       <Section tone="muted">
