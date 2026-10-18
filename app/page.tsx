@@ -4,35 +4,29 @@ import { HeroDriving } from "@/components/blocks/hero-driving";
 import { Reveal } from "@/components/motion/reveal";
 import { CARD_SURFACE } from "@/components/ui/card-surface";
 import { LicencePath } from "@/components/blocks/licence-path";
+import { HourlyLessons } from "@/components/blocks/hourly-lessons";
 import { PackagesTable } from "@/components/blocks/packages-table";
 import { Section, SectionHeading } from "@/components/blocks/section";
 import { Testimonials } from "@/components/blocks/testimonials";
 import { buttonVariants } from "@/components/ui/button";
 import { BUTTON_ON_DARK } from "@/components/ui/button-on-dark";
+import { LESSON_TAX_NOTE } from "@/config/content/lesson-packages";
 import { BDE_CORE } from "@/config/content/packages";
-import { services } from "@/config/content/services";
 import { testimonials } from "@/config/content/testimonials";
 import { siteConfig } from "@/config/site.config";
+import { getCourseCatalog } from "@/features/course-catalog";
+import { isFeatureEnabled } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
 /**
  * The homepage.
  *
- * No `force-dynamic`, unlike the kit's version — that was there to stop live
- * booking slots and approved reviews freezing at build time, and Northline reads
- * neither. Everything on this page comes from config.
- *
- * It is still server-rendered per request, though, and NOT because of anything
- * here: the root layout calls `getActiveTheme()`, which awaits `connection()`
- * to read the client's chosen palette, and that opts every route in the app out
- * of static rendering. The build output confirms it — every route is marked
- * dynamic.
- *
- * Worth knowing before anyone tries to "fix" the Lighthouse score by adding
- * `export const revalidate` here: it would do nothing while the layout does
- * that. Making this page genuinely static means changing how the theme is
- * read, which is shared behaviour and belongs upstream.
+ * `force-dynamic` because the package and lesson prices are read from the
+ * course catalogue, which staff edit at /dashboard/courses. The root layout's
+ * `connection()` already makes every route per-request, but this page should
+ * not depend on that to stay correct.
  */
+export const dynamic = "force-dynamic";
 
 const CLAIMS = [
   {
@@ -52,7 +46,11 @@ const CLAIMS = [
   },
 ] as const;
 
-export default function Home() {
+export default async function Home() {
+  // Prices come from the dashboard-editable catalogue, not config directly.
+  const { tiers, lessonClasses } = await getCourseCatalog();
+  const fromHourly = lessonClasses.find((c) => c.licence === "G2")?.hourlyPrice ?? "";
+
   return (
     <main className="flex-1">
       <HeroDriving business={siteConfig.business} />
@@ -64,48 +62,67 @@ export default function Home() {
         />
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
           {CLAIMS.map((claim, index) => (
-            <Reveal key={claim.title} delay={index * 0.08} className="h-full">
-              <li className={`${CARD_SURFACE} h-full p-6`}>
-                <h3 className="text-foreground text-lg font-semibold">{claim.title}</h3>
-                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{claim.body}</p>
-              </li>
+            <Reveal
+              as="li"
+              key={claim.title}
+              delay={index * 0.08}
+              className={`${CARD_SURFACE} h-full p-6`}
+            >
+              <h3 className="text-foreground text-lg font-semibold">{claim.title}</h3>
+              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{claim.body}</p>
             </Reveal>
           ))}
         </ul>
       </Section>
 
       <Section tone="muted">
-        <PackagesTable />
+        <PackagesTable tiers={tiers} hourlyPrice={fromHourly} />
       </Section>
 
       <Section tone="plain">
         <SectionHeading
           eyebrow="Already have your G1?"
           title="Private lessons, by the hour"
-          lead="Not everyone needs the full course. If you are working towards a road test, or just want time behind the wheel with someone patient, these are booked individually."
+          lead={`Not everyone needs the full course. Book one hour at a time, from ${fromHourly}, whether you are working towards a road test or just want time behind the wheel with someone patient.`}
         />
-        <ul className="mt-10 grid gap-6 md:grid-cols-3">
-          {services.map((service, index) => (
-            <Reveal key={service.slug} delay={index * 0.08} className="h-full">
-              <li className={`${CARD_SURFACE} h-full p-6`}>
-                <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
-                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                  {service.description}
-                </p>
-              </li>
-            </Reveal>
-          ))}
-        </ul>
+        <HourlyLessons
+          classes={lessonClasses.map((lessonClass) => ({
+            licence: lessonClass.licence,
+            heading: lessonClass.heading,
+            audience: lessonClass.audience,
+            hourlyPrice: lessonClass.hourlyPrice,
+            skills: lessonClass.skills,
+            gauge: lessonClass.gauge,
+            // The same mapping lesson-packages.tsx uses for its enquiry links.
+            slug: lessonClass.licence === "G2" ? "g2-lesson" : "g-lesson",
+          }))}
+          taxNote={LESSON_TAX_NOTE}
+        />
         <Reveal delay={0.24}>
-          <Link
-            href="/courses"
-            className={cn(
-              buttonVariants({ variant: "outline" }),
-              "mt-8 transition-transform duration-200 hover:-translate-y-0.5",
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link
+              href="/courses"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "transition-transform duration-200 hover:-translate-y-0.5",
+              )}
+            >
+              See all courses and lessons
+            </Link>
+            {/* The G1 prep card used to sit in this grid; the free practice
+                test is the more useful pointer for someone not yet on a G1. */}
+            {isFeatureEnabled("g1TestPrep") && (
+              <p className="text-muted-foreground text-sm">
+                No G1 yet?{" "}
+                <Link
+                  href="/g1-practice-test"
+                  className="text-foreground underline underline-offset-4"
+                >
+                  Try our free G1 practice test
+                </Link>
+              </p>
             )}
-          >
-            See all courses and lessons
-          </Link>
+          </div>
         </Reveal>
       </Section>
 

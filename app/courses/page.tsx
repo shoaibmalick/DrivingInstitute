@@ -9,6 +9,11 @@ import { buttonVariants } from "@/components/ui/button";
 import { BDE_CORE } from "@/config/content/packages";
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
+import { type CourseCatalog, getCourseCatalog, parsePrice } from "@/features/course-catalog";
+import { isFeatureEnabled } from "@/lib/features";
+
+/** Prices are edited at /dashboard/courses, so they are read per request. */
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `Courses and lessons — ${siteConfig.business.name}`,
@@ -36,15 +41,93 @@ const COURSE_BREAKDOWN = [
   },
 ] as const;
 
-export default function CoursesPage() {
+/**
+ * The three ways in, with their starting prices.
+ *
+ * The labels are read from the course catalogue rather than typed, so a price
+ * changed at /dashboard/courses changes here too. The prose stays copy: if the
+ * shape of the offer changes, it needs rereading anyway.
+ */
+function waysToBook({ tiers, lessonClasses }: CourseCatalog) {
+  const g2 = lessonClasses.find((lesson) => lesson.licence === "G2");
+  // The cheapest package, as "$550.00+". Skipped rather than guessed when a
+  // price is not a plain amount.
+  const cheapestTier = tiers
+    .map((tier) => ({ text: tier.price, amount: parsePrice(tier.price) }))
+    .filter((price): price is { text: string; amount: number } => price.amount !== null)
+    .sort((a, b) => a.amount - b.amount)[0]?.text;
+  // The shortest road-test package: an hour of practice plus the car.
+  const shortestRoadTest = [...(g2?.packages ?? [])].sort((a, b) => a.hours - b.hours)[0];
+
+  return [
+    {
+      label: cheapestTier ? `${cheapestTier}+` : "",
+      title: "The full BDE course",
+      body: "The MTO-approved course from your G1 onwards, as one of three packages. The usual route for new drivers.",
+      href: "/packages",
+      cta: "See the packages",
+    },
+    {
+      label: g2?.hourlyPrice ? `${g2.hourlyPrice}/hr` : "",
+      title: "Lessons by the hour",
+      body: "Single hours of G2 or G practice, booked when it suits you, for drivers who do not need the full course.",
+      href: "#g2",
+      cta: "See lesson prices",
+    },
+    {
+      label: shortestRoadTest?.price ?? "",
+      title: "With the road test",
+      body: "Practice on the day plus use of our car for the test itself, so you sit it in the car you learned in.",
+      href: "#g2",
+      cta: "See road-test packages",
+    },
+  ];
+}
+
+export default async function CoursesPage() {
+  const catalog = await getCourseCatalog();
+
   return (
     <main className="flex-1">
-      <Section tone="plain" width="narrow">
-        <h1 className="text-4xl font-semibold tracking-tight text-balance">Courses and lessons</h1>
-        <p className="text-muted-foreground mt-4 text-base leading-relaxed">
-          From the full MTO-approved Beginner Driver Education course to single hours behind the
-          wheel, there is a way in wherever you are on the road to your licence.
-        </p>
+      <Section tone="plain">
+        <div className="max-w-3xl">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance">
+            Courses and lessons
+          </h1>
+          <p className="text-muted-foreground mt-4 text-base leading-relaxed">
+            From the full MTO-approved Beginner Driver Education course to single hours behind the
+            wheel, there is a way in wherever you are on the road to your licence.
+          </p>
+        </div>
+
+        <ul className="mt-10 grid gap-6 md:grid-cols-3">
+          {waysToBook(catalog).map((way, index) => (
+            <Reveal
+              as="li"
+              key={way.title}
+              delay={index * 0.08}
+              className={`${CARD_SURFACE} group flex h-full flex-col p-6`}
+            >
+              <p className="text-primary text-3xl font-semibold tracking-tight">{way.label}</p>
+              <h2 className="text-foreground mt-2 text-lg font-semibold">{way.title}</h2>
+              <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed">
+                {way.body}
+              </p>
+              <Link
+                href={way.href}
+                className="text-primary mt-4 inline-flex items-center gap-1 text-sm font-medium"
+              >
+                {way.cta}
+                <span
+                  aria-hidden
+                  className="transition-transform duration-200 group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
+              </Link>
+            </Reveal>
+          ))}
+        </ul>
       </Section>
 
       <Section tone="muted">
@@ -56,12 +139,15 @@ export default function CoursesPage() {
 
         <ul className="mt-10 grid gap-6 md:grid-cols-3">
           {COURSE_BREAKDOWN.map((part, index) => (
-            <Reveal key={part.title} delay={index * 0.08} className="h-full">
-              <li className={`${CARD_SURFACE} h-full p-6`}>
-                <p className="text-primary text-3xl font-semibold">{part.hours} hrs</p>
-                <h3 className="text-foreground mt-2 text-lg font-semibold">{part.title}</h3>
-                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{part.body}</p>
-              </li>
+            <Reveal
+              as="li"
+              key={part.title}
+              delay={index * 0.08}
+              className={`${CARD_SURFACE} h-full p-6`}
+            >
+              <p className="text-primary text-3xl font-semibold">{part.hours} hrs</p>
+              <h3 className="text-foreground mt-2 text-lg font-semibold">{part.title}</h3>
+              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{part.body}</p>
             </Reveal>
           ))}
         </ul>
@@ -110,25 +196,38 @@ export default function CoursesPage() {
           {services
             .filter((service) => service.slug === "g1-test-prep")
             .map((service, index) => (
-              <Reveal key={service.slug} delay={index * 0.08} className="h-full">
-                <li className={`${CARD_SURFACE} group h-full p-6`}>
-                  <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
-                  <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                    {service.description}
-                  </p>
+              <Reveal
+                as="li"
+                key={service.slug}
+                delay={index * 0.08}
+                className={`${CARD_SURFACE} group h-full p-6`}
+              >
+                <h3 className="text-foreground text-lg font-semibold">{service.name}</h3>
+                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                  {service.description}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <Link
                     href={`/book?lesson=${service.slug}`}
-                    className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-4 transition-transform duration-200 group-hover:-translate-y-0.5`}
+                    className={`${buttonVariants({ variant: "outline", size: "sm" })} transition-transform duration-200 group-hover:-translate-y-0.5`}
                   >
                     Enquire
                   </Link>
-                </li>
+                  {isFeatureEnabled("g1TestPrep") && (
+                    <Link
+                      href="/g1-practice-test"
+                      className="text-primary text-sm font-medium underline-offset-4 hover:underline"
+                    >
+                      Free practice test
+                    </Link>
+                  )}
+                </div>
               </Reveal>
             ))}
         </ul>
 
         <div className="mt-14">
-          <LessonPackages />
+          <LessonPackages lessonClasses={catalog.lessonClasses} />
         </div>
       </Section>
 

@@ -276,8 +276,8 @@ enum ThemePreset {
 //
 // Singleton row: always id 1, materialised by upsert on first read.
 model SiteSettings {
-  id             Int         @id @default(1)
-  themePreset    ThemePreset @default(BRAND)
+  id                  Int         @id @default(1)
+  themePreset         ThemePreset @default(BRAND)
   // Set the first time TeamMember is populated from config/content/team.ts.
   //
   // Without it, "zero rows" is ambiguous between "never initialised" and "the
@@ -285,7 +285,7 @@ model SiteSettings {
   // resurrect a roster that was deliberately cleared — a solo practitioner
   // removing three of four people, then the fourth, would watch all four
   // reappear on the next page load.
-  teamSeededAt   DateTime?
+  teamSeededAt        DateTime?
   // Set the first time G1Question is populated from
   // config/content/g1-questions.ts. Same reason as teamSeededAt: without it, an
   // admin who deletes every question would watch the starter bank reappear.
@@ -302,24 +302,24 @@ model SiteSettings {
   /// These feed the LocalBusiness JSON-LD as well as the page, so a stale value
   /// here is wrong in search results too — which is most of the reason the
   /// business rather than the agency should own them.
-  businessPhone  String?
-  businessEmail  String?
-  addressStreet  String?
-  addressCity    String?
-  addressState   String?
-  addressZip     String?
-  addressCountry String?
+  businessPhone       String?
+  businessEmail       String?
+  addressStreet       String?
+  addressCity         String?
+  addressState        String?
+  addressZip          String?
+  addressCountry      String?
   /// The seven-day week as [{ day, opens, closes }], validated against
   /// businessHoursSchema on the way in and again on the way out.
   ///
   /// Json rather than fourteen nullable time columns, and rather than its own
   /// table: it is always read and written whole and never queried into, so a
   /// table would buy nothing and cost a join on every page load.
-  openingHours   Json?
+  openingHours        Json?
   // How many days ahead the Bookings page's follow-up view looks. The business
   // owns this number — a quiet single-operator office wants five, a busy one
   // wants two — so it is a row here rather than config needing a redeploy.
-  followUpDays   Int         @default(5)
+  followUpDays        Int         @default(5)
 }
 
 // The people the business puts on its homepage.
@@ -569,7 +569,7 @@ enum EnrolmentStatus {
 model EnrolmentEnquiry {
   id String @id @default(cuid())
 
-  name String
+  name  String
   /// Stored lower-cased, normalised at the Zod boundary, so a returning
   /// student's history matches across "Jane@x.com" and "jane@x.com" using the
   /// index below rather than an ILIKE equality no index can serve.
@@ -656,4 +656,21 @@ model G1Question {
   updatedAt    DateTime   @updatedAt
 
   @@index([category, active])
+}
+
+/// The course catalogue staff edit at /dashboard/courses: package tiers,
+/// hourly lessons and their prices.
+///
+/// **No row means "use config".** An override, not a seeded copy: the first
+/// save writes the whole catalogue, and "Reset to defaults" deletes the row.
+///
+/// Json rather than tables per tier, line and package, for the same reason as
+/// SiteSettings.openingHours: it is always read and written whole and never
+/// queried into. It is re-validated against courseCatalogSchema on the way out,
+/// so a malformed or out-of-date row falls back to config instead of reaching
+/// a page as an unexpected shape.
+model CourseCatalog {
+  id        Int      @id @default(1)
+  data      Json
+  updatedAt DateTime @updatedAt
 }

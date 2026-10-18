@@ -91,9 +91,16 @@ export function EnrolmentForm({
    * link must not preselect something that no longer exists.
    */
   initialInterest,
+  /**
+   * Prefills the notes, e.g. "I'd like 4 hours of lessons." from the hours
+   * planner. Ordinary editable text the visitor can change or clear; the page
+   * builds it from a validated number, never from the raw query string.
+   */
+  initialNotes,
 }: {
   options: InterestOption[];
   initialInterest?: string;
+  initialNotes?: string;
 }) {
   const { state, submit } = useEnrolmentSubmit();
 
@@ -108,7 +115,7 @@ export function EnrolmentForm({
     formState: { errors, isSubmitting },
   } = useForm<EnrolmentFormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: { interest: preselected },
+    defaultValues: { interest: preselected, notes: initialNotes ?? "" },
   });
 
   const phoneField = register("phone");

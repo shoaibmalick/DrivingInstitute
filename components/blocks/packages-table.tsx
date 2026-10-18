@@ -1,16 +1,12 @@
-import Link from "next/link";
-
+import { PackagePicker } from "@/components/blocks/package-picker";
 import { Reveal } from "@/components/motion/reveal";
-import { buttonVariants } from "@/components/ui/button";
-import { CARD_SURFACE } from "@/components/ui/card-surface";
 import {
   BDE_CORE,
   extraInCarHours,
   hasPrice,
-  packageTiers,
+  type PackageTier,
   TAX_NOTE,
 } from "@/config/content/packages";
-import { cn } from "@/lib/utils";
 
 /**
  * The Silver / Gold / Platinum comparison.
@@ -23,26 +19,50 @@ import { cn } from "@/lib/utils";
  * invite a reader to scan three columns looking for a difference that is not
  * there. It goes above, once, and the cards carry only what actually differs.
  *
+ * ## Prices come in as props
+ *
+ * Tiers come from `getCourseCatalog`, so a price saved at /dashboard/courses
+ * shows here. `BDE_CORE` is still read from config: it is the MTO's, not
+ * something staff can edit.
+ *
  * ## Unpriced tiers render honestly
  *
- * The client has not set prices yet, so `price` is a placeholder sentinel. The
- * guard only throws on a public deploy, which means this component *will* be
- * asked to render a sentinel locally. It shows "Price on enquiry" and keeps the
- * card useful rather than printing REPLACE_WITH at a reviewer — and the same
- * for in-car hours, which are null until confirmed.
- *
- * That is deliberate: the page has to be reviewable before the numbers land, or
- * the numbers become a blocker for looking at anything at all.
+ * A tier whose `price` is a placeholder sentinel shows "Price on enquiry"
+ * rather than printing REPLACE_WITH at a reviewer, and the same for in-car
+ * hours, which are null until confirmed.
  */
-export function PackagesTable({ showHeading = true }: { showHeading?: boolean }) {
+export function PackagesTable({
+  tiers,
+  hourlyPrice,
+  showHeading = true,
+  headingLevel = "h2",
+}: {
+  /** From `getCourseCatalog`, so a price saved in the dashboard shows here. */
+  tiers: PackageTier[];
+  /**
+   * The G2 hourly rate, for the finder's "own car and extra practice" answer.
+   * Passed in rather than typed, so it follows a price change.
+   */
+  hourlyPrice: string;
+  showHeading?: boolean;
+  /**
+   * `h1` on /packages, where this heading is the page's title; `h2` on the
+   * homepage, where it is one section among several.
+   */
+  headingLevel?: "h1" | "h2";
+}) {
+  const Heading = headingLevel;
+  // One level below the section heading, so the outline never skips a level.
+  const CardHeading = headingLevel === "h1" ? "h2" : "h3";
+
   return (
     <div>
       {showHeading && (
         <Reveal>
           <div className="max-w-2xl">
-            <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+            <Heading className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
               BDE course packages
-            </h2>
+            </Heading>
             <p className="text-muted-foreground mt-4 text-base leading-relaxed">
               Every package is the full MTO-approved Beginner Driver Education course — the same{" "}
               {BDE_CORE.totalHours} hours the Ministry requires, taught the same way. What changes
@@ -54,135 +74,47 @@ export function PackagesTable({ showHeading = true }: { showHeading?: boolean })
       )}
 
       {/* The shared core, stated once. */}
-      <dl className="border-border bg-secondary text-secondary-foreground mt-8 grid gap-4 rounded-xl border p-6 sm:grid-cols-3">
-        <div>
-          <dt className="text-sm font-medium opacity-70">Online or in class</dt>
-          <dd className="text-2xl font-semibold">{BDE_CORE.onlineHours} hours</dd>
-        </div>
-        <div>
-          <dt className="text-sm font-medium opacity-70">Homework</dt>
-          <dd className="text-2xl font-semibold">{BDE_CORE.homeworkHours} hours</dd>
-        </div>
-        <div>
-          <dt className="text-sm font-medium opacity-70">One-on-one in-car</dt>
-          <dd className="text-2xl font-semibold">{BDE_CORE.inCarHours} hours</dd>
-        </div>
-        <p className="text-sm opacity-80 sm:col-span-3">
-          Included in all three packages, along with pickup and drop-off for in-car lessons. We file
-          your completion with the Ministry, and graduates can take the G2 road test after{" "}
-          {BDE_CORE.g2EligibilityMonths} months instead of 12.
-        </p>
-      </dl>
+      <Reveal delay={0.02}>
+        <dl className="border-border bg-secondary text-secondary-foreground mt-8 grid gap-4 rounded-xl border p-6 sm:grid-cols-3">
+          <div>
+            <dt className="text-sm font-medium opacity-70">Online or in class</dt>
+            <dd className="text-2xl font-semibold">{BDE_CORE.onlineHours} hours</dd>
+          </div>
+          <div>
+            <dt className="text-sm font-medium opacity-70">Homework</dt>
+            <dd className="text-2xl font-semibold">{BDE_CORE.homeworkHours} hours</dd>
+          </div>
+          <div>
+            <dt className="text-sm font-medium opacity-70">One-on-one in-car</dt>
+            <dd className="text-2xl font-semibold">{BDE_CORE.inCarHours} hours</dd>
+          </div>
+          <p className="text-sm opacity-80 sm:col-span-3">
+            Included in all three packages, along with pickup and drop-off for in-car lessons. We
+            file your completion with the Ministry, and graduates can take the G2 road test after{" "}
+            {BDE_CORE.g2EligibilityMonths} months instead of 12.
+          </p>
+        </dl>
+      </Reveal>
 
-      <ul className="mt-8 grid gap-6 lg:grid-cols-3">
-        {packageTiers.map((pack, index) => {
-          const extra = extraInCarHours(pack);
-          // The middle tier is the one most schools sell most of, and a
-          // three-card row with nothing emphasised makes the reader do the
-          // work of comparing from scratch.
-          const featured = index === 1;
-
-          return (
-            <Reveal key={pack.tier} delay={index * 0.08} className="h-full">
-              <li
-                className={cn(
-                  CARD_SURFACE,
-                  "flex h-full flex-col p-6",
-                  // The featured tier keeps its ring at rest. Without this the
-                  // hover border colour would overwrite it and the emphasised
-                  // card would look *less* emphasised under the pointer than
-                  // beside it.
-                  featured && "border-primary ring-primary/20 hover:border-primary ring-2",
-                )}
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-foreground text-xl font-semibold">{pack.name}</h3>
-                  {featured && (
-                    <span className="bg-primary text-primary-foreground rounded-full px-2.5 py-1 text-xs font-medium">
-                      Most popular
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
-                  {pack.description}
-                </p>
-
-                <p className="text-foreground mt-5 flex items-baseline gap-1.5">
-                  {hasPrice(pack) ? (
-                    <>
-                      <span className="text-3xl font-semibold tracking-tight">{pack.price}</span>
-                      <span className="text-muted-foreground text-sm font-medium">{TAX_NOTE}</span>
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground text-lg font-medium">
-                      Price on enquiry
-                    </span>
-                  )}
-                </p>
-
-                {/*
-                  The whole inclusion list, not just the differences. A customer
-                  reading one card should be able to see everything they get
-                  without cross-referencing the other two.
-
-                  `isUpgrade` items are the ones this tier adds, and they carry
-                  the accent tick and full-strength text. That keeps the tier
-                  comparison legible at a glance even though most of each list
-                  is identical — which is the reason the shared core is also
-                  still summarised once above this row.
-                */}
-                <ul className="mt-5 flex flex-1 flex-col gap-2 text-sm">
-                  {pack.includes.map((item) => (
-                    <li key={item.text} className="flex items-start gap-2">
-                      <span
-                        aria-hidden
-                        /*
-                          `text-foreground`, not `text-accent-foreground`: that
-                          token exists to sit ON an accent background, and there
-                          is none here. And not `text-accent` either — the brand
-                          yellow on white is about 1.9:1, too faint to carry a
-                          glyph this small even a decorative one. Dark is what
-                          actually reads as emphasis beside the lighter ticks.
-                        */
-                        className={cn(
-                          "mt-0.5 shrink-0",
-                          item.isUpgrade ? "text-foreground" : "text-primary/60",
-                        )}
-                      >
-                        {item.isUpgrade ? "★" : "✓"}
-                      </span>
-                      <span
-                        className={
-                          item.isUpgrade ? "text-foreground font-medium" : "text-muted-foreground"
-                        }
-                      >
-                        {item.text}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                {extra !== null && extra > 0 && (
-                  <p className="text-muted-foreground mt-4 text-xs">
-                    {BDE_CORE.inCarHours + extra} hours in the car in total.
-                  </p>
-                )}
-
-                <Link
-                  href={`/book?package=${pack.tier}`}
-                  className={cn(
-                    buttonVariants({ variant: featured ? "default" : "outline" }),
-                    "mt-6 w-full transition-transform duration-200 hover:-translate-y-0.5",
-                  )}
-                >
-                  Enquire about {pack.name}
-                </Link>
-              </li>
-            </Reveal>
-          );
-        })}
-      </ul>
+      <PackagePicker
+        tiers={tiers.map((pack) => ({
+          tier: pack.tier,
+          name: pack.name,
+          description: pack.description,
+          price: pack.price,
+          priced: hasPrice(pack),
+          inCarHours: pack.inCarHours,
+          extraHours: extraInCarHours(pack),
+          roadTestVehicle: pack.roadTestVehicle,
+          includes: pack.includes,
+        }))}
+        taxNote={TAX_NOTE}
+        hourlyPrice={hourlyPrice}
+        cardHeading={CardHeading}
+        // The middle tier is the one most schools sell most of, and a row with
+        // nothing emphasised makes the reader compare from scratch.
+        featured="GOLD"
+      />
 
       <Reveal delay={0.24}>
         <p className="text-muted-foreground mt-6 text-sm">

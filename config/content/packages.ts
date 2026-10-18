@@ -10,9 +10,13 @@ import { isPlaceholder, PLACEHOLDER_PREFIX } from "@/lib/placeholder-guard";
  * hours a tier includes is a product design made once, where a student's
  * enrolment is a database row.
  *
- * If Northline later wants to edit tiers without a redeploy, the upgrade path is
- * the one TeamMember took in the kit — a table seeded from this file on first
- * read. Do not widen it before then.
+ * **These are the defaults, not necessarily what the site shows.** Staff edit
+ * tiers and prices at /dashboard/courses, which stores a whole-catalogue
+ * override (the CourseCatalog row). Pages read through `getCourseCatalog` in
+ * features/course-catalog, which returns this file until the first save and
+ * again after "Reset to defaults". Read the live values there, never by
+ * importing `packageTiers` into a page. `BDE_CORE` is not editable: it is the
+ * MTO's, not Northline's.
  *
  * ## The shared core is still stated once, above the table
  *
@@ -40,7 +44,7 @@ const packageInclusionSchema = z.object({
   isUpgrade: z.boolean().default(false),
 });
 
-const packageTierSchema = z.object({
+export const packageTierSchema = z.object({
   /** Stored on the enrolment enquiry, so it must match the Prisma enum. */
   tier: z.enum(["SILVER", "GOLD", "PLATINUM"]),
   name: z.string().min(1),

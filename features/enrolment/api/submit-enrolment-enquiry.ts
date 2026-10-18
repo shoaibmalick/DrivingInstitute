@@ -1,6 +1,6 @@
-import { packageTiers } from "@/config/content/packages";
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
+import { getCourseCatalog } from "@/features/course-catalog";
 import { sendEmail } from "@/lib/email";
 import { escapeHtml } from "@/lib/html";
 import { enrolmentEnquiryService } from "@/server/services/enrolmentEnquiryService";
@@ -18,10 +18,15 @@ function asDate(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
-/** Human labels for the notification, resolved from config rather than typed. */
-function describeInterest(input: CreateEnrolmentEnquiryInput): string {
+/**
+ * Human labels for the notification, resolved rather than typed. The package
+ * name comes from the dashboard-editable catalogue, so the email names the
+ * package the student actually saw.
+ */
+async function describeInterest(input: CreateEnrolmentEnquiryInput): Promise<string> {
   if (input.packageTier) {
-    const tier = packageTiers.find((pack) => pack.tier === input.packageTier);
+    const { tiers } = await getCourseCatalog();
+    const tier = tiers.find((pack) => pack.tier === input.packageTier);
     return tier ? `${tier.name} package` : `${input.packageTier} package`;
   }
   if (input.serviceSlug) {
@@ -45,7 +50,7 @@ export async function submitEnrolmentEnquiry(input: CreateEnrolmentEnquiryInput)
     notes: input.notes,
   });
 
-  const interest = describeInterest(input);
+  const interest = await describeInterest(input);
 
   /**
    * Two emails, and both are wrapped.

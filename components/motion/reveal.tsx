@@ -14,6 +14,15 @@ type RevealProps = {
   /** How far it travels, in pixels. Small on purpose; see below. */
   distance?: number;
   className?: string;
+  /**
+   * The element to render. `li` when the reveal is itself an item of a list.
+   *
+   * A list's children must be `<li>` elements; wrapping each `<li>` in this
+   * component's `<div>` puts a div between the `<ul>` and its items, which is
+   * invalid markup that screen readers stop announcing as a list. Render the
+   * reveal *as* the item instead, and move the item's classes onto it.
+   */
+  as?: "div" | "li";
 };
 
 /**
@@ -39,8 +48,10 @@ type RevealProps = {
  * well-behaved effect repeated reads as considered; four different ones read as
  * a demo.
  */
-export function Reveal({ children, delay = 0, distance = 14, className }: RevealProps) {
+export function Reveal({ children, delay = 0, distance = 14, className, as = "div" }: RevealProps) {
   const reduceMotion = useReducedMotion();
+  const Static = as;
+  const Animated = as === "li" ? motion.li : motion.div;
 
   /**
    * ## The keys are load-bearing. Do not remove them.
@@ -66,14 +77,14 @@ export function Reveal({ children, delay = 0, distance = 14, className }: Reveal
    */
   if (reduceMotion) {
     return (
-      <div key="reveal-static" data-reveal className={className}>
+      <Static key="reveal-static" data-reveal className={className}>
         {children}
-      </div>
+      </Static>
     );
   }
 
   return (
-    <motion.div
+    <Animated
       key="reveal-animated"
       // The hook is not sufficient on its own — see above. `data-reveal` is the
       // hook that app/globals.css uses to force the finished state under
@@ -107,6 +118,6 @@ export function Reveal({ children, delay = 0, distance = 14, className }: Reveal
       transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
-    </motion.div>
+    </Animated>
   );
 }

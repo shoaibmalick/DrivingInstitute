@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { LESSON_PREFIX, PACKAGE_PREFIX } from "./interest";
+import { initialNotesFor, LESSON_PREFIX, PACKAGE_PREFIX } from "./interest";
 
 /**
  * These tests exist because of a production-only bug, so they are written to
@@ -45,5 +45,23 @@ describe("interest option prefixes", () => {
   it("round-trip to the value the API expects", () => {
     expect(`${PACKAGE_PREFIX}GOLD`.slice(PACKAGE_PREFIX.length)).toBe("GOLD");
     expect(`${LESSON_PREFIX}g2-lesson`.slice(LESSON_PREFIX.length)).toBe("g2-lesson");
+  });
+});
+
+describe("initialNotesFor", () => {
+  it("turns a lesson and an hour count into a sentence", () => {
+    expect(initialNotesFor("g2-lesson", "4")).toBe("I'd like 4 hours of lessons.");
+    expect(initialNotesFor("g-lesson", "1")).toBe("I'd like 1 hour of lessons.");
+  });
+
+  it("ignores hours without a lesson", () => {
+    expect(initialNotesFor(undefined, "4")).toBeUndefined();
+  });
+
+  /** The note is built from the number, so nothing else in the URL reaches the form. */
+  it("ignores anything that is not a whole number in range", () => {
+    for (const bad of ["0", "101", "-3", "2.5", "4abc", "<b>4</b>", "", " 4"]) {
+      expect(initialNotesFor("g2-lesson", bad)).toBeUndefined();
+    }
   });
 });

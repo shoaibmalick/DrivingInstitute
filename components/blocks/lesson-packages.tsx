@@ -5,7 +5,6 @@ import { buttonVariants } from "@/components/ui/button";
 import { CARD_SURFACE_INTERACTIVE } from "@/components/ui/card-surface";
 import {
   bestValueHours,
-  lessonClasses,
   LESSON_TAX_NOTE,
   type LessonClass,
 } from "@/config/content/lesson-packages";
@@ -35,7 +34,7 @@ import { cn } from "@/lib/utils";
  * someone else's popularity claim would be inventing a fact. Cost per hour is
  * true by construction and re-derives itself if the prices change.
  */
-function LessonClassBlock({ lessonClass, index }: { lessonClass: LessonClass; index: number }) {
+function LessonClassBlock({ lessonClass, isLast }: { lessonClass: LessonClass; isLast: boolean }) {
   const best = bestValueHours(lessonClass.packages);
 
   return (
@@ -44,7 +43,8 @@ function LessonClassBlock({ lessonClass, index }: { lessonClass: LessonClass; in
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span
             aria-hidden
-            className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+            // A licence plate in the road-sign style the package cards use.
+            className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-md text-sm font-extrabold shadow-[inset_0_0_0_2px_var(--primary),inset_0_0_0_4px_white]"
           >
             {lessonClass.licence}
           </span>
@@ -91,61 +91,63 @@ function LessonClassBlock({ lessonClass, index }: { lessonClass: LessonClass; in
           const isBest = pack.hours === best;
 
           return (
-            <Reveal key={pack.hours} delay={0.12 + i * 0.05} className="h-full">
-              <li className="h-full">
-                <Link
-                  href={`/book?lesson=${lessonClass.licence === "G2" ? "g2-lesson" : "g-lesson"}`}
-                  className={cn(
-                    CARD_SURFACE_INTERACTIVE,
-                    "group flex h-full flex-col p-5",
-                    isBest && "border-primary/50",
-                  )}
-                >
-                  {/*
+            // Rendered *as* the list item: a Reveal div between the <ul> and its
+            // <li> is invalid markup that screen readers stop announcing as a list.
+            <Reveal as="li" key={pack.hours} delay={0.12 + i * 0.05} className="h-full">
+              <Link
+                // The hours travel with the link, so the enquiry says which
+                // package was chosen instead of just "a G2 lesson".
+                href={`/book?lesson=${lessonClass.licence === "G2" ? "g2-lesson" : "g-lesson"}&hours=${pack.hours}`}
+                className={cn(
+                  CARD_SURFACE_INTERACTIVE,
+                  "group flex h-full flex-col p-5",
+                  isBest && "border-primary/50",
+                )}
+              >
+                {/*
                     `flex-wrap` because at two columns on a 390px phone the card
                     is about 165px wide and the badge does not fit beside the
                     hour count — it was being clipped mid-word at the card edge.
                     Wrapping drops it onto its own line there and keeps it
                     inline everywhere wider.
                   */}
-                  <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1.5">
-                    <p className="text-primary text-3xl leading-none font-semibold tracking-tight">
-                      {pack.hours}
-                      <span className="text-muted-foreground ml-1 text-sm font-medium">
-                        {pack.hours === 1 ? "hour" : "hours"}
-                      </span>
-                    </p>
-                    {isBest && (
-                      <span className="bg-accent text-accent-foreground shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold">
-                        Best per hour
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="text-foreground mt-4 text-2xl font-semibold tracking-tight">
-                    {pack.price}
-                  </p>
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    Includes the car for your road test
-                  </p>
-
-                  <span className="text-primary mt-4 inline-flex items-center gap-1 text-sm font-medium">
-                    Enquire
-                    <span
-                      aria-hidden
-                      className="transition-transform duration-200 group-hover:translate-x-0.5"
-                    >
-                      →
+                <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1.5">
+                  <p className="text-primary text-3xl leading-none font-semibold tracking-tight">
+                    {pack.hours}
+                    <span className="text-muted-foreground ml-1 text-sm font-medium">
+                      {pack.hours === 1 ? "hour" : "hours"}
                     </span>
+                  </p>
+                  {isBest && (
+                    <span className="bg-accent text-accent-foreground shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                      Best per hour
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-foreground mt-4 text-2xl font-semibold tracking-tight">
+                  {pack.price}
+                </p>
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Includes the car for your road test
+                </p>
+
+                <span className="text-primary mt-4 inline-flex items-center gap-1 text-sm font-medium">
+                  Enquire
+                  <span
+                    aria-hidden
+                    className="transition-transform duration-200 group-hover:translate-x-0.5"
+                  >
+                    →
                   </span>
-                </Link>
-              </li>
+                </span>
+              </Link>
             </Reveal>
           );
         })}
       </ul>
 
-      {index === lessonClasses.length - 1 && (
+      {isLast && (
         <Reveal delay={0.2}>
           <p className="text-muted-foreground mt-6 text-xs">{LESSON_TAX_NOTE}</p>
         </Reveal>
@@ -154,11 +156,16 @@ function LessonClassBlock({ lessonClass, index }: { lessonClass: LessonClass; in
   );
 }
 
-export function LessonPackages() {
+/** `lessonClasses` comes from `getCourseCatalog`, so dashboard prices show here. */
+export function LessonPackages({ lessonClasses }: { lessonClasses: LessonClass[] }) {
   return (
     <div className="flex flex-col gap-16">
       {lessonClasses.map((lessonClass, index) => (
-        <LessonClassBlock key={lessonClass.licence} lessonClass={lessonClass} index={index} />
+        <LessonClassBlock
+          key={lessonClass.licence}
+          lessonClass={lessonClass}
+          isLast={index === lessonClasses.length - 1}
+        />
       ))}
 
       <Reveal>

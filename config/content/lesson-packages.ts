@@ -16,6 +16,12 @@ import { z } from "zod";
  * $55 against $205 as though they were the same product with a wild markup.
  * The hourly rate leads, and the packages follow.
  *
+ * ## Defaults, overridable from the dashboard
+ *
+ * Like ./packages.ts, this is what the site shows until staff save their own
+ * prices at /dashboard/courses. Pages read `getCourseCatalog` in
+ * features/course-catalog, never `lessonClasses` directly.
+ *
  * ## On tax
  *
  * These are quoted **tax included**, where the BDE packages in ./packages.ts
@@ -33,13 +39,37 @@ const lessonPackageSchema = z.object({
   price: z.string().min(1),
 });
 
-const lessonClassSchema = z.object({
+export const lessonClassSchema = z.object({
   /** The licence being worked towards. Also the anchor id. */
   licence: z.enum(["G2", "G"]),
   heading: z.string().min(1),
   blurb: z.string().min(1),
   /** What a single lesson costs on its own, with no road test attached. */
   hourlyPrice: z.string().min(1),
+  /**
+   * Who the lesson is for, in one sentence. The homepage card shows this above
+   * the skills checklist instead of `blurb`, which names the same skills and
+   * would say everything twice.
+   */
+  audience: z.string().min(1),
+  /**
+   * What a lesson works on, one item per line of the homepage checklist. The
+   * same content as `blurb`, split out so it can be listed rather than read as
+   * a sentence. Keep the two in step.
+   */
+  skills: z.array(z.string().min(1)).min(1),
+  /**
+   * Where the lesson drives, shown as the homepage speedometer.
+   *
+   * The speeds are Ontario's default limits: 50 km/h in towns and cities, 100
+   * on a 400-series highway. They describe the kind of road the lesson is on,
+   * not a promise about how fast anyone goes, and the label always says it in
+   * words beside the dial.
+   */
+  gauge: z.object({
+    label: z.string().min(1),
+    speedKmh: z.number().int().positive(),
+  }),
   packages: z.array(lessonPackageSchema).min(1),
 });
 
@@ -56,6 +86,15 @@ export const lessonClasses = z.array(lessonClassSchema).parse([
     blurb:
       "For G1 holders working towards the G2 road test. Lane control, intersections, parallel and reverse parking, lane changes, and confident decisions in real traffic.",
     hourlyPrice: "$55",
+    audience: "For G1 holders working towards the G2 road test.",
+    skills: [
+      "Lane control",
+      "Intersections",
+      "Parallel and reverse parking",
+      "Lane changes",
+      "Confident decisions in real traffic",
+    ],
+    gauge: { label: "City streets", speedKmh: 50 },
     packages: [
       { hours: 1, price: "$205" },
       { hours: 2, price: "$250" },
@@ -71,6 +110,9 @@ export const lessonClasses = z.array(lessonClassSchema).parse([
     blurb:
       "For the full G road test. Highway entries and exits, merging, lane discipline, and holding safe habits at speed.",
     hourlyPrice: "$60",
+    audience: "For G2 holders working towards the full G road test.",
+    skills: ["Highway entries and exits", "Merging", "Lane discipline", "Safe habits at speed"],
+    gauge: { label: "Highway", speedKmh: 100 },
     packages: [
       { hours: 1, price: "$215" },
       { hours: 2, price: "$265" },

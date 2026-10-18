@@ -73,6 +73,7 @@ import {
   setQuestionActiveAction,
   updateQuestionAction,
 } from "@/features/g1-prep";
+import { resetCourseCatalogAction, saveCourseCatalogAction } from "@/features/course-catalog";
 import { listAllLeads, markLeadHandledAction } from "@/features/leads";
 import { approveReviewAction, deleteReviewAction, hideReviewAction } from "@/features/reviews";
 import { setThemePresetAction } from "@/features/site-settings";
@@ -172,6 +173,8 @@ describe("admin-only Server Actions", () => {
     ["setQuestionActiveAction", async () => setQuestionActiveAction({})],
     ["deleteQuestionAction", async () => deleteQuestionAction({})],
     ["listQuestionsForAdmin", async () => listQuestionsForAdmin({})],
+    ["saveCourseCatalogAction", async () => saveCourseCatalogAction({})],
+    ["resetCourseCatalogAction", async () => resetCourseCatalogAction()],
   ];
 
   describe.each(actions)("%s", (_name, call) => {

@@ -44,3 +44,23 @@ export type InterestOption = {
   label: string;
   group: "package" | "lesson";
 };
+
+/** The editor's own ceiling on hours in a road-test package. */
+const MAX_REQUESTED_HOURS = 100;
+
+/**
+ * The notes prefill for `/book?lesson=…&hours=N`, from the homepage hours
+ * planner and the road-test package cards.
+ *
+ * Accepted only as a whole number from 1 to 100 and only alongside a lesson;
+ * the form gets a sentence built from the number, never the raw parameter.
+ */
+export function initialNotesFor(
+  lesson: string | undefined,
+  hours: string | undefined,
+): string | undefined {
+  if (!lesson || hours === undefined || !/^\d{1,3}$/.test(hours)) return undefined;
+  const count = Number(hours);
+  if (count < 1 || count > MAX_REQUESTED_HOURS) return undefined;
+  return `I'd like ${count} hour${count === 1 ? "" : "s"} of lessons.`;
+}

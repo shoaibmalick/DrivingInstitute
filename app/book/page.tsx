@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 
 import { Section } from "@/components/blocks/section";
-import { packageTiers } from "@/config/content/packages";
 import { services } from "@/config/content/services";
 import { siteConfig } from "@/config/site.config";
+import { getCourseCatalog } from "@/features/course-catalog";
 import { getBusiness } from "@/features/site-settings";
 import {
   EnrolmentForm,
+  initialNotesFor,
   LESSON_PREFIX,
   PACKAGE_PREFIX,
   type InterestOption,
@@ -22,8 +23,9 @@ export const metadata: Metadata = {
 /**
  * The enquiry page.
  *
- * Static: the options come from config, and the form talks to the API route
- * itself. Nothing here reads the database.
+ * The package options come from the course catalogue, so a package renamed at
+ * /dashboard/courses reads the same here as on the packages page. The form
+ * talks to the API route itself.
  *
  * Called "Book a lesson" in the navigation and "enquiry" in the copy, and the
  * mismatch is deliberate. "Book" is what a visitor is looking for and what
@@ -56,8 +58,13 @@ export default async function BookPage({
       ? `${LESSON_PREFIX}${requestedLesson}`
       : undefined;
 
+  // `?hours=4` from the hours planner or a road-test package card.
+  const initialNotes = initialNotesFor(requestedLesson, single(params.hours));
+
+  const { tiers } = await getCourseCatalog();
+
   const options: InterestOption[] = [
-    ...packageTiers.map((pack) => ({
+    ...tiers.map((pack) => ({
       value: `${PACKAGE_PREFIX}${pack.tier}`,
       label: `${pack.name} — full BDE course`,
       group: "package" as const,
@@ -83,7 +90,11 @@ export default async function BookPage({
         </p>
 
         <div className="mt-10">
-          <EnrolmentForm options={options} initialInterest={initialInterest} />
+          <EnrolmentForm
+            options={options}
+            initialInterest={initialInterest}
+            initialNotes={initialNotes}
+          />
         </div>
       </Section>
     </main>
