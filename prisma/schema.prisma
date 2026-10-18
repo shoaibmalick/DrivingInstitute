@@ -674,3 +674,46 @@ model CourseCatalog {
   data      Json
   updatedAt DateTime @updatedAt
 }
+
+enum SiteImageKind {
+  HERO
+  LOGO
+}
+
+/// Hero photographs and logos uploaded at /dashboard/media.
+///
+/// In Postgres for the same reason as TeamPhoto: the deploy target's
+/// filesystem is read-only, so writing to /public works locally and silently
+/// does nothing in production. Every upload is re-encoded by sharp before it
+/// lands here, which also strips EXIF — phone photos carry the GPS position
+/// of where they were taken.
+///
+/// No foreign key to SiteMedia: an upload exists before the admin saves it
+/// into the list, and orphans are swept (with an hour's grace) after each save.
+model SiteImage {
+  id          String        @id @default(cuid())
+  kind        SiteImageKind
+  /// Our own encoder's output type, never the uploader's claim.
+  contentType String
+  data        Bytes
+  byteSize    Int
+  width       Int
+  height      Int
+  createdAt   DateTime      @default(now())
+}
+
+/// The hero slideshow and the logo the site shows, edited at /dashboard/media.
+///
+/// **No row means "use config"**: business.heroImages in site.config.ts and
+/// the drawn "N" monogram. The first save makes this row authoritative, and
+/// "Restore original images" deletes it. Inside a row, a null logo means no
+/// uploaded logo, and the header and footer show the monogram.
+model SiteMedia {
+  id               Int      @id @default(1)
+  /// Ordered image paths, at most six. The first is the LCP image.
+  heroImages       String[]
+  /// Hidden hero images: kept, not shown. At most six; never also in heroImages.
+  hiddenHeroImages String[] @default([])
+  logo             String?
+  updatedAt        DateTime @updatedAt
+}

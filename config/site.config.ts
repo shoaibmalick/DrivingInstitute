@@ -132,6 +132,13 @@ export const siteConfig = siteConfigSchema.parse({
      *
      * Adding more is one line here. Anything added must clear the same bar:
      * no other business's name, logo, livery or signage anywhere in frame.
+     *
+     * ## These are the defaults
+     *
+     * The business uploads, reorders, hides and removes hero images itself at
+     * /dashboard/media (up to six). This list is what the homepage shows until
+     * the first save there, and again after "Restore original images". Read
+     * the live list through getSiteMedia, not from here.
      */
     heroImages: ["/images/hero/lesson-downtown.jpg"],
   },

@@ -1,9 +1,13 @@
+import Image from "next/image";
 import Link from "next/link";
 import { imageCredits } from "@/config/content/image-credits";
 import type { SiteConfig } from "@/config/schema/site.schema";
+import { isUploadedSiteImage } from "@/lib/site-image-url";
 
 type SiteFooterProps = {
   business: SiteConfig["business"];
+  /** As in SiteHeader: from getSiteMedia, null for the drawn monogram. */
+  logo: string | null;
 };
 
 /**
@@ -15,7 +19,7 @@ type SiteFooterProps = {
  * (see "Template vs Client Repo" — presentation diverges). If you do, keep the
  * credits link.
  */
-export function SiteFooter({ business }: SiteFooterProps) {
+export function SiteFooter({ business, logo }: SiteFooterProps) {
   return (
     <footer className="border-border mt-auto border-t">
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between">
@@ -28,13 +32,24 @@ export function SiteFooter({ business }: SiteFooterProps) {
             The footer had the stacked wordmark lockup, which was the one place
             with room for it. Set in type that would just be the business name
             twice — it is already spelled out to the right — so the mark stays
-            a mark.
+            a mark. An uploaded logo replaces it on the same tile.
           */}
           <span
             aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-white"
+            className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white"
           >
-            <span className="text-primary text-3xl leading-none font-bold tracking-tight">N</span>
+            {logo ? (
+              <Image
+                src={logo}
+                unoptimized={isUploadedSiteImage(logo)}
+                alt=""
+                width={56}
+                height={56}
+                className="size-full object-contain"
+              />
+            ) : (
+              <span className="text-primary text-3xl leading-none font-bold tracking-tight">N</span>
+            )}
           </span>
           <div>
             <p className="text-foreground text-base font-semibold tracking-tight">

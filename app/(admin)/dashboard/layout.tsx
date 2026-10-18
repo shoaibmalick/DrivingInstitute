@@ -66,6 +66,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Link href="/dashboard/courses" className="text-foreground">
             Courses &amp; packages
           </Link>
+          <Link href="/dashboard/media" className="text-foreground">
+            Hero &amp; logo
+          </Link>
           {isFeatureEnabled("g1TestPrep") && (
             <Link href="/dashboard/g1-questions" className="text-foreground">
               G1 Questions

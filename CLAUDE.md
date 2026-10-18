@@ -470,6 +470,14 @@ every client.
   SVG served from our own origin is stored XSS against the admin session that manages the
   page; and the upload happens **before** the roster save, so `TeamPhoto` has no foreign
   key to `TeamMember` and orphans are swept (with an hour's grace) after each save.
+  The hero images (up to six) and the logo follow an override shape: `SiteMedia`
+  (`/dashboard/media`, `features/site-media`), with no row meaning the configured
+  images and the drawn "N" monogram. Uploads go in `SiteImage` under the same rules,
+  plus one more: every upload is decoded and re-encoded by `sharp`
+  (`server/services/siteImageService.ts`). That checks the size rules in
+  `lib/site-image-url.ts` against real pixels, scales big photos down, and strips EXIF,
+  which on a phone photo carries the GPS position it was taken at. Do not add a
+  pass-through path that stores the original bytes.
 - **Phone numbers have one format** (`lib/phone.ts`): `(212)-456-7890`, applied to every
   field the public types a number into — the booking form and the contact form, both of
   which feed the same two schemas. The client masks as you type and the schema validates

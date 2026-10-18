@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import type { SiteConfig } from "@/config/schema/site.schema";
+import { isUploadedSiteImage } from "@/lib/site-image-url";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,9 +23,15 @@ import { cn } from "@/lib/utils";
 export function SiteHeader({
   business,
   nav,
+  logo,
 }: {
   business: SiteConfig["business"];
   nav: SiteConfig["nav"];
+  /**
+   * From getSiteMedia, so the admin can upload one at /dashboard/media. Null
+   * means none was uploaded, and the drawn monogram shows instead.
+   */
+  logo: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -55,14 +63,29 @@ export function SiteHeader({
             `aria-hidden` for the same reason the old `alt=""` was there: the
             business name sits beside it as real text, and a screen reader
             announcing "N Northline Driving School" is noise.
+
+            An uploaded logo (/dashboard/media) takes the monogram's place on
+            the same tile.
           */}
           <span
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white sm:size-11"
+            className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white sm:size-11"
           >
-            <span className="text-primary text-xl leading-none font-bold tracking-tight sm:text-2xl">
-              N
-            </span>
+            {logo ? (
+              <Image
+                src={logo}
+                unoptimized={isUploadedSiteImage(logo)}
+                alt=""
+                width={44}
+                height={44}
+                priority
+                className="size-full object-contain"
+              />
+            ) : (
+              <span className="text-primary text-xl leading-none font-bold tracking-tight sm:text-2xl">
+                N
+              </span>
+            )}
           </span>
           <span className="flex flex-col leading-tight">
             <span className="text-foreground text-lg leading-none font-bold tracking-tight sm:text-xl">

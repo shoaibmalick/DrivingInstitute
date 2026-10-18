@@ -6,6 +6,7 @@ import { MobileActionBar } from "@/components/blocks/mobile-action-bar";
 import { SiteFooter } from "@/components/blocks/site-footer";
 import { SiteHeader } from "@/components/blocks/site-header";
 import { siteConfig } from "@/config/site.config";
+import { getSiteMedia } from "@/features/site-media";
 import { getActiveTheme, getBusiness } from "@/features/site-settings";
 import { siteUrl } from "@/lib/env";
 import { isFeatureEnabled } from "@/lib/features";
@@ -101,7 +102,11 @@ export default async function RootLayout({
   // Which of config/theme.presets.ts the client selected at
   // /dashboard/settings. Every route renders through this layout, so this is
   // what makes the choice site-wide rather than per-page.
-  const [theme, business] = await Promise.all([getActiveTheme(), getBusiness()]);
+  const [theme, business, media] = await Promise.all([
+    getActiveTheme(),
+    getBusiness(),
+    getSiteMedia(),
+  ]);
   const activeSansFontVar = SANS_FONT_VARS[theme.fontSans];
 
   return (
@@ -162,9 +167,9 @@ export default async function RootLayout({
           an enrolment enquiry rather than a booking, and the header states that
           itself. Presentation, and expected to diverge.
         */}
-        <SiteHeader business={business} nav={nav} />
+        <SiteHeader business={business} nav={nav} logo={media.logo} />
         {children}
-        <SiteFooter business={business} />
+        <SiteFooter business={business} logo={media.logo} />
         <MobileActionBar business={business} />
         <Chatbot />
       </body>

@@ -15,6 +15,7 @@ import { BDE_CORE } from "@/config/content/packages";
 import { testimonials } from "@/config/content/testimonials";
 import { siteConfig } from "@/config/site.config";
 import { getCourseCatalog } from "@/features/course-catalog";
+import { getSiteMedia } from "@/features/site-media";
 import { isFeatureEnabled } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
@@ -51,12 +52,16 @@ const CLAIMS: readonly RoadRouteItem[] = [
 
 export default async function Home() {
   // Prices come from the dashboard-editable catalogue, not config directly.
-  const { tiers, lessonClasses } = await getCourseCatalog();
+  const [{ tiers, lessonClasses }, { heroImages }] = await Promise.all([
+    getCourseCatalog(),
+    // The hero list the admin manages at /dashboard/media.
+    getSiteMedia(),
+  ]);
   const fromHourly = lessonClasses.find((c) => c.licence === "G2")?.hourlyPrice ?? "";
 
   return (
     <main className="flex-1">
-      <HeroDriving business={siteConfig.business} />
+      <HeroDriving business={{ ...siteConfig.business, heroImages }} />
 
       <Section tone="plain">
         <SectionHeading

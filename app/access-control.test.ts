@@ -76,6 +76,7 @@ import {
 import { resetCourseCatalogAction, saveCourseCatalogAction } from "@/features/course-catalog";
 import { listAllLeads, markLeadHandledAction } from "@/features/leads";
 import { approveReviewAction, deleteReviewAction, hideReviewAction } from "@/features/reviews";
+import { resetSiteMediaAction, saveSiteMediaAction } from "@/features/site-media";
 import { setThemePresetAction } from "@/features/site-settings";
 import { saveTeamAction } from "@/features/team";
 import { requireAdmin } from "@/lib/auth-guards";
@@ -173,6 +174,8 @@ describe("admin-only Server Actions", () => {
     ["setQuestionActiveAction", async () => setQuestionActiveAction({})],
     ["deleteQuestionAction", async () => deleteQuestionAction({})],
     ["listQuestionsForAdmin", async () => listQuestionsForAdmin({})],
+    ["saveSiteMediaAction", async () => saveSiteMediaAction({})],
+    ["resetSiteMediaAction", async () => resetSiteMediaAction()],
     ["saveCourseCatalogAction", async () => saveCourseCatalogAction({})],
     ["resetCourseCatalogAction", async () => resetCourseCatalogAction()],
   ];

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
+import { isUploadedSiteImage } from "@/lib/site-image-url";
 import { cn } from "@/lib/utils";
 
 type HeroSlideshowProps = {
@@ -125,6 +126,7 @@ export function HeroSlideshow({
         >
           <Image
             src={src}
+            unoptimized={isUploadedSiteImage(src)}
             // Decorative: the headline over it carries the meaning, and a
             // description of each photograph read out in turn would be noise.
             alt=""
