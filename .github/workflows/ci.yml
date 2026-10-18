@@ -103,8 +103,13 @@ jobs:
       # block a booking fix at 5pm, while anything genuinely dangerous does.
       #
       # This step failing is a signal to triage, not to add --force anywhere.
+      # scripts/audit-gate.ts is that same high-or-worse audit, plus
+      # audit-allow.json for advisories with no patched version; an entry stops
+      # excusing anything the moment a fix is released. See the script header.
       - name: Audit dependencies
-        run: npm audit --audit-level=high
+        run: npm run audit:gate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - run: npm run format:check
 

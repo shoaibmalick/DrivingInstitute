@@ -52,10 +52,10 @@ two repos, and only behaviour is expected to stay identical.
 Next.js 16 (App Router, Turbopack) + TypeScript strict · Tailwind CSS v4 + shadcn/ui
 (`base-nova` style) · Zod · Prisma 7 + PostgreSQL · react-hook-form + `@hookform/resolvers`
 · Resend and `nodemailer` (two selectable mail transports — see the admin email note;
-`nodemailer` is pinned to `^9` via an `overrides` entry, because `^8` carries
-GHSA-p6gq-j5cr-w38f and `npm audit` is a CI gate, while `@auth/core` declares a
-`peerOptional` on `^7 || ^8` that would otherwise block a clean install. It needs
-`@types/nodemailer` because it ships none of its own)
+`nodemailer` is pinned to `^10` via an `overrides` entry, because everything below
+10.0.9 carries high advisories and `npm audit` is a CI gate, while `@auth/core` declares a
+`peerOptional` on `^7 || ^8` that would otherwise block a clean install. It keeps
+`@types/nodemailer`, whose type layout 10.x deliberately preserves)
 · Auth.js v5 (`next-auth@beta`) + `bcryptjs` · Stripe · `@anthropic-ai/sdk`
 · `react-day-picker` v10 (booking calendar; wrapped in `components/ui/calendar.tsx`, whose
 stylesheet is deliberately **not** imported — it ships its own colours, and the wrapper
@@ -484,6 +484,14 @@ every client.
 - **The CSP in `next.config.ts` is report-only and therefore blocks nothing.** Do not treat
   its presence as XSS mitigation. Flipping it to enforcing needs violation data from real
   traffic and a decision about `'unsafe-inline'`.
+- **The dependency audit is `npm run audit:gate`** (`scripts/audit-gate.ts`), not bare
+  `npm audit`, because npm cannot accept a single advisory and one with no patched version
+  turns every repo's CI permanently red. It fails on high or critical, exactly like
+  `--audit-level=high`, except advisories listed in `audit-allow.json` — keyed by GHSA id,
+  never by package, with a mandatory reason. "No fix exists" is the only acceptable
+  reason, and the gate enforces it: an entry stops excusing anything once GitHub records a
+  patched version, and fails closed if the advisory database cannot be reached. Upgrade
+  first; an entry is for when there is nothing to upgrade to.
 
 ## Template vs Client Repo
 

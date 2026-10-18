@@ -128,7 +128,6 @@ describe("buildLocalBusinessSchema", () => {
     expect(buildLocalBusinessSchema(config, SITE)).toHaveProperty("address");
     expect(buildLocalBusinessSchema(config, SITE)).not.toHaveProperty("areaServed");
   });
-
 });
 
 describe("serialiseJsonLd", () => {
