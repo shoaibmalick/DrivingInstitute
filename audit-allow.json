@@ -1,0 +1,6 @@
+[
+  {
+    "advisory": "GHSA-vfj7-8cjw-p6xm",
+    "reason": "braces <=3.0.3 stack-exhaustion DoS on deeply nested patterns; no patched version exists. Reached only through fast-glob/micromatch in build and dev tooling (the shadcn CLI, eslint-config-next), which expand patterns written by developers, never by visitors. Nothing in the deployed app passes request data to a glob."
+  }
+]

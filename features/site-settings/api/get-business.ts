@@ -71,7 +71,9 @@ function resolveAddress(settings: {
     country: settings.addressCountry ?? configured?.country,
   };
 
-  const complete = Object.values(address).every((value) => typeof value === "string" && value !== "");
+  const complete = Object.values(address).every(
+    (value) => typeof value === "string" && value !== "",
+  );
   return complete ? { address: address as NonNullable<SiteConfig["business"]["address"]> } : {};
 }
 
