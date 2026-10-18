@@ -28,6 +28,11 @@ import { featuresConfigSchema } from "./schema/features.schema";
  *   aiChatbot       — the FAQ page covers the same ground with no per-message
  *                     cost.
  *
+ * And the one that is on:
+ *   g1TestPrep      — the free G1 practice test at /g1-practice-test, with its
+ *                     question bank editable at /dashboard/g1-questions. Needs
+ *                     no credentials, so there is nothing to wait on.
+ *
  * None of these are removed, only off. Each can be switched on later without
  * restructuring.
  */
@@ -38,4 +43,5 @@ export const featuresConfig = featuresConfigSchema.parse({
   payments: false,
   customerAccounts: false,
   aiChatbot: false,
+  g1TestPrep: true,
 });

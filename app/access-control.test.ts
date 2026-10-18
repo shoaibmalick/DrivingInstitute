@@ -66,6 +66,13 @@ import {
 import { getComposeContextAction, sendAdminEmailAction } from "@/features/admin-email";
 import { listMyBookings } from "@/features/customer-accounts";
 import { saveEmailSettingsAction, sendTestEmailAction } from "@/features/email-settings";
+import {
+  createQuestionAction,
+  deleteQuestionAction,
+  listQuestionsForAdmin,
+  setQuestionActiveAction,
+  updateQuestionAction,
+} from "@/features/g1-prep";
 import { listAllLeads, markLeadHandledAction } from "@/features/leads";
 import { approveReviewAction, deleteReviewAction, hideReviewAction } from "@/features/reviews";
 import { setThemePresetAction } from "@/features/site-settings";
@@ -160,6 +167,11 @@ describe("admin-only Server Actions", () => {
     ["sendTestEmailAction", async () => sendTestEmailAction()],
     ["getComposeContextAction", async () => getComposeContextAction({})],
     ["sendAdminEmailAction", async () => sendAdminEmailAction({})],
+    ["createQuestionAction", async () => createQuestionAction({})],
+    ["updateQuestionAction", async () => updateQuestionAction({})],
+    ["setQuestionActiveAction", async () => setQuestionActiveAction({})],
+    ["deleteQuestionAction", async () => deleteQuestionAction({})],
+    ["listQuestionsForAdmin", async () => listQuestionsForAdmin({})],
   ];
 
   describe.each(actions)("%s", (_name, call) => {

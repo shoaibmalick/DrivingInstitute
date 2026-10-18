@@ -139,6 +139,8 @@ export const siteConfig = siteConfigSchema.parse({
   nav: [
     { label: "Courses", href: "/courses" },
     { label: "Packages", href: "/packages" },
+    // Hidden by app/layout.tsx when the g1TestPrep flag is off.
+    { label: "G1 Practice Test", href: "/g1-practice-test" },
     { label: "About", href: "/about" },
     { label: "FAQ", href: "/faq" },
     { label: "Contact", href: "/contact" },

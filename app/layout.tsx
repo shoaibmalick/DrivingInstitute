@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/blocks/site-header";
 import { siteConfig } from "@/config/site.config";
 import { getActiveTheme, getBusiness } from "@/features/site-settings";
 import { siteUrl } from "@/lib/env";
+import { isFeatureEnabled } from "@/lib/features";
 import { buildLocalBusinessSchema, serialiseJsonLd } from "@/lib/structured-data";
 import { themeConfigToCssVars } from "@/lib/theme";
 import "./globals.css";
@@ -82,6 +83,16 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * Nav links that lead to an optional feature, keyed by href. A disabled
+ * feature's page 404s, so its link must not render either.
+ */
+const FEATURE_LINKS: Record<string, () => boolean> = {
+  "/g1-practice-test": () => isFeatureEnabled("g1TestPrep"),
+};
+
+const nav = siteConfig.nav.filter((link) => FEATURE_LINKS[link.href]?.() ?? true);
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -151,7 +162,7 @@ export default async function RootLayout({
           an enrolment enquiry rather than a booking, and the header states that
           itself. Presentation, and expected to diverge.
         */}
-        <SiteHeader business={business} nav={siteConfig.nav} />
+        <SiteHeader business={business} nav={nav} />
         {children}
         <SiteFooter business={business} />
         <MobileActionBar business={business} />

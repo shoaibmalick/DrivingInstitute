@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { siteUrl } from "@/lib/env";
+import { isFeatureEnabled } from "@/lib/features";
 
 /**
  * Northline's public pages.
@@ -31,6 +32,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/faq", priority: 0.6, changeFrequency: "monthly" },
     { path: "/contact", priority: 0.6, changeFrequency: "monthly" },
   ];
+  // A standalone search target ("G1 practice test"), listed only while the
+  // page exists.
+  if (isFeatureEnabled("g1TestPrep")) {
+    routes.push({ path: "/g1-practice-test", priority: 0.8, changeFrequency: "monthly" });
+  }
 
   return routes.map((route) => ({
     url: `${siteUrl}${route.path}`,

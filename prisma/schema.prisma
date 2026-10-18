@@ -286,6 +286,10 @@ model SiteSettings {
   // removing three of four people, then the fourth, would watch all four
   // reappear on the next page load.
   teamSeededAt   DateTime?
+  // Set the first time G1Question is populated from
+  // config/content/g1-questions.ts. Same reason as teamSeededAt: without it, an
+  // admin who deletes every question would watch the starter bank reappear.
+  g1QuestionsSeededAt DateTime?
   /// Contact details the business edits itself at /dashboard/settings.
   ///
   /// Every column is nullable and **null means "use config/site.config.ts"** —
@@ -615,4 +619,41 @@ model EnrolmentEnquiry {
   /// serves the whole query as an index scan and covers [status] as a prefix.
   @@index([status, createdAt])
   @@index([email])
+}
+
+enum G1Category {
+  SIGNS
+  RULES
+}
+
+// The G1 practice-test question bank shown at /g1-practice-test.
+//
+// A table rather than config for the same reason TeamMember is one: staff
+// correct a question, hide one or add one when the handbook changes, and that
+// is the business's call to make without waiting on an agency redeploy.
+//
+// Seeded from config/content/g1-questions.ts on first read; the
+// SiteSettings.g1QuestionsSeededAt marker stops a deliberately emptied bank
+// from being re-seeded.
+model G1Question {
+  id           String     @id @default(cuid())
+  /// The stable id of the config question this row was seeded from, or null
+  /// for one an admin added. Unique so concurrent first reads seeding at once
+  /// collapse into one copy through createMany's skipDuplicates.
+  seedKey      String?    @unique
+  category     G1Category
+  prompt       String
+  /// Two to four answer choices, in display order.
+  options      String[]
+  /// Index into `options` of the right answer.
+  correctIndex Int
+  explanation  String
+  /// The MTO Driver's Handbook section the answer comes from.
+  source       String?
+  /// Hidden questions stay editable but never reach the public page.
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([category, active])
 }

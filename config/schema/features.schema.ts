@@ -26,6 +26,8 @@ export const featuresConfigSchema = z.object({
   payments: z.boolean().default(false),
   customerAccounts: z.boolean().default(false),
   aiChatbot: z.boolean().default(false),
+  /** The public G1 practice test and its admin-editable question bank. */
+  g1TestPrep: z.boolean().default(false),
 });
 
 export type FeaturesConfig = z.infer<typeof featuresConfigSchema>;
