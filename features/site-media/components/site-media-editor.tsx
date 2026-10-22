@@ -534,7 +534,7 @@ export function SiteMediaEditor({ media, customised }: { media: SiteMedia; custo
           </div>
         ) : (
           <p className="text-muted-foreground text-sm">
-            No logo uploaded. The header and footer show the “N” monogram.
+            No logo. The header and footer show the “N” monogram.
           </p>
         )}
 

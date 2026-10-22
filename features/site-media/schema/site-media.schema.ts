@@ -8,11 +8,12 @@ import {
 } from "@/lib/site-image-url";
 
 /**
- * Northline ships with no logo file: the header and footer draw an "N"
- * monogram in type when the logo is null. So the default is null, and
- * removing an uploaded logo goes back to the monogram.
+ * The logo the site shipped with, under /public: the emblem cropped from the
+ * client's lockup (public/images/logo/northline-logo.jpg). What the header and
+ * footer show until the admin saves a different one at /dashboard/media.
+ * Removing it leaves the drawn "N" monogram.
  */
-export const DEFAULT_LOGO: string | null = null;
+export const DEFAULT_LOGO = "/images/logo/emblem.png";
 
 /** The hero images the site shipped with, from site.config.ts. */
 export const DEFAULT_HERO_IMAGES: readonly string[] = siteConfig.business.heroImages;
@@ -24,7 +25,11 @@ export const DEFAULT_HERO_IMAGES: readonly string[] = siteConfig.business.heroIm
  * would take the whole homepage down rather than one picture.
  */
 function isAllowedSource(value: string): boolean {
-  return SITE_IMAGE_URL_PATTERN.test(value) || DEFAULT_HERO_IMAGES.includes(value);
+  return (
+    SITE_IMAGE_URL_PATTERN.test(value) ||
+    DEFAULT_HERO_IMAGES.includes(value) ||
+    value === DEFAULT_LOGO
+  );
 }
 
 const source = z.string().refine(isAllowedSource, {

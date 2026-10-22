@@ -472,7 +472,7 @@ every client.
   key to `TeamMember` and orphans are swept (with an hour's grace) after each save.
   The hero images (up to six) and the logo follow an override shape: `SiteMedia`
   (`/dashboard/media`, `features/site-media`), with no row meaning the configured
-  images and the drawn "N" monogram. Uploads go in `SiteImage` under the same rules,
+  images and the emblem in `public/images/logo/`. Uploads go in `SiteImage` under the same rules,
   plus one more: every upload is decoded and re-encoded by `sharp`
   (`server/services/siteImageService.ts`). That checks the size rules in
   `lib/site-image-url.ts` against real pixels, scales big photos down, and strips EXIF,

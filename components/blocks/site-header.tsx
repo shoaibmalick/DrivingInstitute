@@ -29,7 +29,7 @@ export function SiteHeader({
   nav: SiteConfig["nav"];
   /**
    * From getSiteMedia, so the admin can upload one at /dashboard/media. Null
-   * means none was uploaded, and the drawn monogram shows instead.
+   * means the admin removed it, and the drawn monogram shows instead.
    */
   logo: string | null;
 }) {
@@ -45,31 +45,26 @@ export function SiteHeader({
           onClick={() => setOpen(false)}
         >
           {/*
-            A drawn monogram rather than an image file.
+            The school's emblem, cropped from its logo lockup
+            (public/images/logo/). Only the mark, not the full lockup: the
+            wordmark is unreadable at this size, and the business name is
+            already set beside it as real text. An upload at /dashboard/media
+            replaces it; removing the logo there falls back to a drawn "N".
 
-            This repo inherited a real driving school's logo lockup, which came
-            out with the rest of that business's identity — a rebrand that
-            leaves the logo behind has not rebranded anything a visitor sees.
-            What replaces it is set in the site's own type, so there is no
-            asset to keep in sync with the palette and nothing to go missing.
+            The white tile is not decoration. It holds the navy mark at full
+            contrast on the Midnight preset, where it would otherwise disappear
+            into a navy band. `bg-white` deliberately rather than
+            `bg-background`, since the whole point is that it does NOT follow
+            the palette — which is also why the fallback letter is
+            `text-primary` and not `text-foreground`.
 
-            The white tile survives the swap and is still not decoration. It
-            holds the mark at full contrast on the Midnight preset, where a
-            navy glyph on a navy band would otherwise disappear. `bg-white`
-            deliberately rather than `bg-background`, since the whole point is
-            that it does NOT follow the palette — which is also why the letter
-            is `text-primary` and not `text-foreground`.
-
-            `aria-hidden` for the same reason the old `alt=""` was there: the
-            business name sits beside it as real text, and a screen reader
-            announcing "N Northline Driving School" is noise.
-
-            An uploaded logo (/dashboard/media) takes the monogram's place on
-            the same tile.
+            `aria-hidden`, with `alt=""` on the image: the business name sits
+            beside it, and a screen reader announcing "Northline logo Northline
+            Driving School" is noise.
           */}
           <span
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white sm:size-11"
+            className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-0.5 sm:size-11"
           >
             {logo ? (
               <Image

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_HERO_IMAGES, siteMediaSchema } from "./site-media.schema";
+import { DEFAULT_HERO_IMAGES, DEFAULT_LOGO, siteMediaSchema } from "./site-media.schema";
 
 const uploaded = (n: number) => `/api/site-image?id=img${n}`;
 
 describe("siteMediaSchema", () => {
   it("accepts up to six images, uploaded or original, and a logo", () => {
     const heroImages = [...[1, 2, 3, 4, 5].map(uploaded), DEFAULT_HERO_IMAGES[0]!];
-    expect(siteMediaSchema.safeParse({ heroImages, logo: uploaded(9) }).success).toBe(true);
+    expect(siteMediaSchema.safeParse({ heroImages, logo: DEFAULT_LOGO }).success).toBe(true);
   });
 
   it("accepts no hero images and no logo", () => {

@@ -157,6 +157,9 @@ export const siteConfig = siteConfigSchema.parse({
     defaultTitle: "Northline Driving School — MTO-approved BDE and driving lessons in the GTA",
     defaultDescription:
       "MTO-approved Beginner Driver Education and private G2 and G driving lessons across the Greater Toronto Area and Durham Region. Over 30 years of instruction, certified instructors, pickup and drop-off included.",
+    // The full lockup, for link previews. The header, footer and favicon use
+    // only the emblem cropped from it, since the lockup is unreadable at 44px.
+    ogImage: "/images/logo/og-image.jpg",
   },
 });
 

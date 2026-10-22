@@ -25,18 +25,14 @@ export function SiteFooter({ business, logo }: SiteFooterProps) {
       <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           {/*
-            The same drawn monogram as the header, larger. See site-header.tsx
-            for why it is type rather than an image file, and why the white
-            tile does not follow the palette.
-
-            The footer had the stacked wordmark lockup, which was the one place
-            with room for it. Set in type that would just be the business name
-            twice — it is already spelled out to the right — so the mark stays
-            a mark. An uploaded logo replaces it on the same tile.
+            The same emblem as the header, larger. See site-header.tsx for why
+            it is the mark rather than the full lockup, and why the white tile
+            does not follow the palette. The lockup's wordmark would just be
+            the business name twice — it is already spelled out to the right.
           */}
           <span
             aria-hidden="true"
-            className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white"
+            className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1"
           >
             {logo ? (
               <Image
